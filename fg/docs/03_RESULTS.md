@@ -93,7 +93,59 @@ live C.
   and smaller witnesses. It is a statement-authored, bounded, small-input brute-force oracle and must be labelled as
   such: it leaves pure contract verification.
 
-<!-- G_SECTION -->
+## 3. Condition G: feedback-conditioned replanning
+
+### 3.1 Matched results (API, `gpt-6.2-sol` effort medium; single draws; live host C)
+
+**State equivalence:** all 38 G runs have a trigger candidate identical to live C's first qualifying failure, and
+their responses diverge only after the G message. All 38 were delivered, with 0 provider errors and 0 invalid
+artifacts.
+
+| State (host; selection A1/A5) | live C | G-replan | G-refresh | G-diagnosis | G-sham |
+| --- | --- | --- | --- | --- | --- |
+| abc389_g@2108 (hard) | 0/40 | 9/40 | 0/40 | 9/40 | 0/40 |
+| abc394_e@2109 (hard) | 14/40 | 14/40 | **PASS** | **PASS** | **PASS** |
+| abc398_g@2108 (hard) | 31/40 | **PASS** | 38/40 | **PASS** | 23/40 |
+| abc399_b@2108 (easy) | 5/40 | **PASS** | **PASS** | **PASS** | 5/40 |
+| arc190_d@2108 (hard) | 3/40 | **PASS** | **PASS** | **PASS** | 3/40 |
+| arc192_e@2108 (hard) | 3/40 | **PASS** | **PASS** | **PASS** | 3/40 |
+| arc194_c@2108 (hard) | 24/40 | 24/40 | 24/40 | 12/40 | 24/40 |
+| arc196_a@2110 (hard) | 0/40 | **PASS** | **PASS** | **PASS** | 25/40 |
+| **G-fail rescues** | **0/8** | **5/8** | **5/8** | **6/8** | **1/8** |
+| *Safety:* abc393_f@2109 | PASS | PASS | – | – | PASS |
+| *Safety:* abc397_b@2108 | PASS | **8/40 (regression)** | – | – | PASS |
+| *Safety:* abc399_b@2109 | PASS | PASS | – | – | PASS |
+
+**Process:**
+
+* **Decisions:** 11/11 G-replan and 8/8 G-refresh decisions were RETAIN. The frozen C plans were sound, and the
+  failures were implementation bugs, so REVISE and REPLACE were never exercised.
+* **Length and wait** (medians): replan 339 words and 10 s; refresh 340 words and 15 s; diagnosis 216 words and 8 s;
+  the sham is a fixed 72-word checkpoint. The diagnosis arm under-used its word target, a residual difference.
+* **Cost:** $0.150 for 11 replan calls, $0.098 for 8 refresh calls and $0.099 for 8 diagnosis calls; about $0.012 to
+  $0.014 per call.
+
+### 3.2 What the G evidence shows (and does not)
+
+* **H-G1 (supported on this development cohort).** A frontier message at C's first qualifying failure rescues most
+  of these C failures: G-replan 5/8, against 0/8 for live C and 1/8 for a matched, content-free checkpoint at the
+  same moment. The sham fails mainly through identical-rewrite loops. In abc399_b, the agent stated the correct fix
+  in prose and re-emitted the same program 12 times.
+* **H-G2 (feedback grounding beats another planning dose) is not supported at n=8.** G-refresh, which saw the
+  statement and plan only, also rescued 5/8 states, though not the same ones. Grounding visibly mattered on abc398_g:
+  the replan localized program-specific bugs, while the blind refresh flagged a different step and reached 38/40. It
+  visibly did not matter on abc394_e, which the refresh passed and the replan did not. With single draws, these
+  per-state differences are not separable from local-trajectory noise.
+* **H-G3 (explicit plan revision beats evidence-grounded diagnosis) is not supported.** G-diagnosis rescued 6/8,
+  despite shorter messages. Its one regression in partial credit was arc194_c, 24 → 12.
+* **Safety.** G-replan lost 1 of 3 C-recovering states (abc397_b@2108). The guidance was correct (hand-checked), but
+  the agent implemented it wrongly twice, then wrote its own algorithm, which passes public and fails hidden 8/40.
+  The sham lost none. An early intervention can derail a run that would have self-recovered.
+* **Limits.** Where the repair is algorithmically heavy (abc389_g, arc194_c), the 9B agent cannot implement it even
+  from a correct diagnosis, which matches the prior E2 evidence.
+* **Interpretation.** The robust effect is *a concrete second dose of frontier reasoning delivered at the failure
+  point*. These data do not support a claim that feedback-conditioning specifically, or the RETAIN/REVISE/REPLACE
+  framing, is the active ingredient. The C-R0 probe (§4) asks whether the same recipe works upfront.
 
 <!-- PROBES -->
 
