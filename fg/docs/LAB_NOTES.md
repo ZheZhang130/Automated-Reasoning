@@ -162,3 +162,12 @@ significance claims.
     be delivered upfront, rather than to failure feedback or mid-run timing.
   * **Caveat:** C-R0 changes every trajectory from turn 0, and its safety on C-passing tasks is untested. It belongs
     in the next formal benchmark as "C2: plan + recipe refinement" against G.
+* **02:50–03:27 census3** (A8: live C on seeds 2111–2113 for abc394_f, abc397_b, abc391_d, abc398_g and arc191_d;
+  15 runs).
+  * **New host PPHF states:** abc391_d@2111 (30/40), abc394_f@2111 (34/40), abc394_f@2113 (38/40) and abc397_b@2113
+    (8/40).
+  * **API-bank screen:** property fires on abc391_d@2111, abc394_f@2111 and abc397_b@2113; it is silent on
+    abc394_f@2113. For all four, the screened submission equals the first public-pass candidate.
+  * **New F-safety states:** abc391_d@2113 and abc397_b@2112.
+  * **F extension:** 20 runs, with v1 arms (property, sham, stress, oracle) and v2 arms (property-v2, sham-v2) paired
+    on the 3 firing states, plus F-property on the 2 safety states. Started at 03:28.
