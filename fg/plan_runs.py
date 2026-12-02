@@ -51,10 +51,11 @@ def main():
     p.add_argument('--g-provider', default='api')
     p.add_argument('--bank-dir', default=None)
     p.add_argument('--f-options', default='{}')
+    p.add_argument('--g-options', default='{}')
     p.add_argument('--out', default=None)
     a = p.parse_args()
     specs = build(a.batch, a.states.split(','), a.arms.split(','), g_provider=a.g_provider, bank_dir=a.bank_dir,
-                  f_options=json.loads(a.f_options))
+                  f_options=json.loads(a.f_options), g_options=json.loads(a.g_options))
     out = Path(a.out or STUDY / 'plans' / f'{a.batch}.specs.json')
     out.write_text(json.dumps(specs, indent=1), encoding='utf-8')
     print(out, len(specs))

@@ -150,3 +150,15 @@ consistent with the mechanism.
 * About 8–10 statement-only **API** D2 banks for the live F tasks, so F has an API-backed comparison on the same
   footing as G. The Codex-prior banks are used for offline development screening only.
 * Two requests are reserved for a repeat draw on one pre-declared G state, to estimate frontier draw variance.
+
+### A4, 23:55: host cohort and repeat-draw protocol (declared before any G run)
+
+* **Host cohort:** `fg/host_states.py` applies the A1 rules to the live C census, giving `plans/host-cohort.json`.
+* **F live states:** the host-C F-fail states on which the offline screen with **API banks** fires, plus F-property on
+  the host F-safety states. The first screen covered abc394_f@2108 and abc397_b@2109, which fire (semantic
+  postconditions), and abc388_d@2108 and abc392_f@2108, which are silent (2 WA and 2 RE hidden failures that the bank
+  does not see). The Codex-prior banks agree on every screened candidate. census2 runs C on the remaining official
+  PPHF seeds to find more F states.
+* **Repeat draw:** on the **first** state of `g_fail` (host order), G-replan and G-refresh are drawn a second time with a
+  separate cache (`artifacts/g/api-draw2`) in batch `g1r`. This is a single extra draw per arm, not a variance
+  estimate; it is reported separately and never pooled with the primary draw.
