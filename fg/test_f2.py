@@ -15,6 +15,7 @@ from guided_agent.common import sha256_bytes, sha256_text, write_json
 from fg import f_verify as fv
 from fg import f2_augment as f2a
 from fg import f2_specs as f2s
+from fg import g2_replan as g2r
 from fg import ledger_fg
 from fg import plan_f2
 from fg import runner_fg
@@ -30,7 +31,7 @@ PLAN_V1 = (
 BUGGY_SOURCE = b'n = int(input())\na = list(map(int, input().split()))\nprint(a[0])\n'
 FIXED_SOURCE = b'n = int(input())\na = list(map(int, input().split()))\nprint(sum(a))\n'
 
-GOOD_F2_PLAN = dedent('''\
+GOOD_F2_PLAN_V1 = dedent('''\
     ## Diagnosis
     The candidate only prints the first element instead of summing all N integers, violating POST-1 on N=2 inputs.
 
@@ -44,6 +45,25 @@ GOOD_F2_PLAN = dedent('''\
 
     ## Check
     On input N=2 with [1, 2], the accumulated total is 3, which satisfies POST-1 in O(N) time and O(N) space.
+''').strip()
+
+GOOD_F2_PLAN = dedent('''\
+    ## Diagnosis
+    On counterexample N=2 with [1, 2], the candidate outputs 999 and line L003 only prints a[0] instead of the full sum, violating POST-1; the program diverged from the original plan. Confidence: high.
+
+    ## Defect class
+    INCOMPLETE_GUIDANCE
+
+    ## Decision
+    REVISE
+
+    ## Plan to implement now
+    1. Read integer N and the N integers into a list with distinct plain names.
+    2. (FIX) DELETE the buggy print(a[0]) on L003 and accumulate the sum across all N elements into a scalar total.
+    3. Print total as a single integer.
+
+    ## Check
+    On the failing counterexample N=2 with [1, 2], the accumulated total is 3 (satisfying POST-1); target time complexity O(N).
 ''').strip()
 
 LEAN_PROP_RESPONSE = dedent('''\
@@ -420,43 +440,138 @@ class F2PacketAndValidationTests(unittest.TestCase):
         )
         self.assertIn('[redacted-marker]', p3['user_message'])
 
+    def test_v2_prompts_share_g2_blocks_byte_identically(self):
+        shared_blocks = [
+            g2r.LOCAL_MODEL_NOTE_G2,
+            g2r.DEFECT_CRITERIA,
+            g2r.DECISION_CRITERIA,
+            g2r.RECIPE_RULES_G2,
+            f2a._F2_V2_HEADING_INTRO,
+            f2a._F2_V2_SHARED_MIDDLE,
+            f2a._F2_V2_RULES_FOOTER,
+            *g2r.RECIPE_HEADINGS,
+        ]
+        # Verify every shared block is a byte-identical substring of G2-replan-v1.
+        for block in shared_blocks:
+            self.assertIn(block, g2r.G2_REPLAN_V1)
+
+        # Verify v2 is the default for all non-sham F2 arms and v1 remains registered.
+        expected_v2 = {
+            'replan': 'F2-replan-v2',
+            'oracle-replan': 'F2-oracle-replan-v2',
+            'example': 'F2-example-v2',
+            'blind': 'F2-blind-v2',
+            'at-fail': 'F2-at-fail-v2',
+        }
+        self.assertEqual(f2a.F2_PROMPT_FOR_MODE, expected_v2)
+        for mode, v2_id in expected_v2.items():
+            v1_id = f2a.F2_PROMPT_FOR_MODE_V1[mode]
+            self.assertIn(v1_id, f2a.F2_PROMPTS)
+            self.assertIn(v2_id, f2a.F2_PROMPTS)
+            self.assertEqual(f2a.F2_PROMPT_SHA256[v1_id], sha256_text(f2a.F2_PROMPTS[v1_id]))
+            self.assertEqual(f2a.F2_PROMPT_SHA256[v2_id], sha256_text(f2a.F2_PROMPTS[v2_id]))
+            self.assertNotEqual(f2a.F2_PROMPT_SHA256[v1_id], f2a.F2_PROMPT_SHA256[v2_id])
+            prompt_text = f2a.F2_PROMPTS[v2_id]
+            for block in shared_blocks:
+                self.assertIn(block, prompt_text, f'{v2_id} missing verbatim G2 block: {block[:40]!r}')
+
+        # Verify every F2 delivery mode includes G2's PROCEDURE_TAIL_V2 verbatim.
+        for mode in ('replan', 'oracle-replan', 'example', 'blind', 'at-fail'):
+            deliv_no_file = f2a.render_f2_delivery(
+                mode=mode, text=GOOD_F2_PLAN, decision='REVISE', defect_class='INCOMPLETE_GUIDANCE',
+                prompt_id=f2a.F2_PROMPT_FOR_MODE[mode], actions_left=10,
+            )
+            self.assertIn(g2r.PROCEDURE_TAIL_V2, deliv_no_file)
+            deliv_with_file = f2a.render_f2_delivery(
+                mode=mode, text=GOOD_F2_PLAN, decision='REVISE', defect_class='INCOMPLETE_GUIDANCE',
+                prompt_id=f2a.F2_PROMPT_FOR_MODE[mode], saved_files=['case1.in'], actions_left=10,
+            )
+            self.assertIn(g2r.PROCEDURE_TAIL_V2, deliv_with_file)
+        self.assertIn(g2r.PROCEDURE_TAIL_V2, f2a.render_f2_sham_delivery(actions_left=10))
+
+    def test_packet_uses_g2_l001_line_numbering_and_records_prompt_hash(self):
+        post_fail, _, _ = self._sample_failures()
+        pkt = f2a.build_f2_packet(
+            mode='replan', statement=STATEMENT, plan_text=PLAN_V1, task_id='t',
+            source=BUGGY_SOURCE, failure=post_fail,
+        )
+        self.assertEqual(pkt['prompt_id'], 'F2-replan-v2')
+        self.assertEqual(pkt['prompt_sha256'], f2a.F2_PROMPT_SHA256['F2-replan-v2'])
+        expected_numbered = g2r.number_lines(BUGGY_SOURCE.decode('utf-8'))
+        self.assertIn('L001: n = int(input())', expected_numbered)
+        self.assertIn(expected_numbered, pkt['user_message'])
+
+        # v1 remains explicitly selectable.
+        pkt_v1 = f2a.build_f2_packet(
+            mode='replan', statement=STATEMENT, plan_text=PLAN_V1, task_id='t',
+            source=BUGGY_SOURCE, failure=post_fail, prompt_id='F2-replan-v1',
+        )
+        self.assertEqual(pkt_v1['prompt_id'], 'F2-replan-v1')
+        self.assertEqual(pkt_v1['prompt_sha256'], f2a.F2_PROMPT_SHA256['F2-replan-v1'])
+
     def test_validation_and_rendering(self):
-        self.assertEqual(f2a.validate_f2('F2-replan-v1', GOOD_F2_PLAN), [])
-        self.assertEqual(f2a.parse_f2_decision(GOOD_F2_PLAN), 'REVISE')
+        # Default v2 validation and parsing (5 headings + Defect class + Decision).
+        self.assertEqual(f2a.validate_f2('F2-replan-v2', GOOD_F2_PLAN), [])
+        self.assertEqual(f2a.parse_f2_defect_class(GOOD_F2_PLAN, 'F2-replan-v2'), 'INCOMPLETE_GUIDANCE')
+        self.assertEqual(f2a.parse_f2_decision(GOOD_F2_PLAN, 'F2-replan-v2'), 'REVISE')
+
+        # Legacy v1 validation still works when explicitly selected.
+        self.assertEqual(f2a.validate_f2('F2-replan-v1', GOOD_F2_PLAN_V1), [])
+        self.assertIsNone(f2a.parse_f2_defect_class(GOOD_F2_PLAN_V1, 'F2-replan-v1'))
+        self.assertEqual(f2a.parse_f2_decision(GOOD_F2_PLAN_V1, 'F2-replan-v1'), 'REVISE')
+
+        # v2 rejects v1-only 4-heading output (missing ## Defect class).
+        self.assertTrue(any('## Defect class' in p for p in f2a.validate_f2('F2-replan-v2', GOOD_F2_PLAN_V1)))
+
+        # v2 rejects invalid defect class token.
+        bad_defect = GOOD_F2_PLAN.replace('INCOMPLETE_GUIDANCE', 'UNKNOWN_BUG')
+        self.assertTrue(any('defect class' in p for p in f2a.validate_f2('F2-replan-v2', bad_defect)))
+
+        # v2 rejects plan section without numbered steps.
+        no_nums = GOOD_F2_PLAN.replace('1. Read', '- Read').replace('2. (FIX)', '- (FIX)').replace('3. Print', '- Print')
+        self.assertIn('plan section missing numbered steps', f2a.validate_f2('F2-replan-v2', no_nums))
 
         # Code block rejected.
         with_code = GOOD_F2_PLAN + '\n```python\nprint(sum(a))\n```\n'
-        self.assertTrue(any('fenced' in p for p in f2a.validate_f2('F2-replan-v1', with_code)))
+        self.assertTrue(any('fenced' in p for p in f2a.validate_f2('F2-replan-v2', with_code)))
 
-        # Hard shell-write pattern rejected; soft code pattern flagged.
+        # Hard shell-write pattern rejected; multi-line def rejected; soft code pattern flagged.
         with_shell = GOOD_F2_PLAN + '\ncat > /workspace/solution.py << \'PY\'\nprint(1)\nPY\n'
-        self.assertTrue(any('forbidden code pattern' in p for p in f2a.validate_f2('F2-replan-v1', with_shell)))
-        self.assertTrue(f2a.soft_flags(GOOD_F2_PLAN + '\ndef solve():\n    pass\n'))
+        self.assertTrue(any('forbidden code pattern' in p for p in f2a.validate_f2('F2-replan-v2', with_shell)))
+        with_def = GOOD_F2_PLAN + '\ndef solve():\n    return 1\n'
+        self.assertIn('multi-line function definition', f2a.validate_f2('F2-replan-v2', with_def))
+        self.assertTrue(f2a.soft_flags(with_def))
 
         # Missing decision rejected.
         bad_dec = GOOD_F2_PLAN.replace('REVISE', 'MAYBE')
-        self.assertIn('no RETAIN/REVISE/REPLACE decision', f2a.validate_f2('F2-replan-v1', bad_dec))
+        self.assertIn('no RETAIN/REVISE/REPLACE decision', f2a.validate_f2('F2-replan-v2', bad_dec))
 
         # Heading order rejected.
         swapped = GOOD_F2_PLAN.replace('## Diagnosis', '## Tmp').replace('## Decision', '## Diagnosis').replace(
             '## Tmp', '## Decision')
-        self.assertIn('headings out of order', f2a.validate_f2('F2-replan-v1', swapped))
+        self.assertIn('headings out of order', f2a.validate_f2('F2-replan-v2', swapped))
 
-        # Rendering strips ## Decision and includes harness decision line + repro pointer (not for blind).
+        # Rendering strips ## Defect class & ## Decision, uses G2's render_decision_line + PROCEDURE_TAIL_V2.
         delivered = f2a.render_f2_delivery(
-            mode='replan', text=GOOD_F2_PLAN, decision='REVISE',
-            saved_files=['case1.in'], actions_left=12,
+            mode='replan', text=GOOD_F2_PLAN, decision='REVISE', defect_class='INCOMPLETE_GUIDANCE',
+            prompt_id='F2-replan-v2', saved_files=['case1.in'], actions_left=12,
         )
+        self.assertNotIn('## Defect class', delivered)
         self.assertNotIn('## Decision', delivered)
-        self.assertIn(f2a.F2_DECISION_LINE['REVISE'], delivered)
+        self.assertIn(g2r.render_decision_line('REVISE', 'INCOMPLETE_GUIDANCE'), delivered)
+        self.assertIn('## Diagnosis', delivered)
+        self.assertIn('## Plan to implement now', delivered)
+        self.assertIn('## Check', delivered)
         self.assertIn('/workspace/.verify/case1.in', delivered)
+        self.assertIn(g2r.PROCEDURE_TAIL_V2, delivered)
         self.assertIn('12 actions left', delivered)
 
         blind_delivered = f2a.render_f2_delivery(
-            mode='blind', text=GOOD_F2_PLAN, decision='REVISE',
-            saved_files=['case1.in'], actions_left=12,
+            mode='blind', text=GOOD_F2_PLAN, decision='REVISE', defect_class='INCOMPLETE_GUIDANCE',
+            prompt_id='F2-blind-v2', saved_files=['case1.in'], actions_left=12,
         )
         self.assertNotIn('/workspace/.verify/', blind_delivered)
+        self.assertIn(g2r.PROCEDURE_TAIL_V2, blind_delivered)
 
 
 class F2CacheAndLedgerTests(unittest.TestCase):
@@ -471,15 +586,20 @@ class F2CacheAndLedgerTests(unittest.TestCase):
             mode='replan', statement=STATEMENT, plan_text=PLAN_V1, task_id='t',
             source=BUGGY_SOURCE, failure=fail1,
         )
-        r1 = cached('F2-replan-v1', p1, self.dir / 'e1')
+        r1 = cached('F2-replan-v2', p1, self.dir / 'e1')
         p1_again = f2a.build_f2_packet(
             mode='replan', statement=STATEMENT, plan_text=PLAN_V1, task_id='t',
             source=BUGGY_SOURCE, failure=fail1,
         )
-        r2 = cached('F2-replan-v1', p1_again, self.dir / 'e2')
+        r2 = cached('F2-replan-v2', p1_again, self.dir / 'e2')
         self.assertEqual(inner.calls, 1)
         self.assertTrue(r2['cache_hit'])
         self.assertTrue(r2['provider'].startswith('replay:'))
+
+        # Cache binding includes prompt_id and prompt_sha256: v1 vs v2 keys differ strictly!
+        k_v2 = f2a.f2_binding_key('F2-replan-v2', p1, cached.config)
+        k_v1 = f2a.f2_binding_key('F2-replan-v1', p1, cached.config)
+        self.assertNotEqual(k_v2, k_v1)
 
         # Changing counterexample output breaks cache -> calls inner again.
         fail2 = dict(fail1, output_preview='888\n')
@@ -487,24 +607,37 @@ class F2CacheAndLedgerTests(unittest.TestCase):
             mode='replan', statement=STATEMENT, plan_text=PLAN_V1, task_id='t',
             source=BUGGY_SOURCE, failure=fail2,
         )
-        cached('F2-replan-v1', p2, self.dir / 'e3')
+        cached('F2-replan-v2', p2, self.dir / 'e3')
         self.assertEqual(inner.calls, 2)
 
-        # allow_new=False refuses miss, tampered binding, and corrupt JSON.
+        # allow_new=False refuses miss (including switching to v1), tampered prompt_sha256, and corrupt JSON.
         frozen = f2a.F2CachedProvider(inner, self.dir / 'cache', allow_new=False)
+        with self.assertRaises(f2a.F2Failure) as ctx_ver:
+            frozen('F2-replan-v1', p1, self.dir / 'e_v1')
+        self.assertEqual(ctx_ver.exception.category, 'cache_miss')
+
         p3 = f2a.build_f2_packet(
             mode='replan', statement=STATEMENT + '!', plan_text=PLAN_V1, task_id='t',
             source=BUGGY_SOURCE, failure=fail1,
         )
         with self.assertRaises(f2a.F2Failure) as ctx:
-            frozen('F2-replan-v1', p3, self.dir / 'e4')
+            frozen('F2-replan-v2', p3, self.dir / 'e4')
         self.assertEqual(ctx.exception.category, 'cache_miss')
 
+        # Tampering with prompt_sha256 in the cached artifact fails binding check.
+        key = f2a.f2_binding_key('F2-replan-v2', p1, frozen.config)
+        cache_file = self.dir / 'cache' / f'{key}.json'
+        saved = json.loads(cache_file.read_text(encoding='utf-8'))
+        saved['prompt_sha256'] = '0' * 64
+        cache_file.write_text(json.dumps(saved), encoding='utf-8')
+        with self.assertRaises(f2a.F2Failure) as ctx_tamper:
+            frozen('F2-replan-v2', p1, self.dir / 'e_tamper')
+        self.assertEqual(ctx_tamper.exception.category, 'cache_mismatch')
+
         # Corrupt existing cache file.
-        key = f2a.f2_binding_key('F2-replan-v1', p1, frozen.config)
-        (self.dir / 'cache' / f'{key}.json').write_text('{not valid json', encoding='utf-8')
+        cache_file.write_text('{not valid json', encoding='utf-8')
         with self.assertRaises(f2a.F2Failure) as ctx2:
-            frozen('F2-replan-v1', p1, self.dir / 'e5')
+            frozen('F2-replan-v2', p1, self.dir / 'e5')
         self.assertEqual(ctx2.exception.category, 'cache_corrupt')
 
     def test_api_provider_routes_through_ledger_and_handles_refusal(self):
@@ -524,13 +657,15 @@ class F2CacheAndLedgerTests(unittest.TestCase):
         pkt = f2a.build_f2_packet(
             mode='blind', statement=STATEMENT, plan_text=PLAN_V1, task_id='t', source=BUGGY_SOURCE,
         )
-        reply = prov('F2-blind-v1', pkt, self.dir / 'out')
+        reply = prov('F2-blind-v2', pkt, self.dir / 'out')
         self.assertEqual(reply['text'].strip(), GOOD_F2_PLAN)
+        self.assertEqual(reply['prompt_id'], 'F2-blind-v2')
+        self.assertEqual(reply['prompt_sha256'], f2a.F2_PROMPT_SHA256['F2-blind-v2'])
         self.assertGreater(reply['cost_usd'], 0.0)
 
         # Second call refused by max_requests=1 -> wrapped cleanly in F2Failure('ledger_refusal').
         with self.assertRaises(f2a.F2Failure) as ctx:
-            prov('F2-blind-v1', pkt, self.dir / 'out')
+            prov('F2-blind-v2', pkt, self.dir / 'out')
         self.assertEqual(ctx.exception.category, 'ledger_refusal')
 
 
@@ -577,9 +712,21 @@ class F2ControllerLifecycleTests(unittest.TestCase):
         added = ctrl.deliver(agent, write_files_fn=lambda wf: written_files.append(dict(wf)))
         self.assertEqual(len(added), 1)
         self.assertEqual(prov.calls, 1)
+        self.assertEqual(prov.last_prompt_id, 'F2-replan-v2')
+        self.assertIn('L001: n = int(input())', prov.last_packet['user_message'])
         self.assertIn('[Violation #2]', prov.last_packet['user_message'])  # distinct_failures worked!
         self.assertIn('case1.in', written_files[0])
-        self.assertIn(f2a.F2_DECISION_LINE['REVISE'], added[0]['content'])
+        self.assertIn(g2r.render_decision_line('REVISE', 'INCOMPLETE_GUIDANCE'), added[0]['content'])
+        self.assertIn(g2r.PROCEDURE_TAIL_V2, added[0]['content'])
+        self.assertEqual(ctrl.record['prompt_id'], 'F2-replan-v2')
+        self.assertEqual(ctrl.record['prompt_sha256'], f2a.F2_PROMPT_SHA256['F2-replan-v2'])
+        self.assertEqual(ctrl.record['decision'], 'REVISE')
+        self.assertEqual(ctrl.record['defect_class'], 'INCOMPLETE_GUIDANCE')
+        saved_art = json.loads((self.dir / 'replan' / 'f2_1.json').read_text(encoding='utf-8'))
+        self.assertEqual(saved_art['prompt_id'], 'F2-replan-v2')
+        self.assertEqual(saved_art['prompt_sha256'], f2a.F2_PROMPT_SHA256['F2-replan-v2'])
+        self.assertEqual(saved_art['defect_class'], 'INCOMPLETE_GUIDANCE')
+        self.assertEqual(saved_art['decision'], 'REVISE')
         self.assertGreaterEqual(agent.env.deadline - t_dead, 0.05)
         self.assertGreaterEqual(agent._start_time - t_start, 0.05)
 
@@ -768,6 +915,28 @@ class F2ControllerLifecycleTests(unittest.TestCase):
         self.assertEqual(prov2.calls, 0)
         self.assertEqual(ctrl2.record['error_category'], 'no_local_budget')
 
+    def test_v1_prompt_remains_selectable_in_controller(self):
+        prov = f2a.F2FixedProvider(GOOD_F2_PLAN_V1)
+        ctrl = f2a.F2Controller(
+            mode='replan', provider=prov, statement=STATEMENT, plan_text=PLAN_V1,
+            task_id='t', out_dir=self.dir / 'v1_ref', prompt_id='F2-replan-v1',
+            bank=make_bank(), docker_runner=_failing_runner(),
+        )
+        agent = FakeAgent()
+        p1 = ctrl.on_public_result(
+            result=_public_pass(BUGGY_SOURCE), source=BUGGY_SOURCE,
+            digest=sha256_bytes(BUGGY_SOURCE), budget=agent.env.budget, deadline=agent.env.deadline,
+        )
+        self.assertIsNotNone(p1)
+        added = ctrl.deliver(agent)
+        self.assertEqual(len(added), 1)
+        self.assertEqual(prov.last_prompt_id, 'F2-replan-v1')
+        self.assertEqual(ctrl.record['prompt_id'], 'F2-replan-v1')
+        self.assertEqual(ctrl.record['prompt_sha256'], f2a.F2_PROMPT_SHA256['F2-replan-v1'])
+        self.assertEqual(ctrl.record['decision'], 'REVISE')
+        self.assertIsNone(ctrl.record['defect_class'])
+        self.assertIn(f2a.F2_DECISION_LINE['REVISE'], added[0]['content'])
+
 
 class BatchWorkerProtocolTests(unittest.TestCase):
     def test_persistent_batch_worker_handles_multiple_cases_and_exceptions(self):
@@ -850,15 +1019,41 @@ class PlanF2AndRunnerHookTests(unittest.TestCase):
             for s in specs:
                 self.assertIn(s['arm'], runner_fg.ARMS)
                 self.assertIn(s['arm'], runner_fg.F2_ARMS)
+                mode = runner_fg.F2_ARMS[s['arm']]
                 if s['arm'] == 'F2-sham':
                     self.assertNotIn('provider', s['f2'])
+                    self.assertNotIn('prompt_id', s['f2'])
                 else:
+                    self.assertEqual(s['f2']['prompt_id'], f2a.F2_PROMPT_FOR_MODE_V2[mode])
+                    self.assertEqual(s['f2']['prompt_sha256'], f2a.F2_PROMPT_SHA256[s['f2']['prompt_id']])
                     s['f2']['provider']['text'] = GOOD_F2_PLAN
                 ctrl = runner_fg._build_f2_hook(
                     s, study, study / 'out' / s['run_id'], STATEMENT, PLAN_V1, 'lcb-atcoder-sum_fixture',
                 )
                 self.assertIsInstance(ctrl, f2a.F2Controller)
-                self.assertEqual(ctrl.mode, runner_fg.F2_ARMS[s['arm']])
+                self.assertEqual(ctrl.mode, mode)
+                if s['arm'] != 'F2-sham':
+                    self.assertEqual(ctrl.prompt_id, f2a.F2_PROMPT_FOR_MODE_V2[mode])
+
+            # v1 specs remain explicitly buildable and pin v1 prompt hash.
+            specs_v1 = plan_f2.build_f2_specs(
+                'f2test_v1', ['sum_fixture@2108'], ['F2-replan'],
+                study=study, f2_provider='fixed', bank_dir=bank_dir, prompt_version='v1',
+            )
+            self.assertEqual(specs_v1[0]['f2']['prompt_id'], 'F2-replan-v1')
+            self.assertEqual(specs_v1[0]['f2']['prompt_sha256'], f2a.F2_PROMPT_SHA256['F2-replan-v1'])
+            specs_v1[0]['f2']['provider']['text'] = GOOD_F2_PLAN_V1
+            ctrl_v1 = runner_fg._build_f2_hook(
+                specs_v1[0], study, study / 'out' / 'v1_run', STATEMENT, PLAN_V1, 'lcb-atcoder-sum_fixture',
+            )
+            self.assertEqual(ctrl_v1.prompt_id, 'F2-replan-v1')
+
+            # Tampered prompt_sha256 in spec is rejected.
+            specs_v1[0]['f2']['prompt_sha256'] = '0' * 64
+            with self.assertRaisesRegex(ValueError, 'prompt_sha256 mismatch'):
+                runner_fg._build_f2_hook(
+                    specs_v1[0], study, study / 'out' / 'v1_bad', STATEMENT, PLAN_V1, 'lcb-atcoder-sum_fixture',
+                )
 
 
 if __name__ == '__main__':

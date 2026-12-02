@@ -1,8 +1,8 @@
 # Condition F2: Specification-Driven Plan Augmentation — Design & Technical Report
 
 **Owner:** Condition F2 (Gemini research/implementation sub-agent)  
-**Branch:** `feat/csc2108-fg2-f-gemini`  
-**Status:** Implemented, unit-tested offline, ready for lead GPU/API execution (pending offline Docker timing verification once `GPU_BATCH_ACTIVE` clears)
+**Branch:** `feat/csc2108-fg2-augmentation`  
+**Status:** Implemented (v2 G2-parity prompts default, v1 retained as versioned reference), unit-tested offline, ready for lead GPU/API execution (pending offline Docker timing verification once `GPU_BATCH_ACTIVE` clears)
 
 ---
 
@@ -33,10 +33,10 @@ Overnight Condition F (`fg/docs/03_RESULTS.md` §2, §5, §6.2) exposed a sharp 
    - **Silent pass:** If all checks pass (all safety states), the gate stays completely silent—0 frontier augmentation calls, 0 delivered messages, 0 regressions.
 3. **On violation -> ONE bounded frontier augmentation call (`fg/f2_augment.py`):**
    - The harness collects up to 3 distinct violations (`distinct_failures`, primary minimized witness first) and writes failing input data **only** (never check code) to `/workspace/.verify/case1.in`.
-   - ONE frontier call (`gpt-6.2-sol`, `effort='medium'`, max 1 augmentation per attempt by default) receives a size-capped, nonce-delimited (`<<<DATA-{nonce} ...>>>`) evidence packet:
-     `{problem statement, original plan-v1, line-numbered candidate code, violated property clause(s) + diagnostic(s), minimized concrete counterexample(s) + candidate output/stderr/elapsed, static AST facts, local remaining budget}`.
-   - Prompt (`F2-replan-v1`, sha256-hashed) returns four strict headings: `## Diagnosis`, `## Decision` (`RETAIN` / `REVISE` / `REPLACE`, with explicit criteria against defaulting to `RETAIN` when the counterexample falsifies an invariant or asymptotic bound), `## Plan to implement now` (3–8 concrete ordered steps with `(FIX)` markers; **no code blocks, no solution code**), and `## Check` (trace the failing counterexample + complexity).
-   - `validate_f2` enforces heading order, decision validity, word cap (`<= 900` words), and zero code leakage (`HARD_PATTERNS`, `FENCE`, `soft_flags`). `render_f2_delivery` replaces `## Decision` with one harness action directive and delivers **ONE** user message right after the `judge-public` observation.
+   - ONE frontier call (`gpt-6.2-sol`, `effort='medium'`, `max_completion_tokens=6000`, `timeout=300`, max 1 augmentation per attempt by default) receives a size-capped, nonce-delimited (`<<<DATA-{nonce} ...>>>`) evidence packet:
+     `{problem statement, original plan-v1, line-numbered candidate code (L001: ... via g2_replan.number_lines), violated property clause(s) + diagnostic(s), minimized concrete counterexample(s) + candidate output/stderr/elapsed, static AST facts, local remaining budget}`.
+   - Default v2 prompt (`F2-replan-v2`, sha256-hashed; v1 retained as a selectable versioned reference) imports G2's exact shared building blocks verbatim from `fg/g2_replan.py` (`LOCAL_MODEL_NOTE_G2`, `DEFECT_CRITERIA`, `DECISION_CRITERIA`, `RECIPE_RULES_G2`, `RECIPE_HEADINGS`) and returns five strict headings: `## Diagnosis`, `## Defect class` (`IMPLEMENTATION` / `INCOMPLETE_GUIDANCE` / `ALGORITHMIC` / `SPEC_MISREAD`), `## Decision` (`RETAIN` / `REVISE` / `REPLACE`, calibrated against defaulting to `RETAIN`), `## Plan to implement now` (3–7 concrete ordered steps with `(FIX)` markers, explicit `DELETE` by `L##`, distinct variable names, decomposed expressions; **no code blocks, no solution code**), and `## Check` (~360-word target).
+   - `validate_f2` enforces heading order, valid `defect_class` and `decision`, numbered plan steps, word cap (`<= 850` words for v2, matching G2), and zero code leakage (`HARD_PATTERNS`, multi-line `def`, `FENCE`, `soft_flags`). `render_f2_delivery` reuses `g2_replan.render_decision_line`, `g2_replan.section`, and `g2_replan.PROCEDURE_TAIL_V2` (plus the saved `/workspace/.verify/caseN.in` reproduction pointer for non-blind modes) and delivers **ONE** user message right after the `judge-public` observation, recording `prompt_id`, `prompt_sha256`, `defect_class`, and `decision` in the F2 run record and artifacts.
 4. **Local implementation + zero-API re-verification:**
    - Local `qwen3.5:9b` implements the augmented plan, tests `/workspace/.verify/case1.in` and `judge-public`.
    - On subsequent public passes of a *new* candidate digest, `FGate` re-verifies locally (0 extra frontier API calls): if checks pass, it stays silent and the agent submits; if checks still fail, it delivers a concise v2 local re-verification note (up to `max_fresh_deliveries=3`).
@@ -63,7 +63,7 @@ Overnight Condition F (`fg/docs/03_RESULTS.md` §2, §5, §6.2) exposed a sharp 
 ### 3.1 Finite Checks Are Never Proofs
 Executable specifications in F2 are **finite randomized/bounded falsification checks**, never formal proofs of correctness:
 - Passing `check_postconditions` and `gen_stress` does **not** prove hidden-test correctness (e.g., `abc394_f` passed all property and oracle checks on 2/3 official-C seeds yet failed 2/40 hidden cases).
-- Failing a statement-derived check is strong *evidence* of a defect, not an infallible oracle—the spec itself can contain an authoring bug. Therefore `F2-replan-v1` explicitly instructs the frontier planner to verify the reported violation against the problem statement before deciding.
+- Failing a statement-derived check is strong *evidence* of a defect, not an infallible oracle—the spec itself can contain an authoring bug. Therefore `F2-replan-v2` (like `F2-replan-v1`) explicitly instructs the frontier planner to verify the reported violation against the problem statement before deciding.
 - **Strict arm separation:** Pure statement-only property checking (`F2-replan`, `F2_SPEC_PROP_V1`, `oracle_enabled=False`) is strictly separated in prompts, parsers, bank metadata, and arms from the explicitly labelled bounded small-input brute-force differential oracle (`F2-oracle-replan`, `F2_SPEC_ORACLE_V1`, `property_enabled=False`).
 
 ### 3.2 Threats to Validity & Mitigations
@@ -84,11 +84,35 @@ All F2 arms are registered in `fg/runner_fg.py` (`F2_ARMS`) and share identical 
 | **`F2-replan`** | `replan` | `property` (pure, no oracle) | Statement + `plan-v1` + code + violated `POST-k` clause(s) & diagnostic(s) + minimized counterexample(s) + candidate output/stderr/elapsed + static facts + budget | `case1.in` (data only) | <= 1 | **Primary F2** (H-F1, H-F2, H-F3) |
 | **`F2-oracle-replan`** | `oracle-replan` | `oracle` (explicitly labelled bounded brute-force) | Same + **explicitly labelled bounded small-input brute-force oracle expected output** (no `POST-k` prose) | `case1.in` (data only) | <= 1 | Labelled oracle upper bound (strictly separate from pure property) |
 | **`F2-example`** | `example` | `property` (identical trigger) | Statement + `plan-v1` + code + minimized counterexample input + candidate output/stderr/elapsed **ONLY** (NO `POST-k` ID, NO property clause, NO diagnostic, NO relation, NO expected output) | `case1.in` (data only) | <= 1 | **Control for H-F2**: isolates violated property text vs bare counterexample |
-| **`F2-blind`** | `blind` | `property` (identical trigger, default `blind_trigger='gate_fail'`) | Statement + `plan-v1` + code + static facts + budget **ONLY** (ZERO check evidence, ZERO counterexample, ZERO candidate output) | None | <= 1 | **Control for H-F2**: isolates check-grounded augmentation vs frontier code review at identical trigger |
+| **`F2-blind`** | `blind` | `property` (identical trigger, default `blind_trigger='gate_fail'`) | Statement + `plan-v1` + code + static facts + budget **ONLY** (ZERO check evidence, ZERO counterexample, ZERO candidate output) | None | <= 1 | **Evidence-content control for H-F2** *(not a deployable policy)*: isolates spec evidence content vs frontier code review at identical gate-fail timing |
 | **`F2-sham`** | `sham` | `property` (identical trigger) | None (matched content-free verification review checkpoint) | None | 0 | **Control for H-F1**: isolates interruption/prompting effect |
 | **`F2-at-fail`** *(optional)* | `at-fail` | `property` evaluated on G's first qualifying public failure | Statement + `plan-v1` + code + public failure report + any statement-only spec violations found on that failing candidate | `case1.in` if spec fires | <= 1 | **Cross-arm**: compares F2 vs G2 at identical public-failing states |
 
 *Local re-verification policy:* After the 1 frontier augmentation call, `F2-replan` and `F2-oracle-replan` locally re-verify subsequent distinct public passes via `FGate` (0 frontier calls, v2 policy); `F2-example` locally re-verifies while still hiding all `POST-k`/diagnostic text; `F2-blind` stays silent after its single blind review so no check evidence ever leaks.
+
+### 4.1 `F2-blind` Trigger Clarification (Evidence-Content Control, Not a Deployable Policy)
+
+By default (`blind_trigger='gate_fail'`), **`F2-blind` triggers at the exact gate-fail moment**: the harness runs the same statement-only `property` spec gate on the public-passing candidate and invokes the frontier blind review *only* when the gate rejects that candidate.
+- **What `F2-blind` knows vs. does not see:** Because the call fires only when the gate rejects the candidate, `F2-blind` receives **1 bit of timing/selection information** (the run was selected because a check fired), while receiving **zero evidence content** (no violated `POST-k` clause, no diagnostic, no counterexample input, no candidate output/stderr/timeout, no `/workspace/.verify/` file, and no post-review local re-verification).
+- **Why it is an evidence-content control, not a deployable policy:** Conditioning invocation on `FGate` failure still requires running a spec bank to decide *when* to fire, so `F2-blind` under `blind_trigger='gate_fail'` cannot be deployed without the spec gate. Its sole experimental role is to hold trigger timing, selection set, prompt quality, and frontier capacity strictly constant against `F2-replan` and `F2-example` so any conversion delta measures the causal value of **specification evidence content** (H-F2). *(An unconditionally deployable blind audit would instead use `blind_trigger='first_public_pass'`, firing on every public-passing candidate—including all safety states—and paying a frontier call on 83–90% of attempts.)*
+
+### 4.2 F2 vs G2 Parity (Structural Equivalence of Augmentation Calls)
+
+To ensure that comparing specification-driven (F2) against diagnosis-driven (G2) plan augmentation measures **only the feedback evidence and trigger**, not prompt engineering quality, all default F2 v2 prompts (`F2-replan-v2`, `F2-oracle-replan-v2`, `F2-example-v2`, `F2-blind-v2`, `F2-at-fail-v2`) structurally import and reuse G2's shared building blocks from `fg/g2_replan.py` (enforced by unit test `test_v2_prompts_share_g2_blocks_byte_identically` in `fg/test_f2.py`):
+
+- **Shared verbatim between G2 (`G2-replan-v1`) and F2 (`F2-*-v2`):**
+  1. **Local-model profile:** `g2_replan.LOCAL_MODEL_NOTE_G2` (9B model, 16k context, 4,096-token reply cap, whole-file rewrite failure modes).
+  2. **4-class defect taxonomy & calibrated decision criteria:** `g2_replan.DEFECT_CRITERIA` (`IMPLEMENTATION`, `INCOMPLETE_GUIDANCE`, `ALGORITHMIC`, `SPEC_MISREAD`) and `g2_replan.DECISION_CRITERIA` (`RETAIN` / `REVISE` / `REPLACE`).
+  3. **Recipe authoring rules & length/leakage rules:** `g2_replan.RECIPE_RULES_G2` (correctness-first, explicit `DELETE` by `L##` line numbers, distinct variable names, decomposed scalar intermediates, focused `(FIX)` tags, target time complexity), exact five headings in order (`g2_replan.RECIPE_HEADINGS`: `## Diagnosis`, `## Defect class`, `## Decision`, `## Plan to implement now`, `## Check`), no code blocks/snippets, no hidden-test speculation, ~360-word prompt target, and `MAX_WORDS_VALID = 850` validator cap.
+  4. **Line-numbered candidate code:** `g2_replan.number_lines` (`L001: ...`) and `MAX_PROGRAM_CHARS = 16,000` clipping.
+  5. **Parsing, recording & delivery structure:** `defect_class` and `decision` parsed, validated, and recorded in the run record and artifacts; delivered message rendered via `g2_replan.render_decision_line`, `g2_replan.section` (`## Diagnosis`, `## Plan to implement now`, `## Check`), and `g2_replan.PROCEDURE_TAIL_V2`.
+  6. **Frontier call settings:** `gpt-6.2-sol`, `effort='medium'`, `max_completion_tokens=6000`, `timeout=300`, prompt-hash-bound artifact cache.
+- **What differs (by experimental design):**
+  1. **Trigger point:** G2 fires on qualifying public-test failures (`strict` / `defer` / `multi2`); primary F2 arms fire on authoritative public-test passes rejected by the statement-only executable spec gate (`F2-at-fail` matches G2's public-failure trigger).
+  2. **Evidence packet & opening prompt paragraph:** G2 receives structured public-failure evidence, per-case public timings, attempt history, and trajectory telemetry; F2 receives mode-filtered statement-only executable spec evidence (`replan`: violated `POST-k` + diagnostic + minimized counterexample + candidate output/stderr/timing; `oracle-replan`: labelled small-input brute-force oracle mismatch; `example`: bare counterexample + candidate output/status; `blind`: no check evidence; `at-fail`: public failure report + executable spec results).
+  3. **Workspace reproduction & local re-verification:** Non-blind F2 arms write failing input data only to `/workspace/.verify/caseN.in` (referenced in F2's delivery tail alongside `PROCEDURE_TAIL_V2`) and locally re-verify subsequent distinct public passes at 0 frontier cost.
+
+*(Legacy `F2-*-v1` prompts remain registered in `F2_PROMPTS` and selectable via `prompt_id` / `--prompt-version v1` for versioned reference; cache keys bind both `prompt_id` and `prompt_sha256`.)*
 
 ---
 
@@ -200,8 +224,8 @@ To stay well within the shared `fg2` budget (150 requests / $15 total across F2 
 |---|---|
 | `fg/f_verify.py` | Persistent single-exec `BatchClient` worker in `_F_PROPERTIES_DISPATCHER` and `_F_VALIDATE_DISPATCHER`; `include_metamorphic` option; `distinct_failures` (up to 3 distinct violations) returned for F2 packets. |
 | `fg/f2_specs.py` | `F2_SPEC_PROP_V1` & `F2_SPEC_ORACLE_V1` (sha256-hashed, statement-only, strict property/oracle separation), parsers + AST check + stub injection, `author_f2_spec` via `fg.ledger_fg`, `compile_f2_bank`, `LazyBankProvider`, CLI (`--dry-run` supported). |
-| `fg/f2_augment.py` | Versioned sha256-hashed prompts (`F2-replan-v1`, `F2-oracle-replan-v1`, `F2-example-v1`, `F2-blind-v1`, `F2-at-fail-v1`), mode-filtered nonce-delimited `build_f2_packet`, `validate_f2`, `render_f2_delivery`, `F2ApiProvider` (via `fg.ledger_fg`), evidence-bound `F2CachedProvider`, `F2FixedProvider`, `F2Controller`, and `build_controller_from_spec`. |
-| `fg/plan_f2.py` | Batch spec builder CLI for all F2 arms (`host-cohort.json`, `cohort-v1.json`, or `task@seed`). |
+| `fg/f2_augment.py` | Default v2 prompts (`F2-replan-v2`, `F2-oracle-replan-v2`, `F2-example-v2`, `F2-blind-v2`, `F2-at-fail-v2`) importing G2's shared building blocks verbatim from `fg/g2_replan.py` (with `F2-*-v1` retained as versioned selectable references), `L001:` line-numbered mode-filtered nonce-delimited `build_f2_packet`, `parse_f2_defect_class`, `validate_f2`, G2-aligned `render_f2_delivery` (`render_decision_line` + `PROCEDURE_TAIL_V2`), `F2ApiProvider` (via `fg.ledger_fg`), prompt-hash-bound `F2CachedProvider`, `F2FixedProvider`, `F2Controller`, and `build_controller_from_spec`. |
+| `fg/plan_f2.py` | Batch spec builder CLI for all F2 arms (`host-cohort.json`, `cohort-v1.json`, or `task@seed`), defaulting to `--prompt-version v2` and pinning `prompt_id` + `prompt_sha256` in specs. |
 | `fg/runner_fg.py` | Minimal `# --- F2 arms ---` registration (`F2-replan`, `F2-oracle-replan`, `F2-example`, `F2-blind`, `F2-sham`, `F2-at-fail`) and hook wiring. |
 | `fg/f2_offline.py` | Offline batched-gate detection & speedup evaluator (guarded by `GPU_BATCH_ACTIVE`). |
 | `fg/test_f2.py` | Comprehensive offline unit test suite (no GPU, no API, no Docker). |

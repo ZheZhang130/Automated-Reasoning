@@ -106,7 +106,9 @@ class F2RunnerIntegration(unittest.TestCase):
         self.assertTrue(f2['triggered'])
         self.assertTrue(f2['delivered'])
         self.assertEqual(f2['augmentations_done'], 1)
+        self.assertEqual(f2['prompt_id'], 'F2-replan-v2')
         self.assertEqual(f2['decision'], 'REVISE')
+        self.assertEqual(f2['defect_class'], 'INCOMPLETE_GUIDANCE')
         self.assertGreater(rec['verification_seconds'], 0.0)
         # Two gate runs: first fired on buggy candidate, second passed silently on fixed candidate.
         self.assertEqual(len(f2['gate_runs']), 2)

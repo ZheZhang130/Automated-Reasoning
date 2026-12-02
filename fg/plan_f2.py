@@ -17,6 +17,7 @@ import json
 import os
 from pathlib import Path
 
+from . import f2_augment
 from .runner_fg import ARMS, F2_ARMS
 
 STUDY_ROOT = Path(os.environ.get('CSC2108_STUDY_ROOT') or r'E:\CSC2108Local\fg2-study')
@@ -65,6 +66,7 @@ def build_f2_specs(
     require_kind_match: bool = False,
     spec_effort: str = 'low',
     effort: str = 'medium',
+    prompt_version: str = 'v2',
     include_metamorphic: bool = False,
     skip_difficulties: list[str] | tuple[str, ...] = (),
     at_fail_reverify_on_pass: bool = False,
@@ -72,6 +74,13 @@ def build_f2_specs(
     cohort: str = 'fg2-f2-v1',
     f2_options: dict | None = None,
 ) -> list[dict]:
+    if prompt_version == 'v2':
+        prompt_map = f2_augment.F2_PROMPT_FOR_MODE_V2
+    elif prompt_version == 'v1':
+        prompt_map = f2_augment.F2_PROMPT_FOR_MODE_V1
+    else:
+        raise ValueError(f'Unknown prompt_version: {prompt_version!r} (expected v2 or v1)')
+
     study_path = Path(study) if study else STUDY_ROOT
     index = _load_state_index(study_path)
     specs: list[dict] = []
@@ -108,6 +117,10 @@ def build_f2_specs(
                     'blind_trigger': blind_trigger,
                     'at_fail_reverify_on_pass': bool(at_fail_reverify_on_pass),
                 }
+                if f2_mode != 'sham':
+                    pid = prompt_map[f2_mode]
+                    f2_cfg['prompt_id'] = pid
+                    f2_cfg['prompt_sha256'] = f2_augment.F2_PROMPT_SHA256[pid]
                 if skip_difficulties:
                     f2_cfg['skip_difficulties'] = list(skip_difficulties)
                 if bank_dir and not lazy_author:
@@ -146,6 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument('--require-kind-match', action='store_true')
     p.add_argument('--spec-effort', default='low', choices=('low', 'medium', 'high'))
     p.add_argument('--effort', default='medium', choices=('low', 'medium', 'high'))
+    p.add_argument('--prompt-version', default='v2', choices=('v2', 'v1'))
     p.add_argument('--include-metamorphic', action='store_true')
     p.add_argument('--skip-difficulties', default='')
     p.add_argument('--at-fail-reverify-on-pass', action='store_true')
@@ -169,6 +183,7 @@ def main(argv: list[str] | None = None) -> int:
         require_kind_match=a.require_kind_match,
         spec_effort=a.spec_effort,
         effort=a.effort,
+        prompt_version=a.prompt_version,
         include_metamorphic=a.include_metamorphic,
         skip_difficulties=skip_diffs,
         at_fail_reverify_on_pass=a.at_fail_reverify_on_pass,
