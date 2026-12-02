@@ -28,11 +28,13 @@ call, and all 8 silent F runs match live C's full message sequence and final sub
 
 * The fixed gate detected 8/13 of official C's solvable public-pass/hidden-fail candidates offline (the labelled
   oracle 11/13), with zero alerts on 32 hidden-passing candidates.
-* Live, on 5 host states where it fires: F-property passed 1/5 (plus one partial gain), F-oracle 2/6, and sham and
-  stress 0. There were no regressions and no live false alarms on 3 safety states.
-* The agent did reproduce witnesses; conversion is rare except for local defects.
+* Live, on 8 host states where property fires (5 primary plus 3 on extra seeds): F-property passed **1/8** (plus 2
+  partial gains), the labelled F-oracle **3/9**, and sham and stress 0/8. F-property had no regressions, and there
+  were no live false alarms on 5 safety states. Gemini's delivery-policy v2 fix changed no outcome on its 3 paired
+  states.
+* The agent did reproduce witnesses; conversion was rare, and it did not repeat across seeds (abc397_b converted at
+  seed 2109, not at 2113).
 * An upfront bank costs about 3× a C plan, which makes F dearer per attempt than B even when amortized.
-* A delivery-policy v2 fix (Gemini) is evaluated on extra seeds in §2.4.
 
 **Methodological findings.**
 
@@ -121,7 +123,36 @@ live C.
 * **Not detected:** abc388_d and abc392_f (judge artifacts; excluded).
 * **Gate wall time** (excluded from the local clock): median 11 s for property.
 
-<!-- F_EXT -->
+### 2.4 F extension on extra local seeds (A8) and delivery policy v2 (A9)
+
+This is reported separately and not pooled. It uses the same API banks (one per task, reused across seeds as F
+specifies) and live C at seeds 2111–2113. The property screen fired on 3 of the 4 new PPHF states; abc394_f@2113
+(38/40) was silent. Trigger and prefix equivalence held for all 20 runs.
+
+| State | live C | F-property | F-property-v2 | F-sham | F-sham-v2 | F-stress | F-oracle (labelled) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| abc391_d@2111 | 30/40 | 30/40 | 30/40 | 30/40 | 30/40 | 30/40 (silent) | 25/40 |
+| abc394_f@2111 | 34/40 | 37/40 | 37/40 | 34/40 | 34/40 | 34/40 (silent) | 38/40 |
+| abc397_b@2113 | 8/40 | 8/40 | 8/40 | 8/40 | 8/40 | 8/40 (silent) | **PASS** |
+| *Safety:* abc391_d@2113, abc397_b@2112 | PASS ×2 | PASS ×2 (silent) | – | – | – | – | – |
+
+**Reading.**
+
+* **F-property** rescued 0/3, with partial +3 on abc394_f. On abc397_b@2113 the same POST-3 witness (the class of
+  defect it converted at seed 2109) did not convert, so conversion varies with the local trajectory.
+* **Delivery policy v2 made no outcome difference** on these 3 states. Its notes and cap behaviour differed from v1's,
+  but every hidden outcome is identical.
+* **F-oracle** rescued 1/3 and lowered abc391_d by 5 cases (a 12-repeat loop to the action limit).
+* **Cumulative F over all 8 property-firing states** (primary plus extension; single draws):
+
+  | Arm | Rescues | Partial gains | Regressions |
+  | --- | --- | --- | --- |
+  | F-property | **1/8** | 2 | 0 |
+  | F-oracle (labelled) | **3/9** | – | 1 |
+  | F-sham | 0/8 | – | – |
+  | F-stress | 0/8 (silent) | – | – |
+
+  **F-safety:** 5/5 kept, with no live alert.
 
 ### 2.3 F process (Gemini's independent analysis, `agent_reports/2026-12-02_gemini_F_live_process_analysis.md`)
 
@@ -295,9 +326,10 @@ frequencies on `final-main`.
 **Observed.**
 
 * Detection is good offline (8/13 property, 11/13 oracle; 0/32 false alarms).
-* Uptake was observed live: the agent reproduces witnesses. Conversion is rare: property rescued 1/5 states, all
-  others 0.
-* There were no regressions or false alarms.
+* Uptake was observed live: the agent reproduces witnesses. Conversion was rare: property rescued 1/8 states in
+  total (primary plus extension), the labelled oracle 3/9, and sham and stress 0.
+* F-property had no regressions, and there were no live false alarms (5/5 safety).
+* The v2 delivery fix did not change outcomes on its 3 paired states.
 
 **Structural limits.**
 
