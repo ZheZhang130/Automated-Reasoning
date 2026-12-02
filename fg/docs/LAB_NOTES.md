@@ -179,3 +179,11 @@ significance claims.
   * **v2 = v1 on outcomes.**
   * **Cumulative F-property:** 1/8 rescues and 2 partial gains; the oracle 3/9 with 1 partial loss; sham and stress
     0/8; safety 5/5.
+* **03:54–04:15 A10 extension:**
+  * **abc398_g@2109** (C 32): replan PASS, replayed refresh 37, sham 30, C-R0 PASS.
+  * **arc192_e@2110** (C 0): replan PASS, refresh PASS, sham 2, C-R0 PASS.
+  * **arc192_e@2109** (C 0): refresh PASS, sham 0, C-R0 PASS.
+  * **C-R0 safety:** abc399_b@2109 and arc196_a@2108 both PASS (2/2 kept).
+  * **abc398_g on two seeds:** replan PASS while the refresh stalls at 37–38/40, the only seed-replicated sign of
+    grounding.
+  * **Ledger closed at 40/40 completed, $0.661 standard and $3.96 conservative.**

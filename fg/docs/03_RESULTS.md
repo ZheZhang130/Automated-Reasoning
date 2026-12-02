@@ -17,8 +17,11 @@ call, and all 8 silent F runs match live C's full message sequence and final sub
   matched content-free checkpoint.
 * A content-free loop-breaker probe passed 1/8.
 * G-replan failed 1 of 3 states that live C recovered by itself (the sham failed none).
+* On 3 further seeds of the same tasks, G-replan passed 2/2 and the replayed refresh 2/3. On abc398_g, replan beat
+  the blind refresh on both seeds: the one seed-replicated sign of feedback grounding.
 * All 19 recipe reviews chose RETAIN.
-* **Recipe upfront.** Delivering the refresh recipe at turn 0 instead (probe C-R0) passed 4/8, on the first program.
+* **Recipe upfront.** Delivering the refresh recipe at turn 0 instead (probe C-R0) passed 4/8, on the first program
+  (7/11 including 3 extension seeds, and 2/2 C-passing states kept).
   On these single-draw states, then, most of the effect is consistent with a *more concrete, transcribable recipe*,
   which can be given upfront, rather than with failure feedback.
 * **Cost:** about $0.013 per triggered call. Projected at about $0.006 per attempt amortized, that is roughly 60% of
@@ -205,7 +208,24 @@ artifacts.
 * **Cost:** $0.150 for 11 replan calls, $0.098 for 8 refresh calls and $0.099 for 8 diagnosis calls; about $0.012 to
   $0.014 per call.
 
-<!-- G_EXT -->
+### 3.1b G extension: other seeds of the same tasks (A10; reported separately, not pooled)
+
+Live C fails all three states. G-refresh is a **replay** of the task's own statement- and plan-bound artifact,
+reused across seeds as G-refresh specifies. G-replan used the last 2 API requests.
+
+| State | live C | G-replan | G-refresh (replayed) | G-sham | C-R0 |
+| --- | --- | --- | --- | --- | --- |
+| abc398_g@2109 | 32/40 | **PASS** | 37/40 | 30/40 | **PASS** |
+| arc192_e@2110 | 0/40 | **PASS** | **PASS** | 2/40 | **PASS** |
+| arc192_e@2109 | 0/40 | – (no budget) | **PASS** | 0/40 | **PASS** |
+
+* **abc398_g, two seeds.** On both seeds, G-replan passed while the blind refresh stalled just short (38/40 at 2108,
+  37/40 at 2109). This is the one *seed-replicated* case where feedback grounding appears to matter; it is still a
+  single task.
+* **C-R0** passed all 3 extension states, and kept both C-passing states it was run on (abc399_b@2109 and
+  arc196_a@2108, both PASS). That is n=2, an existence check rather than a safety estimate.
+
+
 
 ### 3.2 What the G evidence shows (and does not)
 
@@ -241,6 +261,7 @@ All probes ran on the same 8 frozen G-fail states, with live C as the reference 
 | --- | --- | --- | --- |
 | **C+LB** (`lb-v1`, Gemini) | content-free loop-breaker note after an identical response or a rewrite to an already-failed program (≤3 notes; prefix = C until the first) | **1/8** (arc196_a) | abc398_g 31 → 39; abc394_e 14 → 0; silent on arc192_e (no loop) |
 | **C-R0** (recipe upfront) | plan-v1 plus the cached, statement- and plan-bound G-refresh-v2 recipe at turn 0 (a changed trajectory from the start) | **4/8** (abc399_b, arc190_d, arc192_e, arc196_a), each on the first program (3 actions, 12–24 s) | abc398_g 31 → 37; abc394_e 14 → 4; arc194_c 24 → 5; abc389_g 0 |
+| **C-R0 safety** (A10; C-passing seeds of the G tasks) | the same recipe-upfront treatment on states where live C passes | – | abc399_b@2109 PASS, arc196_a@2108 PASS (2/2 kept; n=2) |
 | **Repeat draw** (A4, pre-declared on abc399_b@2108) | a fresh API draw for G-replan and G-refresh | both PASS again | consistent with the first draws on this easy state; it says nothing about harder states |
 
 **Reading.**
@@ -388,7 +409,8 @@ frequencies on `final-main`.
     * 11 G-replan ($0.150406), 8 G-refresh ($0.097952), 8 G-diagnosis ($0.098894) and 9 F bundles ($0.272056).
     * Total $0.619308 standard and $3.715848 conservative. The highest pre-send conservative exposure was $4.07,
       against hard caps of 40 requests and $10.
-  * The A4 repeat draws are reported in §4 together with the final ledger line.
+  * **Final ledger:** 40/40 requests, all completed (+2 A4 repeat draws, +2 A10 G-replan). Totals are $0.661
+    standard and $3.96 conservative; the request cap was reached exactly and never exceeded.
 * **Integrity.**
   * The 12 named files in `ops-logs/integrity-before.sha256` match: the final-study report and runs.csv, both
     ledgers, and the enhanced-de-v2 reports. This was re-checked at 01:15 and at the end, and independently by Codex.
