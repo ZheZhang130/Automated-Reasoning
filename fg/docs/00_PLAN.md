@@ -221,3 +221,16 @@ consistent with the mechanism.
 * **Arms.** `F-property-v2` and `F-sham-v2` (plus `F-oracle-v2` if time permits) run on the **A8 extra-seed** F-fail
   states only, next to the v1 arms on the same states. v2 is never run on, or tuned against, the 5 primary F states;
   the v1 primary results stay as they are.
+
+### A10, 03:58: final extensions (declared before running; last 2 API requests)
+
+* **C-R0 safety (zero API).** C-R0 runs on the only live-C-passing seeds of the 8 G tasks, abc399_b@2109 and
+  arc196_a@2108. It reuses each task's statement- and plan-bound refresh recipe, so this is n=2: an existence check,
+  not a safety estimate.
+* **G extension on other seeds of the same tasks.** The states are abc398_g@2109 and arc192_e@2110 (A5 extension
+  pool) and arc192_e@2109 (another first-census G-fail seed). Arms:
+  * G-refresh as a **replay** of the task's cached artifact (`allow_new: false`), as G-refresh specifies;
+  * G-sham;
+  * C-R0;
+  * G-replan (one new API call each) on abc398_g@2109 and arc192_e@2110 only, which uses the last 2 requests.
+* These states are reported separately from the primary 8-state G table.

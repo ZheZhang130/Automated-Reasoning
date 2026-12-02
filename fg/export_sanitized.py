@@ -18,7 +18,7 @@ from .analyze_fg import collect
 STUDY = Path(os.environ.get('CSC2108_STUDY_ROOT') or r'E:\CSC2108Local\fg-study')
 OUT = REPO / 'results' / 'fg-exploration'
 BATCHES = ('det1', 'det2', 'census', 'census2', 'census3', 'f1', 'f2', 'g1', 'gsafe', 'probe-lb', 'g1r', 'probe-r0',
-           'fext', 'fext2')
+           'fext', 'gext')
 RESULT_KEYS = ('run_id', 'task_id', 'arm', 'condition', 'state_id', 'seed', 'batch', 'exit_status', 'raw_exit_status',
                'submission_sha256', 'n_actions', 'n_repairs', 'wall_seconds', 'local_coding_seconds',
                'local_coding_seconds_net', 'frontier_wait_seconds', 'verification_seconds', 'format_errors',
