@@ -1324,7 +1324,7 @@ def evaluate_candidate(
     first_raw = selected_pair[1] if selected_pair else None
 
     # Optional deterministic witness shrinking (validated by validate_input, strictly bounded).
-    if (shrink_witness and first_failure is not None and first_raw is not None
+    if (shrink_witness and mode != 'sham' and first_failure is not None and first_raw is not None
             and first_raw.get('input1') is not None
             and first_failure['reason'] in ('RE', 'postcondition', 'oracle_mismatch')
             and 40 < first_failure['input_bytes'] <= _DEFAULT_SMALL_WITNESS_BYTES

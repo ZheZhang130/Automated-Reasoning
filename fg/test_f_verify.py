@@ -14,6 +14,7 @@ from unittest.mock import patch
 from enhanced_de import d2_contract as d2
 from guided_agent.common import sha256_bytes, sha256_text, write_json
 
+from fg import f_lean as fl
 from fg import f_offline as fo
 from fg import f_verify as fv
 
@@ -763,6 +764,22 @@ class OfflineEvaluationHarnessTests(unittest.TestCase):
             self.assertTrue((out_dir / 'report.md').is_file())
             self.assertTrue((out_dir / 'offline_results.json').is_file())
             self.assertTrue((out_dir / 'delivered_notes' / f'{tid}-C-s2108.property.txt').is_file())
+
+
+class LeanPromptParserTests(unittest.TestCase):
+    def test_parse_lean_bundle_injects_reference_stub_and_validates_ast(self):
+        five_fn_code = MODULE.split('def reference_small')[0].strip()
+        raw = f'## Contract\n{CONTRACT}\n\n## Verification Module\n```python\n{five_fn_code}\n```\n'
+        contract, code = fl.parse_lean_bundle_response(raw)
+        self.assertEqual(contract, CONTRACT)
+        self.assertIn('def reference_small', code)
+        self.assertIn('return None', code)
+        d2._check_module(code)
+
+        # Unsafe import still rejected.
+        bad = f'## Contract\n{CONTRACT}\n\n## Verification Module\n```python\nimport os\n{five_fn_code}\n```\n'
+        with self.assertRaisesRegex(ValueError, 'Unsafe import'):
+            fl.parse_lean_bundle_response(bad)
 
 
 @unittest.skipUnless(_docker_available(), f'Docker or image {d2._IMAGE} unavailable')
