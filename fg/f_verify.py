@@ -603,57 +603,217 @@ _F_MODULE_WORKER = (
     + d2._MODULE_WORKER.split("'\n", 2)[-1]
 )
 
+# Persistent single-exec worker for batched pure-function checks inside the sandbox.
+# Compiles and executes the AST-verified module ONCE per worker process instead of
+# spawning a fresh Python interpreter per case, while preserving exact per-case wall
+# timeouts and SIGKILL isolation via the dispatcher's BatchClient watchdog.
+_F_BATCH_MODULE_WORKER = (
+    f'SAFE_IMPORTS = {d2._SAFE_IMPORTS!r}\nSAFE_BUILTINS = {_F_SAFE_BUILTINS!r}\n'
+    + r'''
+import __future__
+import builtins
+import importlib
+import json
+import sys
+from types import SimpleNamespace
+
+
+def pure_import(name, globals=None, locals=None, fromlist=(), level=0):
+    if level or name not in SAFE_IMPORTS:
+        raise ImportError(name)
+    module = importlib.import_module(name)
+    return SimpleNamespace(**{key: getattr(module, key) for key in SAFE_IMPORTS[name].split()})
+
+
+init_line = sys.stdin.readline()
+if not init_line:
+    sys.exit(0)
+init_req = json.loads(init_line)
+allowed = {name: getattr(builtins, name) for name in SAFE_BUILTINS.split()}
+allowed['__import__'] = pure_import
+namespace = {'__builtins__': allowed, '__name__': 'd2_verification'}
+try:
+    exec(compile(init_req['module_code'], '<d2-module>', 'exec',
+                 flags=__future__.annotations.compiler_flag), namespace)
+    sys.stdout.write(json.dumps({'status': 'ready'}) + '\n')
+    sys.stdout.flush()
+except BaseException as error:
+    sys.stdout.write(json.dumps({'status': 'init_error', 'error': type(error).__name__}) + '\n')
+    sys.stdout.flush()
+    sys.exit(0)
+
+while True:
+    raw_line = sys.stdin.readline()
+    if not raw_line:
+        break
+    try:
+        item = json.loads(raw_line)
+        fn = namespace[item['function']]
+        value = fn(*item['args'])
+        reply = json.dumps({'status': 'ok', 'value': value}, allow_nan=False)
+    except BaseException as error:
+        reply = json.dumps({'status': 'error', 'error': type(error).__name__})
+    sys.stdout.write(reply + '\n')
+    sys.stdout.flush()
+'''
+)
+
+_F_BATCH_CLIENT_SUPPORT = (
+    _F_CONTAINER_SUPPORT
+    + f'\nBATCH_WORKER = {_F_BATCH_MODULE_WORKER!r}\n'
+    + r'''
+import select
+
+
+class BatchClient:
+    """Manage one persistent isolated worker process with strict per-call timeout."""
+
+    def __init__(self, module_code, max_line_bytes=1 << 20):
+        self.module_code = module_code
+        self.max_line_bytes = int(max_line_bytes)
+        self.proc = None
+        self.buf = b''
+
+    def _kill(self):
+        if self.proc is not None:
+            try:
+                os.killpg(self.proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            try:
+                self.proc.wait(timeout=2)
+            except Exception:
+                pass
+            for stream in (self.proc.stdin, self.proc.stdout):
+                try:
+                    if stream is not None:
+                        stream.close()
+                except Exception:
+                    pass
+            self.proc = None
+        self.buf = b''
+
+    def _read_line(self, timeout):
+        deadline = time.monotonic() + float(timeout)
+        fd = self.proc.stdout.fileno()
+        while True:
+            nl = self.buf.find(b'\n')
+            if nl != -1:
+                line = self.buf[:nl]
+                self.buf = self.buf[nl + 1:]
+                return 'ok', line
+            if len(self.buf) > self.max_line_bytes:
+                return 'overflow', b''
+            rem = deadline - time.monotonic()
+            if rem <= 0:
+                return 'timeout', b''
+            ready, _, _ = select.select([fd], [], [], rem)
+            if not ready:
+                return 'timeout', b''
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                return 'eof', b''
+            self.buf += chunk
+
+    def _ensure_started(self, init_timeout):
+        if self.proc is not None and self.proc.poll() is None:
+            return 'ok'
+        self._kill()
+        self.proc = subprocess.Popen(
+            [sys.executable, '-I', '-c', BATCH_WORKER],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            preexec_fn=make_limits(32 << 20, None),
+        )
+        try:
+            init_msg = (json.dumps({'module_code': self.module_code}) + '\n').encode('utf-8')
+            self.proc.stdin.write(init_msg)
+            self.proc.stdin.flush()
+        except OSError:
+            self._kill()
+            return 'error'
+        status, line = self._read_line(init_timeout)
+        if status != 'ok':
+            self._kill()
+            return 'timeout' if status == 'timeout' else 'error'
+        try:
+            parsed = json.loads(line.decode('utf-8', 'replace'))
+        except ValueError:
+            self._kill()
+            return 'error'
+        if parsed.get('status') != 'ready':
+            self._kill()
+            return 'error'
+        return 'ok'
+
+    def call(self, function, args, timeout):
+        per_t = float(timeout)
+        st = self._ensure_started(max(per_t, 5.0))
+        if st != 'ok':
+            return {'status': st}
+        try:
+            msg = (json.dumps({'function': function, 'args': args}) + '\n').encode('utf-8')
+            self.proc.stdin.write(msg)
+            self.proc.stdin.flush()
+        except OSError:
+            self._kill()
+            return {'status': 'error'}
+        rstatus, line = self._read_line(per_t)
+        if rstatus != 'ok':
+            self._kill()
+            return {'status': 'timeout' if rstatus == 'timeout' else 'error'}
+        try:
+            return json.loads(line.decode('utf-8', 'replace'))
+        except ValueError:
+            self._kill()
+            return {'status': 'error'}
+
+    def close(self):
+        if self.proc is not None:
+            try:
+                if self.proc.stdin is not None:
+                    self.proc.stdin.close()
+            except Exception:
+                pass
+        self._kill()
+'''
+)
+
 _F_PROPERTIES_DISPATCHER = (
-    d2._CONTAINER_SUPPORT
-    + f'\nWORKER = {_F_MODULE_WORKER!r}\n'
+    _F_BATCH_CLIENT_SUPPORT
     + r'''
 req = json.load(sys.stdin)
+client = BatchClient(req['module_code'])
 out = []
-for case in req['cases']:
-    payload = json.dumps({
-        'code': req['module_code'],
-        'function': 'check_postconditions',
-        'args': [case['input'], case['output']],
-    }).encode()
-    status, raw, _ = capture([sys.executable, '-I', '-c', WORKER], payload, req['per_case_timeout'])
-    if status != 'ok':
-        out.append({'status': status})
-    else:
-        try:
-            out.append(json.loads(raw))
-        except (UnicodeError, ValueError):
-            out.append({'status': 'error'})
+try:
+    for case in req['cases']:
+        out.append(client.call('check_postconditions', [case['input'], case['output']], req['per_case_timeout']))
+finally:
+    client.close()
 json.dump(out, sys.stdout)
 '''
 )
 
 _F_VALIDATE_DISPATCHER = (
-    d2._CONTAINER_SUPPORT
-    + f'\nWORKER = {_F_MODULE_WORKER!r}\n'
+    _F_BATCH_CLIENT_SUPPORT
     + r'''
 req = json.load(sys.stdin)
+client = BatchClient(req['module_code'])
 out = []
-for inp in req['inputs']:
-    payload = json.dumps({'code': req['module_code'], 'function': 'validate_input', 'args': [inp]}).encode()
-    status, raw, _ = capture([sys.executable, '-I', '-c', WORKER], payload, req['per_case_timeout'])
-    ok = False
-    if status == 'ok':
-        try:
-            ok = json.loads(raw).get('value') is True
-        except (UnicodeError, ValueError):
-            ok = False
-    ref = None
-    if ok and req.get('with_reference'):
-        rpayload = json.dumps({'code': req['module_code'], 'function': 'reference_small', 'args': [inp]}).encode()
-        rstatus, rraw, _ = capture([sys.executable, '-I', '-c', WORKER], rpayload, req['per_case_timeout'])
-        if rstatus == 'ok':
-            try:
-                parsed = json.loads(rraw)
-                if parsed.get('status') == 'ok' and isinstance(parsed.get('value'), str):
-                    ref = parsed['value']
-            except (UnicodeError, ValueError):
-                pass
-    out.append({'valid': ok, 'ref_output': ref})
+try:
+    for inp in req['inputs']:
+        res = client.call('validate_input', [inp], req['per_case_timeout'])
+        ok = res.get('status') == 'ok' and res.get('value') is True
+        ref = None
+        if ok and req.get('with_reference'):
+            rres = client.call('reference_small', [inp], req['per_case_timeout'])
+            if rres.get('status') == 'ok' and isinstance(rres.get('value'), str):
+                ref = rres['value']
+        out.append({'valid': ok, 'ref_output': ref})
+finally:
+    client.close()
 json.dump(out, sys.stdout)
 '''
 )
@@ -922,6 +1082,8 @@ def evaluate_candidate(
     use_in_sandbox_stress: bool | None = None,
     shrink_witness: bool = True,
     fire_on_near_limit: bool = False,
+    include_metamorphic: bool = True,
+    max_distinct_failures: int = 3,
     max_tle_per_suite: int = _DEFAULT_MAX_TLE_PER_SUITE,
     max_workspace_file_bytes: int = _DEFAULT_MAX_WORKSPACE_FILE_BYTES,
     stress_input_cap_bytes: int = _DEFAULT_STRESS_INPUT_CAP_BYTES,
@@ -964,7 +1126,7 @@ def evaluate_candidate(
                     small_cases.append(case)
         small_cases.sort(key=lambda c: len(c['input']))
 
-    pairs = list(bank.get('metamorphic_pairs') or []) if eval_mode == 'property' else []
+    pairs = list(bank.get('metamorphic_pairs') or []) if (eval_mode == 'property' and include_metamorphic) else []
     run_sandbox_stress = _should_run_in_sandbox_stress(bank, use_in_sandbox_stress)
     host_stress = [] if run_sandbox_stress else (list(bank.get('stress_inputs') or []) if bank.get('stress_enabled') else [])
 
@@ -1382,11 +1544,29 @@ def evaluate_candidate(
         if shrunk is not None:
             first_failure, first_raw = shrunk
 
+    distinct_failures: list[dict] = []
+    if first_failure is not None and max_distinct_failures > 0:
+        distinct_failures.append(first_failure)
+        seen_keys = {(
+            first_failure.get('reason'),
+            first_failure.get('post_id'),
+            first_failure.get('suite'),
+            first_failure.get('relation'),
+        )}
+        for rec, _raw in sorted(hard_failures, key=lambda pair: _failure_sort_key(pair[0])):
+            if len(distinct_failures) >= max_distinct_failures:
+                break
+            key = (rec.get('reason'), rec.get('post_id'), rec.get('suite'), rec.get('relation'))
+            if key not in seen_keys:
+                seen_keys.add(key)
+                distinct_failures.append(rec)
+
     return {
         'mode': mode,
         'passed': first_failure is None,
         'first_failure': first_failure,
         'first_failure_raw': first_raw,
+        'distinct_failures': distinct_failures,
         'near_limit_cases': [rec for rec, _ in near_limit_failures],
         'counts': counts,
         'max_elapsed_s': round(max_elapsed_s, 4),
@@ -2045,6 +2225,7 @@ class FGate:
                 if k in (
                     'tle_margin', 'small_timeout', 'evaluate_all_pools', 'pool_index',
                     'use_in_sandbox_stress', 'shrink_witness', 'fire_on_near_limit',
+                    'include_metamorphic', 'max_distinct_failures',
                     'max_tle_per_suite', 'max_workspace_file_bytes', 'stress_input_cap_bytes',
                 )
             }
@@ -2150,6 +2331,7 @@ class FGate:
 
         self._cache[actual_digest] = {
             'first_failure': failure,
+            'distinct_failures': list(result.get('distinct_failures') or [failure]),
             'counts': result['counts'],
             'max_elapsed_s': result['max_elapsed_s'],
             'near_limit_cases': result['near_limit_cases'],
@@ -2178,6 +2360,7 @@ class FGate:
             'counts': result['counts'],
             'max_elapsed_s': result['max_elapsed_s'],
             'first_failure': failure,
+            'distinct_failures': list(result.get('distinct_failures') or [failure]),
             'near_limit_cases': result['near_limit_cases'],
             'workspace_files_written': saved_files,
             'delivered_text_chars': len(text),
