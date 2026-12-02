@@ -174,3 +174,18 @@ consistent with the mechanism.
 * **G-safety**, by the A1 rule on all live C states (G trigger and hidden pass; one per task; sha256 order):
   abc399_b@2109 (easy), abc397_b@2108 (medium) and abc393_f@2109 (hard). The arms are G-replan and G-sham; C is live.
 * **Judge artifacts** (A6): abc388_d and abc392_f are excluded from F/G rescue denominators; see the lab notes.
+
+### A7, 01:05: two labelled, zero-API exploratory probes (declared before running; run after G1b and G-safety)
+
+* **`C+LB` (interface sensitivity `lb-v1`; Gemini, `fg/interface_lb.py`).** This is a content-free loop-breaker. A
+  fixed note follows a byte-identical repeated response, or a rewrite that reproduces an already-failed candidate; it
+  fires at most 3 times. Before its first loop event it is identical to live C. It runs on the 8 frozen G-fail states,
+  and asks how much of G's rescue a loop-breaker alone achieves. It is an **interface** probe, not an F or G condition.
+  Its matched A arm was not run (disclosed).
+* **`C-R0` (recipe upfront).** This is plan-v1 plus the cached, statement- and plan-bound G-refresh-v2 recipe at turn
+  0. It runs on the same 8 G-fail states, using each state's own refresh artifact. It asks whether G-refresh's effect
+  comes from recipe *concreteness* (which could be supplied upfront at amortized cost) or from mid-run *timing* (a
+  second dose after a failure). It is a labelled planning variant with two upfront statement-only calls per task, and
+  **is not G**. Safety states are not covered, because it changes every trajectory from turn 0 and has no refresh
+  artifacts for the safety tasks (disclosed).
+* Both probes reuse existing artifacts and make no API calls. They are reported apart from the primary F/G tables.
