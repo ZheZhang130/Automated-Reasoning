@@ -1,0 +1,48 @@
+# Lab notes (chronological, lead)
+
+Times are local (EST), 2026-12-01 to 2026-12-02. Counts are single draws on selected development states; they are not
+significance claims.
+
+* **22:48** Session start. T3 is up: Antigravity (Gemini 4 Neon) and Codex (`gpt-6.2-sol`). Repo heads match the brief.
+  Ollama 0.40.19 (previously 0.40.17); the model digest is unchanged.
+* **23:05–23:18 det1 and det2.** The first Ollama request is byte-identical to the official run, and the reply diverges
+  at character 862. Self-determinism holds on 0.40.19: 2/2 fresh-load replays were identical, and full multi-call runs
+  were identical (20/20 and 4/4 responses). Plan amendment A1 makes live host C the C arm.
+* **23:15 Codex design audit.** It found the same blocker independently. It also flagged: the ledger NaN path, pairing
+  by exact trigger, the container lifetime, and a recommendation for one recipe rather than five sections (A2).
+* **23:18–00:02 census.** 22 live C runs. Host-C outcomes often differ from official C. arc191_a@2108 and
+  abc391_d@2108 now pass; abc399_b@2108 now fails (it was an official recovery).
+* **23:30 F API banks.** 8 statement-only `D2_BUNDLE_V1` authorings cost $0.241 standard, about $0.030 per task. 7
+  calibrated with every component enabled. arc191_d's module errored on every public input, so calibration disabled
+  the whole bank (an artifact-quality failure, recorded).
+* **F offline screen on host-C PPHF candidates:**
+  * property fires on abc394_f@2108 (6 WA hidden) and abc397_b@2109 (32 WA hidden);
+  * it is silent on abc388_d@2108 (2 WA), abc392_f@2108 (2 RE) and arc191_d@2109 (broken bank; the Codex bank's oracle
+    alone fires);
+  * there are 0 false alarms on 3 host safety passes;
+  * the Codex-prior banks agree.
+* **00:02–00:14 F1 (API banks).** State equivalence was verified for every run: the trigger hash equals live C's, and
+  the responses diverge only after the trigger call.
+  * **abc397_b@2109** (C 8/40): **F-property PASS 40/40**. F-oracle PASS. F-sham 8/40 (the agent re-checked once,
+    then submitted). F-stress silent, so it equals C.
+  * **abc394_f@2108** (C 34/40): F-property 38/40, a partial improvement but still a fail. The agent cat'ed the saved
+    input, ran the reproduction command repeatedly and reasoned in prose until a candidate passed a fresh gate check.
+    F-oracle 34 (action limit). F-sham 34 (submitted at once). F-stress silent (34).
+  * **Safety:** abc387_f@2110, abc391_d@2108 and arc191_a@2108 were silent and all pass.
+* **00:14 G1a, first G-replan (abc399_b@2108).** RETAIN. The diagnosis localized the bug (ranks printed in score order
+  instead of input order); the recipe has 4 steps, 3 marked (FIX). The agent rewrote once, passed public 4/4 and
+  submitted in 26 s; the call cost $0.009 and took 8.3 s. Live C on this state looped (13 identical consecutive
+  responses) and failed hidden with 5/40.
+  * **Caveat for the write-up:** on easy tasks the recipe approaches pseudocode-level prose. That is legal under the
+    rules (no code), but the boundary between planning and dictation is thin, as it is for C's own numbered plan.
+* **00:14–00:31 G1a** (abc399_b@2108 easy and arc192_e@2108 hard; live C fails both, 5/40 and 3/40). Prefix identity
+  was verified for all 8 runs: the trigger hash equals live C's, and the responses diverge exactly at the trigger.
+  * **G-replan:** PASS, PASS. Both RETAIN; both localized the bug and gave a transcribable recipe. The agent rewrote
+    once, passed public and submitted. Calls cost $0.009 and $0.015.
+  * **G-refresh** (no candidate or feedback): PASS, PASS. Both RETAIN; the restated recipe was concrete enough to fix
+    the bug without seeing it.
+  * **G-diagnosis:** PASS, PASS.
+  * **G-sham:** 5/40 (an identical-rewrite loop: the agent *stated* the fix in prose but re-emitted the same program)
+    and 3/40 (repair limit).
+  * **Reading so far:** concrete frontier content at the failure point rescues, and a content-free checkpoint does not.
+    Feedback grounding has shown no advantage over refresh yet (2/2 each).
