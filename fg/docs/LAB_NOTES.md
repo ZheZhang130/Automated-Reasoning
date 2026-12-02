@@ -109,3 +109,17 @@ significance claims.
   * **Gemini's recommendation:** do not put upfront F-property in the next formal benchmark on cost grounds
     (cold $0.0397 vs B $0.0103 per attempt). If verification stays, use a lazy, lean F-oracle; otherwise prioritize G.
   * These findings lead to plan amendment A9.
+* **01:15–02:15 G1b process observations.**
+  * Every G-replan decision so far is **RETAIN**: the frozen C plans were algorithmically sound, and the failures were
+    implementation bugs. REVISE and REPLACE never occurred, so the decision mechanism is untested on wrong plans.
+  * **abc398_g@2108:**
+    * replan PASS: it localized specific bugs, the k==0 parity and the miscounted k and t;
+    * refresh 38/40: blind to the program, it flagged a different risky step;
+    * diagnosis PASS.
+
+    Feedback grounding mattered where the bug was not where a blind review looks.
+  * **abc389_g@2108:** replan and diagnosis reached 9/40 (C 0/40). The diagnosis was precise (a DP layer advanced by
+    one instead of by the vertices placed), but the agent could not implement the DP: two identical rewrites, prose
+    re-derivation, 4,096-token truncations, then RepeatedFormatError. As in prior E2 evidence, local capacity binds on
+    algorithmic repairs.
+  * **arc196_a@2110:** replan, refresh and diagnosis all PASS; sham reached 25/40 (C 0/40).
