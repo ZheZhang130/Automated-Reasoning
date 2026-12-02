@@ -165,7 +165,10 @@ consistent with the mechanism.
 
 ### A5, 00:45: freezing the G cohort and choosing G-safety (after census2)
 
-* **The G-fail cohort is frozen as selected from the first census at 23:58.** It has 8 states: abc399_b@2108,
+* **The G-fail cohort is frozen as selected from the first census.** Census hidden verdicts were final at 00:02:44,
+  and `g1.specs.json` was built at 00:03, before the first G call at 00:14. This amendment was written at 00:45,
+  after the two G1a states had outcomes; it keeps the cohort already specified at 00:03 (correction from the Codex
+  final audit). The cohort has 8 states: abc399_b@2108,
   arc192_e@2108, abc398_g@2108, abc389_g@2108, arc196_a@2110, abc394_e@2109, arc190_d@2108 and arc194_c@2108.
   census2 was run for F states and G-safety candidates. Re-applying the selection rule to the larger pool would swap
   arc190_d and arc194_c for abc391_d@2110 and abc394_f@2110, so census2's G-fail states (abc391_d@2110,

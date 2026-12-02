@@ -47,7 +47,10 @@ def summarize(batches):
             upfront = p + ((bank_cost(task) or 0.0) if arm.startswith('F-') else 0.0)
             run_time = g_cost(rec) if arm.startswith('G-') else 0.0
             per_arm[arm].append({'cold': upfront + run_time, 'amortized': upfront / SEEDS + run_time,
-                                 'pass': ev.get('status') == 'pass', 'wall': rec.get('wall_seconds') or 0.0,
+                                 'pass': ev.get('status') == 'pass',
+                                 # wall time net of the excluded frontier wait and gate time (audit fix)
+                                 'wall': (rec.get('wall_seconds') or 0.0) - (rec.get('frontier_wait_seconds') or 0.0)
+                                 - (rec.get('verification_seconds') or 0.0),
                                  'local_net': rec.get('local_coding_seconds_net') or rec.get('local_coding_seconds') or 0,
                                  'frontier_wait': rec.get('frontier_wait_seconds') or 0.0,
                                  'verification': rec.get('verification_seconds') or 0.0})
@@ -67,8 +70,8 @@ def summarize(batches):
 
 def main(argv):
     rows = summarize(argv)
-    print('| Arm | Runs | Passes | Cold $/attempt | Amortized $/attempt | Amortized $/pass | Median wall s | '
-          'Median frontier wait s | Median verification s |')
+    print('| Arm | Runs | Passes | Cold $/attempt | Amortized $/attempt | Amortized $/pass | Median net wall s | '
+          'Median frontier wait s | Median verification s |')  # wall = net of wait and gate
     print('| --- |' + ' --- |' * 8)
     for r in rows:
         print(f"| {r['arm']} | {r['runs']} | {r['passes']} | {r['cold_usd_per_attempt']:.4f} | "

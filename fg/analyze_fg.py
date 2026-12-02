@@ -139,13 +139,13 @@ def collect(batches):
                 diverge = next((i for i, (a, b) in enumerate(zip(mine, c['responses'])) if a != b),
                                min(len(mine), len(c['responses'])))
                 calls = _trigger_calls(rec, rp.parent)
-                gate_first = (rec.get('public_trace') or [{}])
-                f_hash = next((t['sha'] for t in rec.get('public_trace') or [] if t['status'] == 'pass'), None)
+                atts = [json.loads(x) for x in (rp.parent / 'attempts.jsonl').read_text(encoding='utf-8').splitlines() if x]
+                f_hash = next((a.get('source_sha256') for a in atts if a['result'].get('status') == 'pass'), None)
                 row |= {'live_C_run': c['run_id'],
                         'g_trigger_equals_live_C': (None if not rec['arm'].startswith('G-') or not trig_hash
                                                     else trig_hash == c['g_hash']),
                         'f_trigger_equals_live_C': (None if not rec['arm'].startswith('F-') or not f_hash
-                                                    else bool(c['f_hash']) and c['f_hash'].startswith(f_hash)),
+                                                    else c['f_hash'] == f_hash),  # full judged sha256
                         'responses_diverge_at': diverge, 'trigger_calls': calls,
                         'prefix_identical_to_live_C': None if calls is None else diverge >= calls}
             agent_dirs = list(rp.parent.glob('agent-*'))

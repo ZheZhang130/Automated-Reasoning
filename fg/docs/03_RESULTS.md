@@ -3,7 +3,10 @@
 **Status:** development evidence on **selected** states, with single local samples and single frontier draws. These are
 not significance claims, not population pass@1, and not a head-to-head comparison with B. All live results use
 **host-live C** as the reference (plan amendment A1), and every arm is paired with the live C run of the same
-(task, seed). The trigger-candidate hash and the response prefix are checked per run.
+(task, seed). Pairing is checked per run by `fg.analyze_fg`, which compares the full judged trigger hash and the
+response prefix. It was verified more strictly by the independent Codex audit (§8): all 24 primary F runs and all 38
+primary G runs match live C on the full judged hash and on the request and model-message bytes through the trigger
+call, and all 8 silent F runs match live C's full message sequence and final submission.
 
 <!-- G_HEADLINE -->
 
@@ -45,7 +48,11 @@ not significance claims, not population pass@1, and not a head-to-head compariso
 * stderr and exit code in RE reports;
 * a neutral provenance note with the POST rule and a reproduction file.
 
-API banks (8 tasks, $0.030 each on average) agree with the Codex-prior banks on every host candidate screened.
+**API vs Codex-prior banks.** API banks cost $0.030 per task on average (9 authored). In the lead's interactive
+offline screens of 6 host candidates (abc394_f@2108, abc397_b@2109, abc387_f@2110, abc391_d@2108, arc191_d@2109,
+plus arc191_a with an API bank only), the two bank sources gave the same fire or silent verdict for property and
+oracle. Only the last screen (arc191_d) survives as a saved report (`reports/f-screen-*.json`); the others are
+recorded in the session transcript and the lab notes. This is not a systematic provider-parity test.
 
 ### 2.2 Live F on host-C PPHF states (API banks; single draws)
 
@@ -60,7 +67,7 @@ live C.
 | abc394_f@2110 | 36/40 | 36/40 | 36/40 (silent) | 36/40 | **PASS** |
 | abc397_b@2109 | 8/40 | **PASS** | 8/40 (silent) | 8/40 | **PASS** |
 | abc398_g@2110 | 30/40 | 30/40 | 30/40 (silent) | 30/40 | 31/40 |
-| arc191_d@2109 (oracle-only) | 37/40 | (silent) | – | – | 37/40 |
+| arc191_d@2109 (oracle-only) | 37/40 | (offline silent; not run live) | – | – | 37/40 |
 | *Safety:* abc387_f@2110, abc391_d@2108, arc191_a@2108 | PASS ×3 | PASS ×3 (silent) | – | – | – |
 
 **Summary over the 5 solvable host PPHF states where property fires:**
@@ -72,7 +79,8 @@ live C.
 | F-stress | 0/5 (silent) | – | – |
 | F-oracle (labelled) | 2/6 | – | – |
 
-* **Safety:** 3/3 kept, with no false alarm live or offline.
+* **Safety:** 3/3 kept. There were zero observed alerts in 3 live safety runs and in 32 offline hidden-passing C
+  candidates.
 * **Not detected:** abc388_d and abc392_f (judge artifacts; excluded).
 * **Gate wall time** (excluded from the local clock): median 11 s for property.
 
@@ -80,18 +88,21 @@ live C.
 
 ### 2.3 F process (Gemini's independent analysis, `agent_reports/2026-12-02_gemini_F_live_process_analysis.md`)
 
-* **Uptake is real.** No delivered note led to a wholesale rewrite. All 5 real logic improvements came from the agent
-  reproducing the witness (`/workspace/.verify/caseN.in`) and tracing it in prose. The prior D2 agent almost never ran
-  the counterexample.
-* **Conversion is the limit.** 3 of 4 F-property non-conversions still fail the gate's own witness at the end. The
-  agent fixes local, one-line defects (abc397_b: `o` gives 2) but not algorithmic ones.
-* **v1 delivery defects** led to plan amendment A9 and delivery policy v2:
-  * cached reminders consumed the cap;
-  * the word "cached" was read as a stale verifier;
-  * a silent cap mimicked a bare pass, which triggered re-test loops.
-* **Oracle versus property.** The timing is identical; the oracle's extra rescues come from expected-output clarity
-  and smaller witnesses. It is a statement-authored, bounded, small-input brute-force oracle and must be labelled as
-  such: it leaves pure contract verification.
+* **Uptake was observed.** No delivered note was followed by a wholesale rewrite. In the 5 runs with a real logic
+  change, the agent reproduced the witness (via `/workspace/.verify/caseN.in` or inline) and traced it in prose
+  before a targeted fix. In the prior D2 study, the agent almost never ran the counterexample.
+* **Conversion was the observed limit.** In 3 of 4 F-property non-conversions, the final submission still fails the
+  gate's own witness. The one rescue (abc397_b: `o` gives 2) was a local defect.
+* **v1 delivery sequences that motivated A9 (observed, not causal claims):**
+  * a cached same-hash reminder consumed one of the 3 deliveries before a third distinct candidate was submitted
+    unchecked (abc391_d@2109);
+  * after a "cached result" note, the agent ran `sha256sum` and submitted (abc394_f@2110);
+  * after the cap, a bare public pass was followed by 12–13 identical re-tests (abc398_g@2110 property, abc391_d@2109
+    oracle).
+* **Oracle versus property.** Both arms reached their first note at the same trigger position. Their gate times,
+  witnesses and feedback differed: the oracle shows an expected output and often a smaller witness. The oracle is a
+  statement-authored, bounded, small-input brute-force oracle, must be labelled as such, and leaves pure contract
+  verification.
 
 ## 3. Condition G: feedback-conditioned replanning
 
@@ -118,8 +129,8 @@ artifacts.
 
 **Process:**
 
-* **Decisions:** 11/11 G-replan and 8/8 G-refresh decisions were RETAIN. The frozen C plans were sound, and the
-  failures were implementation bugs, so REVISE and REPLACE were never exercised.
+* **Decisions:** all 19 recipe reviews (11 replan, 8 refresh) chose RETAIN, so REVISE and REPLACE remain untested.
+  On these states the reviewers judged the frozen C plans sound and the failures to be implementation bugs.
 * **Length and wait** (medians): replan 339 words and 10 s; refresh 340 words and 15 s; diagnosis 216 words and 8 s;
   the sham is a fixed 72-word checkpoint. The diagnosis arm under-used its word target, a residual difference.
 * **Cost:** $0.150 for 11 replan calls, $0.098 for 8 refresh calls and $0.099 for 8 diagnosis calls; about $0.012 to
@@ -127,25 +138,29 @@ artifacts.
 
 ### 3.2 What the G evidence shows (and does not)
 
-* **H-G1 (supported on this development cohort).** A frontier message at C's first qualifying failure rescues most
-  of these C failures: G-replan 5/8, against 0/8 for live C and 1/8 for a matched, content-free checkpoint at the
-  same moment. The sham fails mainly through identical-rewrite loops. In abc399_b, the agent stated the correct fix
-  in prose and re-emitted the same program 12 times.
+* **H-G1 (consistent with these single draws).** With one frontier message at C's first qualifying failure,
+  G-replan passed 5/8 of these selected C-failure states (7 of them hard). Live C passed 0/8, and a matched,
+  content-free checkpoint at the same moment passed 1/8.
+  * The sham's exits were an identical-rewrite loop to the action limit (abc399_b: the agent stated the correct fix
+    in prose and re-emitted the same program 12 times), repair-limit exits, and one pass (abc394_e).
 * **H-G2 (feedback grounding beats another planning dose) is not supported at n=8.** G-refresh, which saw the
-  statement and plan only, also rescued 5/8 states, though not the same ones. Grounding visibly mattered on abc398_g:
-  the replan localized program-specific bugs, while the blind refresh flagged a different step and reached 38/40. It
-  visibly did not matter on abc394_e, which the refresh passed and the replan did not. With single draws, these
-  per-state differences are not separable from local-trajectory noise.
-* **H-G3 (explicit plan revision beats evidence-grounded diagnosis) is not supported.** G-diagnosis rescued 6/8,
-  despite shorter messages. Its one regression in partial credit was arc194_c, 24 → 12.
-* **Safety.** G-replan lost 1 of 3 C-recovering states (abc397_b@2108). The guidance was correct (hand-checked), but
-  the agent implemented it wrongly twice, then wrote its own algorithm, which passes public and fails hidden 8/40.
-  The sham lost none. An early intervention can derail a run that would have self-recovered.
-* **Limits.** Where the repair is algorithmically heavy (abc389_g, arc194_c), the 9B agent cannot implement it even
-  from a correct diagnosis, which matches the prior E2 evidence.
-* **Interpretation.** The robust effect is *a concrete second dose of frontier reasoning delivered at the failure
-  point*. These data do not support a claim that feedback-conditioning specifically, or the RETAIN/REVISE/REPLACE
-  framing, is the active ingredient. The C-R0 probe (§4) asks whether the same recipe works upfront.
+  statement and plan only, also passed 5/8, on a different set of states. These are case observations:
+  * on abc398_g, the replan named program-specific bugs, while the refresh flagged a different step and reached
+    38/40;
+  * on abc394_e, the refresh passed and the replan did not.
+
+  With single draws, per-state differences cannot be separated from trajectory noise.
+* **H-G3 (explicit plan revision beats evidence-grounded diagnosis) is not supported.** G-diagnosis passed 6/8 with
+  shorter messages. On arc194_c its partial credit fell from 24 to 12.
+* **Safety.** G-replan failed 1 of 3 states where live C recovered by itself (abc397_b@2108). The recipe was correct
+  (hand-checked on two inputs). The agent implemented it wrongly twice, then wrote its own algorithm, which passes
+  public and fails hidden (8/40). The sham failed none of the 3.
+* **Limits.** On abc389_g and arc194_c, the agent did not complete the repair in these runs, even after a specific
+  diagnosis. This matches the prior E2 evidence on algorithmically heavy repairs.
+* **Interpretation.** In these single-draw observations, the three frontier arms passed 5–6/8 and the sham 1/8.
+  They do not show that feedback conditioning or the RETAIN/REVISE/REPLACE framing is the active ingredient.
+  C-R0 (§4) delivers a refresh recipe upfront instead. It changes both timing and message composition, so it is a
+  probe rather than a clean decomposition.
 
 <!-- PROBES -->
 
@@ -166,15 +181,18 @@ The full ledger reconciliation is in §7.
   official seeds.
 * These states are hard-dominated, so their plans cost more than the official average.
 
-| Arm | Cold $/attempt | Amortized $/attempt | Median wall s (excl. frontier wait) | Median frontier wait s | Median gate s |
+The wall-time column is net: total wall time minus the excluded frontier wait and gate time. Add the last two
+columns back for gross end-to-end time.
+
+| Arm | Cold $/attempt | Amortized $/attempt | Median net wall s | Median frontier wait s | Median gate s |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| C (live, selected states) | 0.0152 | 0.0051 | 59 | – | – |
-| G-replan | 0.0281 | 0.0185 | 57 | 10 | – |
-| G-refresh | 0.0296 | 0.0180 | 74 | 15 | – |
-| G-diagnosis | 0.0297 | 0.0181 | 70 | 8 | – |
-| G-sham | 0.0144 | 0.0048 | 121 | – | – |
-| F-property | 0.0456 | 0.0152 | 96 | – | 11 |
-| F-oracle | 0.0553 | 0.0184 | 160 | – | 4 |
+| C (live, selected states) | 0.0152 | 0.0051 | 59.0 | – | – |
+| G-replan | 0.0281 | 0.0185 | 44.8 | 10.3 | – |
+| G-refresh | 0.0296 | 0.0180 | 60.8 | 14.8 | – |
+| G-diagnosis | 0.0297 | 0.0181 | 61.5 | 8.0 | – |
+| G-sham | 0.0144 | 0.0048 | 121.3 | – | – |
+| F-property | 0.0456 | 0.0152 | 82.0 | – | 11.4 |
+| F-oracle | 0.0553 | 0.0184 | 155.3 | – | 3.9 |
 
 ### 5.3 Hypothetical population projection
 
@@ -186,15 +204,13 @@ frequencies on `final-main`.
   That gives **$0.0062 per attempt amortized** (60% of official B's $0.0103) and **$0.0125 cold** (121% of B).
 * **F-property** (upfront bank): C plus $0.0302 per task. That gives **$0.0133 per attempt amortized** (129% of B)
   and **$0.0397 cold** (385% of B).
-  * Lazy authoring (only after a first public pass) barely helps on `final-main`: 148/180 C runs pass public.
-  * Skipping easy tasks (C is 100% on easy) would remove a third of bank cost.
-* **Accuracy side:**
-  * B solved every solvable `final-main` task (174/174 when the two judge-artifact tasks are excluded) at a median
-    of 12 s end-to-end. Neither F nor G is near that.
-  * G's candidate value is that its rescue rate on C's failure states (5–6/8 here, on a selected hard-dominated
-    cohort) is large and its per-trigger cost small.
-  * F's ceiling is bounded by C's solvable PPHF rate (13/180 officially) multiplied by its detection rate (8/13 for
-    property, 11/13 for oracle) and its conversion rate (1/5 live for property).
+  * Lazy authoring (author only at a task's first public pass) would still have authored banks on 54/60
+    `final-main` tasks, so it saves little.
+  * Skipping easy tasks (official C passed 60/60 on easy) would remove a third of bank cost.
+* **Accuracy context** (historical, a different cohort, not matched):
+  * Official B passed 174/180, or 174/174 after excluding the two judge-artifact tasks, at a median of 12 s cold.
+  * Official C passed 129/180.
+  * Tonight's F and G numbers come from selected states and are not comparable population rates.
 
 <!-- ASSESSMENT -->
 
@@ -211,12 +227,21 @@ frequencies on `final-main`.
 * **Frontier isolation:** every experimental frontier artifact came from the paid API (`gpt-6.2-sol`, effort medium)
   with a statement-only or public-evidence packet. No Codex replay was used for experimental artifacts. Research
   agents never wrote text that reached a local agent.
-* **API ledger:** 38 requests in total, 0 failed and 0 retries, all served by `gpt-6.2-sol`:
-  * 11 G-replan, 8 G-refresh, 8 G-diagnosis, 9 F bundles, plus 2 repeat-draw calls (A4).
-  * $0.62 standard and about $3.7 conservative, against hard caps of 40 requests and $10.
-* **Integrity:** `final-study` and `enhanced-de-v2-study` hashes are unchanged (`ops-logs/integrity-before.sha256`,
-  re-checked at 01:15 and at the end). The original checkout is clean at `7a86e53`. All new code is under `fg/`; the
-  frozen files are verified on every attempt.
+* **API ledger** (reconciled by the Codex audit request by request):
+  * Before the repeat draws: **36 completed requests**, with 0 failed, 0 pending, 0 retries and no duplicates, all
+    served by `gpt-6.2-sol`.
+    * 11 G-replan ($0.150406), 8 G-refresh ($0.097952), 8 G-diagnosis ($0.098894) and 9 F bundles ($0.272056).
+    * Total $0.619308 standard and $3.715848 conservative. The highest pre-send conservative exposure was $4.07,
+      against hard caps of 40 requests and $10.
+  * The A4 repeat draws are reported in §4 together with the final ledger line.
+* **Integrity.**
+  * The 12 named files in `ops-logs/integrity-before.sha256` match: the final-study report and runs.csv, both
+    ledgers, and the enhanced-de-v2 reports. This was re-checked at 01:15 and at the end, and independently by Codex.
+  * The copied judge and bundle trees match the originals file for file.
+  * The synthetic `final-main-runs-tree` line is the sha256 of `sha256sum` over every official
+    `runs/final-main/**/{result.json,submission.py}`, sorted by path. The command is in `README.md`.
+  * The original checkout is clean at `7a86e53`. All new code is under `fg/`, and the frozen files are verified on
+    every attempt.
 * **Incidents:**
   1. The queue worker selected a held batch file before I moved it (23:16). The batch failed at once, with no run and
      no API call.

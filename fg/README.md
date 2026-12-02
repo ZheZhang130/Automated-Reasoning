@@ -61,6 +61,10 @@ Results and interpretation are in `docs/03_RESULTS.md`. The plan with timestampe
   while trajectories differ from the official 0.40.17 runs. Every arm is therefore paired with live host C, and the
   pairing is checked per run.
 * **API:** `E:\CSC2108Local\fg-study\api-ledger-fg.json` (a sanitized copy is in `results/fg-exploration/`).
+* **Integrity manifest:** `ops-logs/integrity-before.sha256` holds sha256 lines for 12 named original files, plus one
+  synthetic line, `final-main-runs-tree`. That line is reconstructed in Git Bash from
+  `E:\CSC2108Local\final-study\runs\final-main` with
+  `find . -name result.json -o -name submission.py | sort | xargs sha256sum | sha256sum`.
 
 ```powershell
 # environment
