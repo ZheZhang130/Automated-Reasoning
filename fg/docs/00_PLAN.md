@@ -189,3 +189,16 @@ consistent with the mechanism.
   **is not G**. Safety states are not covered, because it changes every trajectory from turn 0 and has no refresh
   artifacts for the safety tasks (disclosed).
 * Both probes reuse existing artifacts and make no API calls. They are reported apart from the primary F/G tables.
+
+### A8, 01:25: F extension on additional local seeds (zero API; declared before running)
+
+* **Motivation.** F has only 5 property-firing host states. Its design reuses one statement-only bank per task across
+  seeds, so extra **local** seeds on already-banked tasks add F evidence at no API cost.
+* **Census.** Live C with seeds **2111, 2112 and 2113** (a labelled deviation from the official 2108–2110) on the 5
+  solvable banked tasks where host C produced public-pass/hidden-fail states: abc394_f, abc397_b, abc391_d, abc398_g
+  and arc191_d. That is 15 C runs.
+* **F arms.** On every new state where live C fails hidden after a public pass **and** the offline API-bank screen
+  fires property, run F-property, F-sham, F-stress and F-oracle. On new states where C passes hidden after a public
+  pass, run F-property only (as F-safety), up to 5.
+* **Reporting.** Results are reported as "F extension (extra seeds)", alongside, not pooled into, the primary F table.
+  G is not extended this way, because G-replan needs a per-attempt API call and the remaining budget is 2 requests.
