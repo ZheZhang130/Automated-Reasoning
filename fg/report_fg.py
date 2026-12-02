@@ -11,7 +11,8 @@ from pathlib import Path
 
 from .analyze_fg import STUDY, collect
 
-ARM_ORDER = ['C', 'G-replan', 'G-refresh', 'G-diagnosis', 'G-sham', 'F-property', 'F-stress', 'F-sham', 'F-oracle']
+ARM_ORDER = ['C', 'G-replan', 'G-refresh', 'G-diagnosis', 'G-sham', 'F-property', 'F-stress', 'F-sham', 'F-oracle',
+             'F-property-v2', 'F-sham-v2', 'F-oracle-v2', 'C+LB', 'G-sham+LB', 'C-R0']
 
 
 def cell(r):
