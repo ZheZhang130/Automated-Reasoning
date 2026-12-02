@@ -10,7 +10,7 @@ call, and all 8 silent F runs match live C's full message sequence and final sub
 
 ## Headline (one page)
 
-**G, feedback-conditioned replanning: promising, but its active ingredient is probably the recipe, not the feedback.**
+**G, feedback-conditioned replanning: promising. On these states, the evidence points to the concrete recipe rather than the failure feedback as the main ingredient (single draws; not established).**
 
 * On 8 selected C-failure states (7 hard; live C 0/8), one frontier message at C's first qualifying public failure
   passed **5/8 (G-replan)**, **5/8 (G-refresh, no feedback)** and **6/8 (G-diagnosis)**, against **1/8** for a
@@ -19,8 +19,8 @@ call, and all 8 silent F runs match live C's full message sequence and final sub
 * G-replan failed 1 of 3 states that live C recovered by itself (the sham failed none).
 * All 19 recipe reviews chose RETAIN.
 * **Recipe upfront.** Delivering the refresh recipe at turn 0 instead (probe C-R0) passed 4/8, on the first program.
-  So on these states most of the effect looks attributable to a *more concrete, transcribable recipe*, which can be
-  given upfront, rather than to failure feedback.
+  On these single-draw states, then, most of the effect is consistent with a *more concrete, transcribable recipe*,
+  which can be given upfront, rather than with failure feedback.
 * **Cost:** about $0.013 per triggered call. Projected at about $0.006 per attempt amortized, that is roughly 60% of
   official B's API cost (a hypothetical estimate).
 
@@ -61,7 +61,8 @@ call, and all 8 silent F runs match live C's full message sequence and final sub
      rules (A1, A4, A5). Official outcomes were used only to nominate candidates.
 2. **Two official tasks are judge artifacts (found by Gemini, verified).**
    * abc388_d: the judge keeps 1 MiB of stdout per case, so valid N=5·10^5 outputs score WA.
-   * abc392_f: 2 RE in 15/15 official runs across A–E, **including all 3 B runs**.
+   * abc392_f: two hidden inputs violate the statement's own constraint `1 ≤ Pᵢ ≤ i` (found by the Codex audit), and
+     every one of the 15 official A–E runs got 2 RE, **including all 3 B runs**.
    * **All 6 of B's official failures are these two tasks.** They are excluded from F/G rescue denominators.
 3. **G prompts v2 before any G run (A2).** After the Codex design audit, five sections became **one transcribable
    recipe**, with the decision rendered by the harness as a single instruction line.
