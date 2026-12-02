@@ -162,3 +162,15 @@ consistent with the mechanism.
 * **Repeat draw:** on the **first** state of `g_fail` (host order), G-replan and G-refresh are drawn a second time with a
   separate cache (`artifacts/g/api-draw2`) in batch `g1r`. This is a single extra draw per arm, not a variance
   estimate; it is reported separately and never pooled with the primary draw.
+
+### A5, 00:45: freezing the G cohort and choosing G-safety (after census2)
+
+* **The G-fail cohort is frozen as selected from the first census at 23:58.** It has 8 states: abc399_b@2108,
+  arc192_e@2108, abc398_g@2108, abc389_g@2108, arc196_a@2110, abc394_e@2109, arc190_d@2108 and arc194_c@2108.
+  census2 was run for F states and G-safety candidates. Re-applying the selection rule to the larger pool would swap
+  arc190_d and arc194_c for abc391_d@2110 and abc394_f@2110, so census2's G-fail states (abc391_d@2110,
+  abc394_f@2110, abc398_g@2109, abc399_e@2110, arc192_e@2110) instead form an **extension pool**, used only if time
+  and budget remain, in that order.
+* **G-safety**, by the A1 rule on all live C states (G trigger and hidden pass; one per task; sha256 order):
+  abc399_b@2109 (easy), abc397_b@2108 (medium) and abc393_f@2109 (hard). The arms are G-replan and G-sham; C is live.
+* **Judge artifacts** (A6): abc388_d and abc392_f are excluded from F/G rescue denominators; see the lab notes.
