@@ -175,7 +175,7 @@ consistent with the mechanism.
   abc399_b@2109 (easy), abc397_b@2108 (medium) and abc393_f@2109 (hard). The arms are G-replan and G-sham; C is live.
 * **Judge artifacts** (A6): abc388_d and abc392_f are excluded from F/G rescue denominators; see the lab notes.
 
-### A7, 01:05: two labelled, zero-API exploratory probes (declared before running; run after G1b and G-safety)
+### A7, 00:58: two labelled, zero-API exploratory probes (declared before running; run after G1b and G-safety)
 
 * **`C+LB` (interface sensitivity `lb-v1`; Gemini, `fg/interface_lb.py`).** This is a content-free loop-breaker. A
   fixed note follows a byte-identical repeated response, or a rewrite that reproduces an already-failed candidate; it
