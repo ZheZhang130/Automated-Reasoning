@@ -671,6 +671,335 @@ class ModeBoundsAndCachingTests(unittest.TestCase):
         self.assertEqual((t, f, runner.calls), ('', {}, []))
 
 
+class DeliveryPolicyV2Tests(unittest.TestCase):
+    def _failing_runner(self):
+        return FakeRunner(
+            outputs={'1\n1\n': '-5\n', '2\n1 2\n': '3\n', '2\n2 1\n': '3\n',
+                     '3\n4 5 6\n': '15\n', '2\n9 9\n': '18\n'},
+            properties={'1\n1\n': {'status': 'ok', 'value': [['POST-1', 'Sum -5 is negative']]}},
+        )
+
+    def _source_aware_runner(self, passing_sources: set[bytes]):
+        """FakeRunner where sources in ``passing_sources`` pass and all others fail POST-1."""
+        base_ok = {'1\n1\n': '1\n', '2\n1 2\n': '3\n', '2\n2 1\n': '3\n',
+                   '3\n4 5 6\n': '15\n', '2\n9 9\n': '18\n'}
+        calls = []
+
+        def run(script, payload, *, timeout):
+            calls.append((script, payload, timeout))
+            op = payload['operation']
+            if op == 'candidate':
+                src = base64.b64decode(payload['source_b64'])
+                is_ok = src in passing_sources
+                out = []
+                for c in payload['cases']:
+                    val = base_ok.get(c['input'], '0\n')
+                    if not is_ok and c['input'] == '1\n1\n':
+                        val = '-5\n'
+                    out.append({
+                        'status': 'ok', 'returncode': 0, 'elapsed_s': 0.01,
+                        'output': val, 'stderr': '', 'output_overflow': False,
+                    })
+                return out
+            if op == 'properties':
+                return [
+                    {'status': 'ok', 'value': [['POST-1', 'Sum -5 is negative']]}
+                    if c['output'].strip() == '-5'
+                    else {'status': 'ok', 'value': []}
+                    for c in payload['cases']
+                ]
+            if op == 'stress':
+                return {
+                    'generator_status': 'ok', 'generated': 1, 'accepted': 1,
+                    'dropped_too_large': 0, 'dropped_invalid': 0,
+                    'cases': [{
+                        'index': 0, 'bytes': 204, 'sha256': 's0', 'preview': '100\n1 1...',
+                        'truncated': False, 'status': 'ok', 'returncode': 0, 'elapsed_s': 0.02,
+                        'output_bytes': 4, 'output_preview': '100\n', 'stderr': '',
+                        'post_outcome': {'status': 'ok', 'value': []}, 'input_b64': None,
+                    }],
+                }
+            raise AssertionError(op)
+
+        return run, calls
+
+    def test_v2_cap_counts_only_distinct_failing_hashes_not_reminders_or_passes(self):
+        # Regression for abc391_d@2109: reminders and passing candidates must not consume max_fresh_deliveries=3.
+        runner, calls = self._source_aware_runner({b'good_pass'})
+        gate = fv.FGate(make_bank(), mode='property', delivery_policy='v2', docker_runner=runner)
+        self.assertEqual(gate.delivery_policy, 'v2')
+        self.assertEqual(gate.max_fresh_deliveries, 3)
+
+        # Passing candidate does not consume the cap.
+        e0, t0, f0 = gate.on_public_pass(b'good_pass', 'h_pass')
+        self.assertFalse(e0['fired'])
+        self.assertTrue(e0['passed'])
+        self.assertEqual((t0, f0), ('', {}))
+        self.assertEqual(e0['fresh_deliveries'], 0)
+
+        # Distinct failing hash 1 + two repeats -> 1 fresh delivery, 1 reminder, 1 silent repeat.
+        e1, t1, f1 = gate.on_public_pass(b'bad1', 'hash_1_aaaaaa')
+        calls_1 = len(calls)
+        self.assertTrue(e1['fired'])
+        self.assertEqual(e1['delivery_kind'], 'fresh')
+        self.assertEqual(e1['fresh_deliveries'], 1)
+        self.assertEqual(f1, {'case1.in': b'1\n1\n'})
+
+        e1_r1, t1_r1, f1_r1 = gate.on_public_pass(b'bad1', 'hash_1_aaaaaa')
+        self.assertEqual(len(calls), calls_1)  # 0 docker calls
+        self.assertTrue(e1_r1['fired'])
+        self.assertTrue(e1_r1['cached'])
+        self.assertEqual(e1_r1['delivery_kind'], 'reminder')
+        self.assertEqual(e1_r1['fresh_deliveries'], 1)  # reminder did NOT consume fresh cap!
+        self.assertEqual(f1_r1, {})
+        self.assertTrue(t1_r1)
+
+        e1_r2, t1_r2, f1_r2 = gate.on_public_pass(b'bad1', 'hash_1_aaaaaa')
+        self.assertEqual(len(calls), calls_1)
+        self.assertFalse(e1_r2['fired'])
+        self.assertTrue(e1_r2['suppressed_reminder'])
+        self.assertEqual(e1_r2['fresh_deliveries'], 1)
+        self.assertEqual((t1_r2, f1_r2), ('', {}))
+
+        # Distinct failing hash 2 + repeat -> fresh delivery #2 (case2.in, NOT case3.in).
+        e2, t2, f2 = gate.on_public_pass(b'bad2', 'hash_2_bbbbbb')
+        self.assertGreater(len(calls), calls_1)
+        self.assertTrue(e2['fired'])
+        self.assertEqual(e2['delivery_kind'], 'fresh')
+        self.assertEqual(e2['fresh_deliveries'], 2)
+        self.assertEqual(f2, {'case2.in': b'1\n1\n'})
+
+        e2_r1, t2_r1, f2_r1 = gate.on_public_pass(b'bad2', 'hash_2_bbbbbb')
+        self.assertTrue(e2_r1['fired'])
+        self.assertEqual(e2_r1['delivery_kind'], 'reminder')
+        self.assertEqual(e2_r1['fresh_deliveries'], 2)
+        self.assertIn('/workspace/.verify/case2.in', t2_r1)
+        self.assertEqual(f2_r1, {})
+
+        # Distinct failing hash 3 STILL gets checked (not dropped by earlier reminders!).
+        e3, t3, f3 = gate.on_public_pass(b'bad3', 'hash_3_cccccc')
+        self.assertTrue(e3['fired'])
+        self.assertEqual(e3['delivery_kind'], 'fresh')
+        self.assertEqual(e3['fresh_deliveries'], 3)
+        self.assertEqual(f3, {'case3.in': b'1\n1\n'})
+        calls_3 = len(calls)
+
+        # Distinct failing hash 4 hits exhausted fresh cap -> 0 docker calls, 1-line cap notice.
+        e4, t4, f4 = gate.on_public_pass(b'bad4', 'hash_4_dddddd')
+        self.assertEqual(len(calls), calls_3)
+        self.assertFalse(e4['fired'])
+        self.assertTrue(e4['suppressed_by_cap'])
+        self.assertTrue(e4['cap_notice'])
+        self.assertEqual(t4, fv.V2_CAP_EXHAUSTED_NOTE)
+        self.assertEqual(f4, {})
+
+        summary = gate.summary()
+        self.assertEqual(summary['delivery_policy'], 'v2')
+        self.assertEqual(summary['max_fresh_deliveries'], 3)
+        self.assertEqual(summary['fresh_deliveries'], 3)
+        self.assertEqual(summary['reminder_deliveries'], 2)
+        self.assertEqual(summary['suppressed_reminders'], 1)
+        self.assertEqual(summary['suppressed_by_cap'], 1)
+        self.assertTrue(summary['cap_notice_delivered'])
+        json.dumps(summary)
+
+    def test_v2_one_neutral_reminder_per_hash_without_word_cached(self):
+        # Regression for abc394_f@2110: reminder must be neutral, never contain "cached", and fire at most once per hash.
+        runner = self._failing_runner()
+        gate = fv.FGate(make_bank(), mode='property', delivery_policy='v2', docker_runner=runner)
+
+        e1, t1, _ = gate.on_public_pass(b'bad1', 'abcdef1234567890')
+        self.assertTrue(e1['fired'])
+
+        # 1st repeat of hash 1: neutral reminder, no "cached", cites sha, POST-1 one-liner, and repro command.
+        er1, tr1, fr1 = gate.on_public_pass(b'bad1', 'abcdef1234567890')
+        self.assertTrue(er1['fired'])
+        self.assertEqual(er1['delivery_kind'], 'reminder')
+        self.assertEqual(fr1, {})
+        self.assertNotIn('cached', tr1.lower())
+        self.assertIn('This is the same program as the last check (sha abcdef123456)', tr1)
+        self.assertIn('the earlier finding still applies: POST-1', tr1)
+        self.assertIn('Reproduce: python -I /workspace/solution.py < /workspace/.verify/case1.in', tr1)
+
+        # 2nd and 3rd repeats of hash 1: completely silent.
+        for _ in range(2):
+            es, ts, fs = gate.on_public_pass(b'bad1', 'abcdef1234567890')
+            self.assertFalse(es['fired'])
+            self.assertTrue(es['cached'])
+            self.assertTrue(es['suppressed_reminder'])
+            self.assertEqual((ts, fs), ('', {}))
+
+        # Hash 2 gets its own single reminder, then goes silent too.
+        e2, _, _ = gate.on_public_pass(b'bad2', '9999888877776666')
+        self.assertTrue(e2['fired'])
+        er2, tr2, _ = gate.on_public_pass(b'bad2', '9999888877776666')
+        self.assertTrue(er2['fired'])
+        self.assertNotIn('cached', tr2.lower())
+        self.assertIn('999988887777', tr2)
+        self.assertIn('/workspace/.verify/case2.in', tr2)
+
+        es2, ts2, _ = gate.on_public_pass(b'bad2', '9999888877776666')
+        self.assertFalse(es2['fired'])
+        self.assertEqual(ts2, '')
+
+        # Non-consecutive repeat of an unreminded hash uses "an earlier check" without "cached".
+        gate_nc = fv.FGate(make_bank(), mode='oracle', delivery_policy='v2', docker_runner=self._failing_runner())
+        gate_nc.on_public_pass(b'o1', '1111222233334444')
+        gate_nc.on_public_pass(b'o2', '5555666677778888')
+        enc, tnc, _ = gate_nc.on_public_pass(b'o1', '1111222233334444')
+        self.assertTrue(enc['fired'])
+        self.assertNotIn('cached', tnc.lower())
+        self.assertIn('an earlier check (sha 111122223333)', tnc)
+        self.assertIn('oracle mismatch', tnc)
+
+    def test_v2_cap_exhausted_notice_appended_once_and_never_mimics_bare_pass_silently(self):
+        # Regression for abc398_g@2110 & abc391_d@2109 oracle: explicit one-time notice after fresh cap.
+        expected_line = (
+            '[Verification check] No further checks will be run in this attempt; '
+            'the public tests remain authoritative.'
+        )
+        self.assertEqual(fv.V2_CAP_EXHAUSTED_NOTE, expected_line)
+
+        runner = self._failing_runner()
+        gate = fv.FGate(make_bank(), mode='property', delivery_policy='v2', max_fresh_deliveries=2, docker_runner=runner)
+
+        gate.on_public_pass(b'b1', 'h1')
+        gate.on_public_pass(b'b2', 'h2')
+        calls_after_cap = len(runner.calls)
+
+        # First post-cap pass (even on the SAME hash h2, as in abc398_g@2110): emits explicit line once, 0 docker calls.
+        ec1, tc1, fc1 = gate.on_public_pass(b'b2', 'h2')
+        self.assertEqual(len(runner.calls), calls_after_cap)
+        self.assertFalse(ec1['fired'])
+        self.assertTrue(ec1['suppressed_by_cap'])
+        self.assertTrue(ec1['cap_notice'])
+        self.assertEqual(ec1['delivery_kind'], 'cap_notice')
+        self.assertEqual(tc1, expected_line)
+        self.assertEqual(fc1, {})
+
+        # Subsequent post-cap passes (new or repeated hashes): silent, 0 docker calls.
+        for src, dig in [(b'b2', 'h2'), (b'b3', 'h3'), (b'b4', 'h4')]:
+            ec_n, tc_n, fc_n = gate.on_public_pass(src, dig)
+            self.assertEqual(len(runner.calls), calls_after_cap)
+            self.assertFalse(ec_n['fired'])
+            self.assertTrue(ec_n['suppressed_by_cap'])
+            self.assertFalse(ec_n['cap_notice'])
+            self.assertEqual(ec_n['delivery_kind'], 'silent_cap')
+            self.assertEqual((tc_n, fc_n), ('', {}))
+
+    def test_v2_sham_parity_matches_property_across_passes_reminders_silences_and_cap(self):
+        r_prop, _ = self._source_aware_runner({b'ok'})
+        r_sham, _ = self._source_aware_runner({b'ok'})
+        g_prop = fv.FGate(make_bank(), mode='property', delivery_policy='v2', max_fresh_deliveries=2, docker_runner=r_prop)
+        g_sham = fv.FGate(make_bank(), mode='sham', delivery_policy='v2', max_fresh_deliveries=2, docker_runner=r_sham)
+
+        # Sequence: pass, repeat pass, fail1, rem1, silent1, fail2, cap_notice(h2), silent_cap(h3)
+        seq = [
+            (b'ok', 'h_ok'),
+            (b'ok', 'h_ok'),
+            (b'b1', 'h1_aaaaaaaaaa'),
+            (b'b1', 'h1_aaaaaaaaaa'),
+            (b'b1', 'h1_aaaaaaaaaa'),
+            (b'b2', 'h2_bbbbbbbbbb'),
+            (b'b2', 'h2_bbbbbbbbbb'),
+            (b'b3', 'h3_cccccccccc'),
+        ]
+        for idx, (src, dig) in enumerate(seq):
+            ep, tp, _fp = g_prop.on_public_pass(src, dig)
+            es, ts, fs = g_sham.on_public_pass(src, dig)
+            with self.subTest(step=idx, digest=dig):
+                self.assertEqual(ep['fired'], es['fired'])
+                self.assertEqual(ep['cached'], es['cached'])
+                self.assertEqual(ep['suppressed_by_cap'], es['suppressed_by_cap'])
+                self.assertEqual(ep.get('suppressed_reminder', False), es.get('suppressed_reminder', False))
+                self.assertEqual(ep.get('cap_notice', False), es.get('cap_notice', False))
+                self.assertEqual(ep.get('delivery_kind'), es.get('delivery_kind'))
+                self.assertEqual(ep['fresh_deliveries'], es['fresh_deliveries'])
+                self.assertEqual(bool(tp), bool(ts))
+                self.assertEqual(fs, {})
+                if ts:
+                    self.assertNotIn('cached', ts.lower())
+                    for forbidden in ('POST-1', 'Sum -5', 'negative', 'case1.in', '.verify'):
+                        self.assertNotIn(forbidden, ts)
+                if ep.get('delivery_kind') == 'reminder':
+                    # Neutral reminder has comparable length to property v2 reminder.
+                    self.assertLess(abs(len(ts) - len(tp)), 200)
+                if ep.get('delivery_kind') == 'cap_notice':
+                    self.assertEqual(ts, fv.V2_CAP_EXHAUSTED_NOTE)
+
+        sp, ss = g_prop.summary(), g_sham.summary()
+        for key in ('delivery_policy', 'checks', 'fresh_deliveries', 'reminder_deliveries',
+                    'suppressed_reminders', 'suppressed_by_cap', 'cap_notice_delivered', 'deliveries'):
+            self.assertEqual(sp[key], ss[key], key)
+
+    def test_v1_default_behavior_unchanged_byte_for_byte(self):
+        runner = self._failing_runner()
+        gate = fv.FGate(make_bank(), mode='property', max_deliveries=3, docker_runner=runner)
+        self.assertEqual(gate.delivery_policy, 'v1')
+
+        # 1st check: fresh
+        e1, t1, f1 = gate.on_public_pass(b'v1', 'hash_a')
+        self.assertEqual(e1['delivery_index'], 1)
+        self.assertEqual(f1, {'case1.in': b'1\n1\n'})
+        # 2nd check (same hash): v1 cached note still says "cached result" and consumes slot 2.
+        e2, t2, f2 = gate.on_public_pass(b'v1', 'hash_a')
+        self.assertEqual(e2['delivery_index'], 2)
+        self.assertIn('cached result', t2)
+        self.assertEqual(f2, {})
+        # 3rd check (same hash again): v1 delivers cached note again and consumes slot 3!
+        e3, t3, _ = gate.on_public_pass(b'v1', 'hash_a')
+        self.assertEqual(e3['delivery_index'], 3)
+        self.assertIn('cached result', t3)
+        # 4th check (new hash): v1 hits cap and is completely silent (no cap notice).
+        e4, t4, f4 = gate.on_public_pass(b'v2', 'hash_b')
+        self.assertTrue(e4['suppressed_by_cap'])
+        self.assertFalse(e4['cap_notice'])
+        self.assertEqual((t4, f4), ('', {}))
+        self.assertFalse(gate.summary()['cap_notice_delivered'])
+
+    def test_invalid_delivery_policy_and_runner_arm_wiring(self):
+        from fg import runner_fg
+
+        with self.assertRaises(ValueError):
+            fv.FGate(make_bank(), mode='property', delivery_policy='v3')
+        with self.assertRaises(ValueError):
+            fv.FGate(make_bank(), mode='property', delivery_policy='v2', max_fresh_deliveries=-1)
+
+        # Exact arm names in runner_fg.ARMS (F-stress has no v2).
+        self.assertEqual(runner_fg.ARMS['F-property-v2'], ('property', None, False))
+        self.assertEqual(runner_fg.ARMS['F-sham-v2'], ('sham', None, False))
+        self.assertEqual(runner_fg.ARMS['F-oracle-v2'], ('oracle', None, False))
+        self.assertNotIn('F-stress-v2', runner_fg.ARMS)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bank_path = Path(tmp) / 'sum.bank.json'
+            write_json(bank_path, make_bank())
+            for arm, expected_mode, expected_policy in [
+                ('F-property', 'property', 'v1'),
+                ('F-sham', 'sham', 'v1'),
+                ('F-oracle', 'oracle', 'v1'),
+                ('F-stress', 'stress', 'v1'),
+                ('F-property-v2', 'property', 'v2'),
+                ('F-sham-v2', 'sham', 'v2'),
+                ('F-oracle-v2', 'oracle', 'v2'),
+            ]:
+                gate, ctrl, lb = runner_fg._build_hooks(
+                    {'arm': arm, 'f': {'bank_path': str(bank_path), 'options': {}}},
+                    Path(tmp), Path(tmp) / arm, STATEMENT, 'plan', 'lcb-atcoder-sum_fixture',
+                )
+                self.assertIsNone(ctrl)
+                self.assertIsNone(lb)
+                self.assertEqual(gate.mode, expected_mode)
+                self.assertEqual(gate.delivery_policy, expected_policy)
+
+            # Conflicting delivery_policy option on a v2 arm is rejected.
+            with self.assertRaises(ValueError):
+                runner_fg._build_hooks(
+                    {'arm': 'F-property-v2', 'f': {'bank_path': str(bank_path), 'options': {'delivery_policy': 'v1'}}},
+                    Path(tmp), Path(tmp) / 'bad', STATEMENT, 'plan', 'lcb-atcoder-sum_fixture',
+                )
+
+
 class OfflineEvaluationHarnessTests(unittest.TestCase):
     def test_gpu_lock_blocks_real_docker_offline_run_and_mock_run_produces_report(self):
         with tempfile.TemporaryDirectory() as tmp:

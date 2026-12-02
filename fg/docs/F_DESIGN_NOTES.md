@@ -149,3 +149,29 @@ Using verified official costs (`results/final-main/report/report.md`) and paid-A
 1. **`F-lean` (`fg/f_lean.py`, ready for the lead to test under the ledger):** Independent, statement-only 5-function prompt (`F_LEAN_BUNDLE_V1`) + parser (`parse_lean_bundle_response`) that omits `reference_small` (auto-injecting a `return None` stub for `compile_d2_bank`/`FGate` compatibility) and trims contract prose to 1-line `POST-k` rules. *Trade-off:* loses compile-time oracle filtering of `metamorphic_pairs` (0/18 mismatched in Phase 0) and disables `F-oracle`.
 2. **`F-lazy` (conditional authoring):** Authors the statement-only bank only when the first seed reaches an authoritative public pass (reused across subsequent seeds), optionally gated on constraint scale / effort > 2 actions. *Trade-off:* adds ~25–43 s frontier latency to seed 1's live turn (excluded from local clock, included in cold E2E), while preserving full independence and cutting wasted authoring on never-public-passing runs.
 3. **`F-joint` (shared upfront authoring):** One frontier call produces `## Plan`, `## Contract`, and `## Verification Module`; harness strips verification before showing only `## Plan` to the agent. *Trade-off:* best cold cost & latency, **but breaks independence** (shared statement misreadings create common-mode blind spots and can subtly perturb `plan-v1`). Must always be reported separately from clean `F-ref`.
+
+---
+
+## 7. Delivery Policy v2
+
+Live process auditing of the F1 and F2 batches (`fg/docs/agent_reports/2026-12-02_gemini_F_live_process_analysis.md`, Amendment A9 in `fg/docs/00_PLAN.md`) identified three fixable gate-delivery defects in the initial policy (`delivery_policy='v1'`):
+
+1. **Cached same-hash reminders consumed `max_deliveries=3` (`f2-abc391_d-F-property-s2109`):** Delivery #3 (`MSG[13]`) was a same-hash repeat of the second candidate, exhausting `_deliveries=3` so the third distinct candidate (`bcabe4a658c7`, `MSG[15]`) escaped unchecked.
+2. **The word `"cached"` caused premature submission (`f2-abc394_f-F-property-s2110`):** After writing an identical candidate, the agent misread `[Verification check: cached result — candidate unchanged]` (`MSG[30]`, `MSG[32]`) as a stale verifier, checked `sha256sum`, and submitted a failing solution (whereas `f2-abc394_f-F-oracle-s2110` hit the same action-12 trigger and rescued to `40/40`).
+3. **Silent post-cap bare public passes induced re-test loops (`f2-abc398_g-F-property-s2110`, `f2-abc391_d-F-oracle-s2109`):** After delivery #3, `delivery_cap_reached` returned empty text (`''`), mimicking a clean `PUBLIC TESTS: 2/2 passed` and triggering 12× and 13× `/public/check.py` loops respectively.
+
+### Specification (`delivery_policy='v2'`, default remains `'v1'`)
+
+`FGate(..., delivery_policy='v1'|'v2')` keeps `'v1'` as the default so all prior runs remain byte-for-byte reproducible. Under `delivery_policy='v2'`:
+
+- **Cap on distinct failing candidates only:** `max_fresh_deliveries=3` (defaulting to `max_deliveries`) counts only fresh evaluations of distinct failing source hashes. Passing candidates and unchanged-hash reminders do not consume this cap; workspace files are indexed by fresh delivery count (`case1.in`–`case3.in`).
+- **At most one neutral unchanged-hash reminder per hash (never saying `"cached"`):** On the first repeat of an already-failed hash while below the fresh cap, the gate delivers a neutral reminder citing the sha prefix, a one-line summary of the earlier finding, and the reproduction command (e.g., `[Verification check] This is the same program as the last check (sha …); the earlier finding still applies: <POST/witness one-liner>. Reproduce: …`), with zero Docker calls and no rewritten workspace files. Subsequent repeats of the same hash are silent.
+- **Explicit one-time cap exhaustion notice:** Once `max_fresh_deliveries` is reached, the first subsequent public pass (new or repeated hash, 0 Docker calls) appends one explicit line rather than mimicking a bare pass:
+  `[Verification check] No further checks will be run in this attempt; the public tests remain authoritative.`
+  Further public passes after that notice are silent.
+- **Matched sham v2 parity:** `F-sham-v2` runs the same underlying `property` evaluation, increments `fresh_deliveries` on the exact same candidates, delivers one neutral content-free reminder of comparable length (without `"cached"`) per repeated failing hash, goes silent on further repeats, and emits the identical one-time cap notice when the fresh cap is exhausted.
+
+### Runner Arms and Evaluation Discipline
+
+- **Runner arms (`fg/runner_fg.py`):** `F-property-v2`, `F-sham-v2`, and `F-oracle-v2` map to `mode='property'|'sham'|'oracle'` with `delivery_policy='v2'` (`F-stress` has no v2). Existing arms (`F-property`, `F-sham`, `F-oracle`, `F-stress`) remain on `'v1'`.
+- **No re-tuning on motivating states (Amendments A8–A9):** `delivery_policy='v2'` is evaluated solely on **new** extra-seed states (local seeds `2111–2113`), alongside v1 on those same new states; it is never run on or tuned against the primary F1/F2 states where the three defects were discovered.
