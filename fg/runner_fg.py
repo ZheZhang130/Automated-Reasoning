@@ -76,6 +76,18 @@ G2_C2_ARMS = {
     'C2-direct+G2x-replan': ('direct', 'replan', 'multi2'),
 }
 # --- end G2/C2 arms ---
+
+# --- F2 arms ---
+F2_ARMS = {
+    'F2-replan': 'replan',
+    'F2-oracle-replan': 'oracle-replan',
+    'F2-example': 'example',
+    'F2-blind': 'blind',
+    'F2-sham': 'sham',
+    'F2-at-fail': 'at-fail',
+}
+ARMS |= {arm: (None, None, False) for arm in F2_ARMS}
+# --- end F2 arms ---
 F_DELIVERY_POLICY = {'F-property-v2': 'v2', 'F-sham-v2': 'v2', 'F-oracle-v2': 'v2'}
 VERIFY_DIR = '/workspace/.verify'
 
@@ -110,7 +122,7 @@ def write_workspace_files(container_id, files, timeout=20):
 
 
 def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, gate=None, controller=None,
-                 loop_breaker=None):
+                 loop_breaker=None, f2_controller=None):
     v3 = runtime.v3
 
     class FGAgent(runtime.Agent):
@@ -140,6 +152,14 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
             if controller is not None and controller.pending is not None:
                 g_added = controller.deliver(self) or []
                 observations = observations + g_added
+            # --- F2 arms ---
+            if f2_controller is not None:
+                f2_added = f2_controller.deliver(
+                    self, write_files_fn=lambda wf: write_workspace_files(self.env.container_id, wf)
+                ) or []
+                if f2_added:
+                    observations = observations + f2_added
+            # --- end F2 arms ---
             if loop_breaker is not None:
                 lb_added = loop_breaker.after_step(self, message, attempts=attempts, evidence_event=ev,
                                                    suppress_delivery=bool(g_added))
@@ -154,6 +174,10 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
                 extra += int(controller.max_wait_seconds) + 30
             if gate is not None:
                 extra += 300  # gate wall time is excluded from the local clock, so the container must outlive it
+            # --- F2 arms ---
+            if f2_controller is not None:
+                extra += int(f2_controller.max_wait_seconds) + 300
+            # --- end F2 arms ---
             if extra and isinstance(kwargs.get('container_timeout'), str):
                 seconds = int(kwargs['container_timeout'].rstrip('s'))
                 kwargs['container_timeout'] = f'{seconds + extra}s'
@@ -207,6 +231,11 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
                 if controller is not None:
                     controller.observe_infrastructure_error(action=self.budget.actions,
                                                             error=result.get('error') or result.get('status'))
+                # --- F2 arms ---
+                if f2_controller is not None:
+                    f2_controller.observe_infrastructure_error(action=self.budget.actions,
+                                                               error=result.get('error') or result.get('status'))
+                # --- end F2 arms ---
                 raise v3.limits('InfrastructureError')
             returncode = 0 if result['status'] == 'pass' else 1
             report = result.get('report', '')
@@ -228,6 +257,11 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
             if controller is not None:
                 controller.on_public_result(result=result, source=source, digest=digest, budget=self.budget,
                                             deadline=self.deadline)
+            # --- F2 arms ---
+            if f2_controller is not None:
+                f2_controller.on_public_result(result=result, source=source or b'', digest=digest or '',
+                                               budget=self.budget, deadline=self.deadline)
+            # --- end F2 arms ---
             return output
 
     return FGAgent, FGEnvironment
@@ -339,6 +373,19 @@ def _build_hooks(spec, study, out, statement, plan_text, task_id):
     return gate, controller, loop_breaker
 
 
+# --- F2 arms ---
+def _build_f2_hook(spec, study, out, statement, plan_text, task_id):
+    f2_mode = F2_ARMS.get(spec['arm'])
+    if not f2_mode:
+        return None
+    from . import f2_augment
+    return f2_augment.build_controller_from_spec(
+        f2_mode=f2_mode, spec=spec, study=study, out_dir=out / 'f2',
+        statement=statement, plan_text=plan_text, task_id=task_id,
+    )
+# --- end F2 arms ---
+
+
 def run_attempt(spec):
     host = settings(spec.get('backend', 'auto'))
     study = study_root(host, spec.get('study'))
@@ -369,6 +416,7 @@ def run_attempt(spec):
                                                   'system_prompt_sha256', 'packages', 'ollama', 'image_ids')}
         plan_text, template, record['plan_provenance'] = _load_plan(spec, statement, task_id)
         gate, controller, loop_breaker = _build_hooks(spec, study, out, statement, plan_text, task_id)
+        f2_controller = _build_f2_hook(spec, study, out, statement, plan_text, task_id)
         runtime = backend.frozen_runtime(host)
         base, adapter = backend.host_base_function(runtime, host)
         judge = backend.judge_client(study, 'public')
@@ -378,7 +426,7 @@ def run_attempt(spec):
         record['judge_public'] = {k: info.get(k) for k in ('judge_version', 'suite', 'tests_sha256', 'fingerprint')}
         agent_cls, env_cls = make_classes(runtime, judge=judge, task_id=task_id, attempts=attempts,
                                           guidance_text=plan_text, template=template, gate=gate, controller=controller,
-                                          loop_breaker=loop_breaker)
+                                          loop_breaker=loop_breaker, f2_controller=f2_controller)
         extra, model_name, lock = {}, MODEL, True
         if spec.get('coder'):
             # Labelled TEST DEVICE only: a scripted coder replaces the local model (no GPU) to exercise the hooks
@@ -456,6 +504,27 @@ def run_attempt(spec):
         if loop_breaker is not None:
             record['interface'] = loop_breaker.interface
             record['lb'] = loop_breaker.summary()
+        # --- F2 arms ---
+        if f2_controller is not None:
+            trajectory = agent_dir / 'trajectory.json'
+            messages = read_json(trajectory)['messages'] if trajectory.exists() else []
+            record['f2'] = f2_controller.finalize(messages, events)
+            record['verification_seconds'] = f2_controller.verification_seconds
+            record['spec_author_seconds'] = f2_controller.spec_author_seconds
+            record['frontier_wait_seconds'] = f2_controller.frontier_wait_seconds
+            excluded += (f2_controller.verification_seconds + f2_controller.spec_author_seconds
+                         + f2_controller.frontier_wait_seconds)
+            record['guidance'] = {
+                'kind': 'f2:' + f2_controller.mode,
+                'triggered': record['f2']['triggered'],
+                'requested': record['f2']['frontier_requested'],
+                'delivered': record['f2']['delivered'],
+                'decision': record['f2']['decision'],
+                'error': record['f2']['error_category'],
+            }
+            if f2_controller.usage_guidance:
+                record['usage']['guidance'] = list(f2_controller.usage_guidance)
+        # --- end F2 arms ---
         record['local_coding_seconds_net'] = round(record['local_coding_seconds'] - excluded, 2)
         record['frozen_result'] = str(agent_dir / 'result.json')
         record['raw_exit_status'] = frozen.get('status')
