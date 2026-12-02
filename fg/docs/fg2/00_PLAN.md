@@ -1,0 +1,85 @@
+# FG2: feedback-driven plan augmentation (follow-up session, 2026-12-02)
+
+Base: `feat/csc2108-fg-exploration` @ `c8361f5` (overnight F/G exploration; read `fg/docs/03_RESULTS.md` first).
+Branch: `feat/csc2108-fg2-augmentation` (worktree `ar-fg2`). Study root: `E:\CSC2108Local\fg2-study`
+(bundles, judge, plans and `guidance/final-plans` copied byte-identically from `fg-study`; the overnight frontier
+artifacts are under `reference/fg-artifacts/`, read-only). The overnight study root `E:\CSC2108Local\fg-study`, the
+official `final-study` and all A–E / enhanced D/E artifacts are **read-only**.
+
+## 1. Framing
+
+F and G are both **feedback-driven plan augmentation**: start from the frontier C plan (`plan-v1`), let the local
+agent implement, generate feedback, then a frontier call that may **RETAIN** (keep algorithm, sharpen implementation
+guidance), **REVISE** (change part of the plan) or **REPLACE** (new strategy), after which the local agent
+implements the augmented plan and re-checks.
+
+| | F2: specification-driven | G2: diagnosis-driven |
+| --- | --- | --- |
+| Feedback source | statement-only executable behavioural specs (postconditions, metamorphic relations, bounded stress; a *labelled* bounded oracle variant) run by the harness on the candidate | ordinary execution evidence: public-test failures, crashes, timeouts, the agent's own run output |
+| Frontier input at augmentation | plan + candidate code + **violated properties + minimized counterexamples** | plan + candidate code + **structured execution evidence** |
+| Natural trigger | candidate passes public tests (where G is blind) | first qualifying public failure (strict E trigger + judged code hash) |
+| Claim boundary | finite executable checks, never proofs | natural-language diagnosis, no executable spec |
+
+They must stay distinguishable: no shared mechanism that silently mixes both feedback sources. A hybrid ("H") is
+future work and, if built at all, is labelled separately.
+
+## 2. Hypotheses
+
+* **H-F1 (conversion).** Frontier interpretation of spec violations (F2-replan) converts detected defects into
+  repairs more often than delivering the witness to the local agent alone (overnight F-property: 1/8).
+* **H-F2 (evidence form).** Violated property + counterexample is more useful to the frontier than the isolated
+  failing example (input, got) without the property; and both beat a feedback-blind code review at the same moment.
+* **H-F3 (economics).** Lazy (author at first public pass), lean, targeted specs cut F's cost to ≤ B's cold cost per
+  unseen problem without losing most detection.
+* **H-G1 (grounding).** Execution-conditioned augmentation adds value beyond a feedback-blind plan refresh and beyond
+  a stronger upfront plan (C2). Overnight this was not separated (refresh 5/8 ≈ replan 5/8; diagnosis 6/8).
+* **H-G2 (decision quality).** With explicit defect classification (implementation vs algorithm vs incomplete
+  guidance) and calibrated criteria, REVISE/REPLACE are used when warranted (overnight: 19/19 RETAIN).
+* **H-G3 (safety).** Selectivity/timing rules reduce regressions on runs C would recover on its own.
+* **H-C2 (control).** A stronger upfront plan (C2-refined: plan-v1 + statement-only refinement call; C2-direct: one
+  call producing a concrete recipe) captures much of the G-family benefit. C2 is a **control**, not the objective.
+
+## 3. Arms (new arms get new names; overnight arms are frozen reference configurations)
+
+Reference (frozen, overnight): C, G-replan / G-refresh / G-diagnosis / G-sham (v2 prompts), F-property / F-oracle /
+F-sham (+v2 delivery), C-R0.
+
+New (names provisional; owners design the details):
+
+* **F2-replan** (property mode) and **F2-oracle-replan** (labelled bounded oracle) — Gemini-F.
+* **F2-example** (counterexample without property text), **F2-blind** (frontier code review at the same trigger, no
+  check evidence), **F2-sham** (content-free note at the same trigger) — controls, Gemini-F.
+* **G2-replan** (structured evidence, defect classification, calibrated decisions), **G2-refresh** (same trigger, no
+  failure evidence), optional **G2-diagnosis**, **G2-sham** — Gemini-G.
+* **C2-refined**, **C2-direct** — upfront controls, Gemini-G. **C2+G2** (G2 on C2's failures) if budget permits.
+* **Matched-state cross arms** (to separate feedback quality from intervention reach/timing): F2-at-fail (specs run
+  on a public-failing candidate; violations fed to the same augmentation call) on G-trigger states, and G2 at F's
+  trigger states (public pass, so G evidence is only "passes public") — decided after first results.
+
+## 4. Protocol
+
+* Host: project Ollama **0.40.19**, `qwen3.5:9b` digest `56671c2a…3c90`, frozen-v6 agent, budgets 20 actions /
+  3 repair groups / 600 s. Determinism is re-checked first (`det3` = overnight `det2` states). If det3 reproduces
+  det2 exactly, overnight live-host-C runs are valid matched baselines on this build.
+* Pairing: every arm paired with live host C on the same (task, seed); trigger hash + response-prefix equality checked.
+* Development states: overnight G cohort (8 C-failing + 3 C-passing safety) and F cohort (8 PPHF + 5 safety), plus
+  new states where useful. **Safety states are mandatory for every new arm.**
+* Judge artifacts: abc388_d (valid output > 1 MiB judge cap) and abc392_f (2 hidden inputs violate constraints) are
+  excluded from development and reported as a separately labelled sensitivity note; the original benchmark is unchanged.
+* Pilot: if budget permits, a fresh outcome-blind pilot on previously unused tasks (pre-screened for judge
+  artifacts), with arms fixed **before** seeing outcomes; tasks used for tuning are kept out of any formal benchmark.
+* Isolation: hidden tests, expected outputs, reference programs and research-agent knowledge never enter
+  experimental inference. Prompts are task-generic. Experimental guidance comes only from the designated frontier
+  API (`gpt-6.2-sol`, via the fg2 ledger). Check code never enters the agent workspace.
+* GPU: sequential, one coordinator (the lead). Research agents do not run GPU inference.
+
+## 5. Budget
+
+* Paid API: ledger profile `fg2` (`CSC2108_LEDGER_PROFILE=fg2`), `E:\CSC2108Local\fg2-study\api-ledger-fg2.json`,
+  **150 requests / $15 conservative** (user-approved 2026-12-02; target ≤ ~120). Only the lead spends it.
+* Agents: Gemini Neon owns F2 (worktree `ar-fg2-f`) and G2+C2 (worktree `ar-fg2-g`), concurrently. Codex
+  `gpt-6.2-sol` audits twice (pre-spend design/implementation audit; final integrity/claims audit).
+
+## 6. Amendments
+
+(timestamped, appended below)
