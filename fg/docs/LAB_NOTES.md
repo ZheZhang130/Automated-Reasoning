@@ -65,3 +65,26 @@ significance claims.
   WA/RE; 4 WA), abc398_g@2110 (10 WA); plus judge-artifact seeds of abc388_d and abc392_f. The API-bank screen fires
   property on all three new solvable states. F2 is queued with all four F arms on these, plus F-oracle on
   arc191_d@2109.
+* **00:44–01:10 F2 (API banks; trigger and prefix equivalence verified for every run):**
+  * **abc391_d@2109** (C 30): property 30, oracle 30, sham 30, stress 30 (silent).
+  * **abc394_f@2110** (C 36; the first public pass comes at a12, leaving 8 actions): property 36, **oracle PASS**,
+    sham 36, stress 36.
+  * **abc398_g@2110** (C 30): property 30, oracle 31, sham 30, stress 30.
+  * **arc191_d@2109** (oracle-only state; C 37): oracle 37 (agent_error).
+* **F-property failure modes:**
+  1. **Cap escape (abc391_d).** Three successive candidates were each re-flagged on POST-4, the fourth candidate went
+     past `max_deliveries=3` unchecked, and the agent submitted it.
+  2. **Re-test loop after the cap (abc398_g).** The agent ran the public check on one unchanged candidate 12 times
+     (identical responses) until the action limit.
+  3. **Late trigger (abc394_f@2110).** The gate fired at a12 with 8 actions left; the agent re-tested twice and
+     submitted.
+
+  The single property rescue (abc397_b) was a one-character witness (`o` gives 2, where at most N=1 is allowed) for
+  a local defect. The partial gain on abc394_f@2108 (34 → 38) fixed the witnessed bug, but another hidden bug remained.
+* **F cumulative over the 5 solvable host PPHF states where property fires** (single draws):
+  * property: 1 rescue, 1 partial gain, 0 regressions;
+  * oracle (labelled): 2 rescues out of 6 states, the extra state being oracle-only;
+  * sham 0/5;
+  * stress silent on all 5, so it equals C.
+
+  **F-safety:** 3/3 kept, with no false alarm.
