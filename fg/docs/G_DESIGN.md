@@ -18,37 +18,31 @@ dose of unguided planning?
 | Yang et al. *SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering* | Interface design (feedback format, edit receipts, guardrails) determines agent effectiveness | G changes nothing in the shared interface. The one procedural element (a write-only command, then a separate test command) is identical in every G arm, including the sham, so it is not a confound |
 | Prior project evidence (enhanced D/E, 2026-11-26) | Numbered recipes are transcribed, while terse observations are re-derived in comments until truncation. LOCAL-FIX advice led to loops that re-emitted the old program. Dual advice led the agent to apply only the cheap patch. E-v1 diagnoses were usually correct, but seldom became passing code | G's **Current plan** is 3–8 numbered steps written to be transcribed. **Implementation changes** must name the faulty construct in the current program. One committed decision avoids dual advice, and RETAIN/REVISE/REPLACE makes the plan's status explicit, so the agent does not hold two contradictory plans |
 
-## Primary specification: `G-replan` (prompt `G-replan-v1`)
+## Primary specification: `G-replan` (prompt `G-replan-v2`; v1 was superseded before any run, see plan amendment A2)
 
-* **Trigger:** the official E trigger (`guided_agent.diagnosis.qualifies`). This is the first judge-public failure with a
-  WA/RE/TLE/CE verdict, on a non-empty candidate whose judged hash equals the harness snapshot, in the public suite
-  only. It fires at most once per attempt and never on an infrastructure error.
+* **Trigger:** the official E trigger (`guided_agent.diagnosis.qualifies`), **made stricter**: the judged code hash must
+  be present and equal to the harness snapshot. It is the first judge-public WA/RE/TLE/CE on a non-empty candidate,
+  public suite only, at most once per attempt, and never on an infrastructure error.
 * **Frontier input**, between nonce-delimited DATA markers:
   * the statement and submission contract;
   * the **original plan** and the **exact failed program** (sha256 bound);
-  * the public report shown to the agent, including the stderr tail for RE;
-  * per-case verdicts and times, with the time limit;
+  * the public report shown to the agent (with the stderr tail for RE);
+  * per-case verdicts and times, with the limit;
   * deterministic static facts (`enhanced_de.static_analyzer`);
-  * the local budget state.
-
-  It never sees hidden data, other runs or research context.
-* **Frontier output**, with headings in order:
-  * `## Diagnosis`
-  * `## Decision`, which is `RETAIN`, `REVISE` or `REPLACE` plus a justification
-  * `## Current plan`, 3–8 numbered steps marked (FIX), (CHANGED) or new; self-contained, and replacing the old plan as
-    current guidance
-  * `## Implementation changes`, up to 5 bullets naming faulty constructs
-  * `## Verification targets`
-
-  It may contain no code blocks, programs or multi-line code, and is limited to about 450 words. The validator (cap
-  900 words) checks headings, their order, the decision word, fences and shell writes.
-* **Delivery:** one user message in the same session, right after the triggering observation and before the next model
-  query (`deliver` in `execute_actions`). It has a provenance header ("may be wrong; weigh it against the evidence";
-  actions left), the frontier body, and the shared procedural tail. History, workspace, counters and budgets are
-  preserved, and the frontier wait is excluded from both local clocks.
-* **Failure handling:** a provider error, invalid format or no action left means no message is delivered; the agent
-  continues as C and the error is recorded. There are no retries and no second call.
-* **Cost:** one API request per triggered attempt (`gpt-6.2-sol`, effort medium, at most 6000 completion tokens),
+  * the local budget;
+  * a fixed, task-independent note on the local model's capacity.
+* **Frontier output:** `## Diagnosis`, `## Decision` (one word: RETAIN/REVISE/REPLACE), `## Plan to implement now`
+  (3–8 numbered steps forming ONE transcribable recipe; steps the program gets wrong, or new steps, are marked (FIX)
+  with the exact correction), and `## Check` (the failing case plus one hand-checked input; the required complexity).
+  No code blocks or multi-line code; about 400 words; the validator caps at 900.
+* **Delivery:** one user message right after the triggering observation, in the same session. The harness renders the
+  decision as a fixed instruction line (`DECISION_LINE`), followed by Diagnosis, Plan and Check, and then the shared
+  procedural tail. The header says "Implement the numbered plan in it: it replaces the earlier plan". History,
+  workspace, counters and budgets are preserved, and the frontier wait, including packet construction, is excluded from
+  both local clocks.
+* **Failure handling:** a provider error, invalid format or no action left means no message; the run continues as C
+  and the error is recorded. No retry and no second call.
+* **Cost:** one API request per triggered attempt (`gpt-6.2-sol`, effort medium, at most 6,000 completion tokens),
   through the fail-closed F/G ledger.
 
 ## Controls (same trigger, timing, delivery position and procedural tail)
@@ -57,8 +51,8 @@ dose of unguided planning?
 | --- | --- | --- | --- |
 | C | – | none | baseline continuation |
 | G-sham | – | fixed neutral checkpoint (re-read the statement and plan, compare, correct) | interruption and procedure |
-| G-refresh | statement + original plan only | the same five headings | an extra dose of planning without feedback (CUDAnalyst finding 1) |
-| G-diagnosis | the same packet as G-replan | diagnosis headings; explicitly no plan revision | explicit plan revision vs evidence summary (finding 3) |
+| G-refresh | statement + original plan only | the same four headings and rendering (`G-refresh-v2`) | an extra dose of planning without feedback (CUDAnalyst finding 1) |
+| G-diagnosis | the same packet as G-replan | diagnosis headings (`G-diagnosis-v2`); explicitly no recipe or plan revision; same word target | explicit plan revision vs evidence summary (finding 3) |
 
 **Residual differences, recorded and not hidden:**
 

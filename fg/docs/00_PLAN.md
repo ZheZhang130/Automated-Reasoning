@@ -104,4 +104,49 @@ consistent with the mechanism.
 
 ## Amendments
 
-(none yet)
+### A1, 23:15: historical C is not the C arm on this host (blocker found in the determinism check)
+
+* **Evidence.** In det1 (5 C reruns), the first Ollama request was byte-identical to the official run, but the reply
+  diverged at character 862. All 5 final submissions differed from the official ones. arc191_a@2108 went from an
+  official WA/action_limit to a public and hidden pass; abc399_b@2108 went from an official recovery to a failure.
+  The probable cause is the Ollama 0.40.17 → 0.40.19 upgrade (same model digest).
+* **Self-determinism on 0.40.19 holds.** The first request replayed twice with a fresh load gave identical output, equal
+  to det1's. det2 then reran abc399_b and abc391_d: all 20 and 4 responses were identical to det1, prompt caching
+  active, and the submissions identical.
+* **Consequences.**
+  * The C arm is **live host C** for every state; there is no imputation from official C. The official records are
+    used only to choose *candidate* states.
+  * A **census** batch runs live C on 22 candidate states: the 14 official G-failure tasks, 8 official PPHF tasks and
+    2 official recoveries, plus the 5 det1 states. F and G states are then selected from the **host-C**
+    triggers and outcomes with the same rules as the frozen cohort: one state per task; G-fail means a G trigger and
+    a hidden fail; G-safety means a G trigger and a hidden pass; F-fail means a public pass and a hidden fail.
+  * Every arm is paired with the live C run of the same (task, seed). The analysis reports exact trigger-candidate
+    equality and the response index where the arm first diverges from live C (it must be at or after the trigger).
+* The Codex design audit, which arrived independently at 23:15, flagged the same blocker.
+
+### A2, 23:30: G prompts v2, before any G run, after the Codex design audit
+
+* **Change.** `G-replan-v1` produced 5 sections for the agent to reconcile: diagnosis, decision, current plan,
+  implementation changes and checks. `G-replan-v2` folds the implementation changes into **one numbered recipe**
+  ("Plan to implement now", with (FIX)-marked steps and exact corrections), plus a Check section. The harness renders
+  the decision as one fixed instruction line (`DECISION_LINE`), so the decision word is metadata, not a second plan.
+  G-refresh-v2 uses the same headings. G-diagnosis-v2 keeps the diagnosis headings and is told not to write a recipe.
+* **Rationale.** The audit predicted that the local model would re-emit the same faulty rewrite while trying to
+  reconcile an old plan, a new plan and an edit list. Prior evidence shows that numbered recipes are transcribed.
+  **v1 was never run.**
+* **Audit fixes also applied.**
+  * The ledger validates every row: malformed usage is charged at its bound, a malformed bound refuses.
+  * The G trigger requires a present and equal judged hash.
+  * The replay cache binds the provider configuration and caches only validated text, with a text hash.
+  * The clock suspension starts before the packet is built.
+  * Resume checks spec equality, and hidden verdicts are bound to the submission hash.
+* **Not changed (disclosed).** Armed runs get a longer sandbox container lifetime (G +330 s, F +300 s); this is a
+  container lifetime only, invisible unless the agent inspects processes. The batch outer timeout is 1,100 s, against
+  1,000 s for the official runs.
+
+### A3, 23:30: API allocation (after the audit)
+
+* G-replan and G-refresh on every G-fail and G-safety state, and G-diagnosis on the G-fail states.
+* About 8–10 statement-only **API** D2 banks for the live F tasks, so F has an API-backed comparison on the same
+  footing as G. The Codex-prior banks are used for offline development screening only.
+* Two requests are reserved for a repeat draw on one pre-declared G state, to estimate frontier draw variance.

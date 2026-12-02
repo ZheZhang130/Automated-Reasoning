@@ -84,7 +84,7 @@ def _trigger_calls(record, run_dir):
     if g.get('delivered_message_index') is not None:
         return sum(m.get('role') == 'assistant' for m in msgs[:g['delivered_message_index']])
     for i, m in enumerate(msgs):  # F: the first observation that carries a gate note
-        if m.get('role') == 'user' and '[Independent' in str(m.get('content')):
+        if m.get('role') == 'user' and '[Verification check' in str(m.get('content')):
             return sum(mm.get('role') == 'assistant' for mm in msgs[:i])
     return None
 
