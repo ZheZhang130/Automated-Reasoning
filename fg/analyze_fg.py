@@ -47,7 +47,7 @@ def process(record, agent_dir):
     return out
 
 
-C_REFERENCE_BATCHES = ('census', 'det1', 'det2', 'census2')
+C_REFERENCE_BATCHES = ('census', 'det1', 'det2', 'census2', 'census3')
 
 
 def _responses(run_dir):
