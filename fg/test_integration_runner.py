@@ -172,3 +172,41 @@ class RunnerIntegration(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+@unittest.skipUnless(os.environ.get('FG_INTEGRATION') == '1', 'set FG_INTEGRATION=1 (study root with cached artifacts)')
+class RecipeUpfront(unittest.TestCase):
+    """C-R0 assembles plan-v1 + a cached, statement/plan-bound G-refresh-v2 recipe, and refuses a mismatched one."""
+
+    def _artifact_for(self, task):
+        from fg.g_replan import section  # noqa: F401  (import check)
+        from guided_agent.common import sha256_text
+        from guided_agent.tasks import load_statement
+        from guided_agent import guidance
+        statement = load_statement(STUDY, task)
+        plan = guidance.load_for_run(STUDY / 'guidance' / 'final-plans' / f'{task}.plan-v1.api.json', statement)[0]['text']
+        for p in (STUDY / 'artifacts' / 'g' / 'api').glob('G-refresh-v2-*.json'):
+            b = json.loads(p.read_text(encoding='utf-8'))['binding']
+            if b['statement_sha256'] == sha256_text(statement) and b['plan_sha256'] == sha256_text(plan):
+                return p
+        self.skipTest('no cached refresh artifact for ' + task)
+
+    def test_assembly_and_binding(self):
+        from fg.runner_fg import _load_plan
+        from guided_agent.tasks import load_statement
+        task = 'lcb-atcoder-abc399_b'
+        art = self._artifact_for(task)
+        spec = {'arm': 'C-R0', 'plan': str(STUDY / 'guidance' / 'final-plans' / f'{task}.plan-v1.api.json'),
+                'recipe_upfront': str(art)}
+        text, template, prov = _load_plan(spec, load_statement(STUDY, task), task)
+        self.assertIn('## Solution sketch', text)
+        self.assertIn('## Refined recipe from a second review', text)
+        self.assertIn('### Plan to implement now', text)
+        self.assertNotIn('Decision:', text)
+        self.assertEqual(prov['recipe_artifact'], str(art))
+        other = 'lcb-atcoder-arc192_e'
+        with self.assertRaises(ValueError):
+            _load_plan(dict(spec, plan=str(STUDY / 'guidance' / 'final-plans' / f'{other}.plan-v1.api.json')),
+                       load_statement(STUDY, other), other)
+        with self.assertRaises(ValueError):
+            _load_plan({'arm': 'C-R0', 'plan': spec['plan']}, load_statement(STUDY, task), task)

@@ -23,7 +23,7 @@ from pathlib import Path
 
 from guided_agent import backend, guidance
 from guided_agent.common import (ACTIONS, MODEL, PROFILE, REPAIRS, REPO, SECONDS, SEED, host_identity, read_json,
-                                 sha256_bytes, sha256_file, settings, study_root, utc_now, write_json)
+                                 sha256_bytes, sha256_file, sha256_text, settings, study_root, utc_now, write_json)
 from guided_agent.runner import coding_usage, exit_status
 from guided_agent.tasks import load_statement
 
@@ -31,6 +31,7 @@ ARMS = {
     # arm: (gate mode or None, g mode or None, loop breaker bool)
     'C': (None, None, False),
     'C+LB': (None, None, True),
+    'C-R0': (None, None, False),  # labelled exploratory: plan-v1 + cached G-refresh-v2 recipe at turn 0
     'F-property': ('property', None, False), 'F-stress': ('stress', None, False), 'F-sham': ('sham', None, False),
     'F-oracle': ('oracle', None, False),
     'G-replan': (None, 'replan', False), 'G-refresh': (None, 'refresh', False), 'G-diagnosis': (None, 'diagnosis', False),
@@ -187,6 +188,29 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
     return FGAgent, FGEnvironment
 
 
+RECIPE_UPFRONT_HEADER = ('## Refined recipe from a second review\nA stronger model re-read the problem statement and '
+                         'the plan above (it saw no program or test result) and wrote this concrete recipe. It has not '
+                         'been verified; check it against the statement and the public tests.')
+
+
+def _recipe_upfront(spec, statement, plan_text):
+    """C-R0 (labelled exploratory variant): append a cached, statement+plan-bound G-refresh-v2 recipe at turn 0."""
+    from . import g_replan
+    art = read_json(spec['recipe_upfront'])
+    binding = art.get('binding') or {}
+    text = (art.get('response') or {}).get('text') or ''
+    if (binding.get('prompt_id') != 'G-refresh-v2' or binding.get('statement_sha256') != sha256_text(statement)
+            or binding.get('plan_sha256') != sha256_text(plan_text) or art.get('text_sha256') != sha256_text(text)
+            or g_replan.validate('G-refresh-v2', text)):
+        raise ValueError('recipe artifact does not bind to this statement and plan (or is invalid)')
+    parts = [RECIPE_UPFRONT_HEADER]
+    for heading in ('## Plan to implement now', '## Check'):
+        parts.append(heading.replace('## ', '### ') + '\n' + g_replan.section(text, heading, g_replan.RECIPE_HEADINGS))
+    return '\n\n'.join(parts), {'recipe_artifact': str(spec['recipe_upfront']),
+                                'recipe_artifact_sha256': sha256_file(spec['recipe_upfront']),
+                                'recipe_text_sha256': art.get('text_sha256')}
+
+
 def _load_plan(spec, statement, task_id):
     generated, raw = guidance.load_for_run(spec['plan'], statement)
     if raw['kind'] != 'plan' or raw['task_id'] != task_id or raw.get('prompt_id') != 'plan-v1':
@@ -196,7 +220,16 @@ def _load_plan(spec, statement, task_id):
                                           'latency_seconds', 'cost_usd', 'word_count', 'created_utc')}
     provenance |= {'artifact': str(spec['plan']), 'artifact_sha256': sha256_file(spec['plan']),
                    'usage': raw.get('usage')}
-    return generated['text'], guidance.INJECTION['inject-v1']['plan'], provenance
+    text = generated['text']
+    if spec.get('recipe_upfront'):
+        if spec.get('arm') != 'C-R0':
+            raise ValueError('recipe_upfront is only valid for the labelled C-R0 arm')
+        extra, info = _recipe_upfront(spec, statement, text)
+        text = text.rstrip() + '\n\n' + extra
+        provenance |= info
+    elif spec.get('arm') == 'C-R0':
+        raise ValueError('C-R0 requires recipe_upfront')
+    return text, guidance.INJECTION['inject-v1']['plan'], provenance
 
 
 def _build_hooks(spec, study, out, statement, plan_text, task_id):
