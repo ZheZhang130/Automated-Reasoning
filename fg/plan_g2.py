@@ -75,7 +75,7 @@ def build(batch, state_ids, arms, *, study=None, cohort='fg2-dev-v1', g_provider
                 'output': str(study / 'runs' / batch / rid),
             }
             if c2_mode != 'direct':
-                spec['plan'] = str(study / 'guidance' / 'final-plans' / f'{task_id}.plan-v1.api.json')
+                spec['plan'] = str(c2_plans.plan_v1_path_for(study, task_id))
             if c2_mode is not None:
                 c2_path = c2_plans.artifact_path(c2_dir, task_id, c2_mode)
                 if require_c2_exists and not c2_path.is_file():

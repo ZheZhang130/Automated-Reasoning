@@ -4,11 +4,12 @@
 # Stop between runs: New-Item <study>\ops-logs\STOP_<batch>
 param([Parameter(Mandatory = $true)][string]$Specs, [Parameter(Mandatory = $true)][string]$Batch,
       [string]$Repo = 'E:\VS Code Projects\CSC2108Project\ar-fg', [string]$Study = 'E:\CSC2108Local\fg-study',
-      [switch]$NoEvaluate)
+      [string]$LedgerProfile = 'fg', [switch]$NoEvaluate)
 $ErrorActionPreference = 'Continue'
 Set-Location $Repo
 . "$Repo\local_baseline\env.ps1"
 $env:CSC2108_STUDY_ROOT = $Study
+$env:CSC2108_LEDGER_PROFILE = $LedgerProfile
 $env:PYTHONIOENCODING = 'utf-8'
 $env:PYTHONUTF8 = '1'
 $py = 'E:\CSC2108Local\.venv\Scripts\python.exe'

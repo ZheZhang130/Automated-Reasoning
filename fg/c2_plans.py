@@ -183,6 +183,14 @@ def binding_key(*, mode, statement_sha256, plan_v1_sha256=None, provider_config=
     return key
 
 
+def plan_v1_path_for(study, task_id):
+    """The task's plan-v1 artifact: official final-plans, else the ledgered FG2 pilot plans."""
+    study = Path(study)
+    official = study / 'guidance' / 'final-plans' / f'{task_id}.plan-v1.api.json'
+    pilot = study / 'guidance' / 'pilot-plans' / f'{task_id}.plan-v1.api.json'
+    return official if official.is_file() or not pilot.is_file() else pilot
+
+
 def artifact_path(cache_dir, task_id, mode):
     return Path(cache_dir) / f'{task_id}.{MODE_PROMPT[mode]}.api.json'
 
@@ -357,7 +365,7 @@ def _cli():
         statement = load_statement(study, task_id)
         plan_v1_text = plan_v1_path = None
         if args.mode == 'refined':
-            plan_v1_path = study / 'guidance' / 'final-plans' / f'{task_id}.plan-v1.api.json'
+            plan_v1_path = plan_v1_path_for(study, task_id)
             generated, _ = guidance.load_for_run(plan_v1_path, statement)
             plan_v1_text = generated['text']
         path, rec, cached = author_c2_plan(
