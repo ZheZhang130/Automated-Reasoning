@@ -21,11 +21,19 @@ from pathlib import Path
 from guided_agent import providers
 from guided_agent.common import read_json, sha256_text, utc_now, write_json
 
-HARD_MAX_REQUESTS = 40
-HARD_MAX_USD = 10.0
+# Ledger profiles. 'fg' is the closed overnight ledger (40 requests / $10, exhausted). 'fg2' is the follow-up
+# plan-augmentation session (user-approved 2026-12-02: more API credits allowed, "just don't go crazy"):
+# 150 requests / $15 conservative. Select with CSC2108_LEDGER_PROFILE (default 'fg', so old paths are unchanged).
+PROFILES = {
+    'fg': (40, 10.0, Path(r'E:\CSC2108Local\fg-study\api-ledger-fg.json')),
+    'fg2': (150, 15.0, Path(r'E:\CSC2108Local\fg2-study\api-ledger-fg2.json')),
+}
+PROFILE = os.environ.get('CSC2108_LEDGER_PROFILE', 'fg')
+if PROFILE not in PROFILES:
+    raise RuntimeError(f'Unknown CSC2108_LEDGER_PROFILE={PROFILE!r}')
+HARD_MAX_REQUESTS, HARD_MAX_USD, CANONICAL_LEDGER = PROFILES[PROFILE]
 MAX_INPUT_CHARS = 60000
 MAX_COMPLETION_TOKENS = 8000
-CANONICAL_LEDGER = Path(r'E:\CSC2108Local\fg-study\api-ledger-fg.json')
 SCHEMA = 'csc2108-fg-ledger-v1'
 
 
@@ -43,7 +51,7 @@ def init_ledger(path, *, max_requests=HARD_MAX_REQUESTS, max_usd=HARD_MAX_USD, n
                       'price_standard_per_1m': dict(providers.PRICE_STANDARD),
                       'price_conservative_per_1m': dict(providers.PRICE_CONSERVATIVE),
                       'requests': [], 'metadata_calls': [], 'created_utc': utc_now(),
-                      'note': note or 'CSC2108 F/G overnight exploration ledger'})
+                      'note': note or f'CSC2108 F/G ledger (profile {PROFILE})'})
     return path
 
 
