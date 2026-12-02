@@ -169,7 +169,7 @@ All probes ran on the same 8 frozen G-fail states, with live C as the reference 
 | Probe | What it changes | Rescues | Other movements |
 | --- | --- | --- | --- |
 | **C+LB** (`lb-v1`, Gemini) | content-free loop-breaker note after an identical response or a rewrite to an already-failed program (≤3 notes; prefix = C until the first) | **1/8** (arc196_a) | abc398_g 31 → 39; abc394_e 14 → 0; silent on arc192_e (no loop) |
-| **C-R0** (recipe upfront) | plan-v1 plus the cached, statement- and plan-bound G-refresh-v2 recipe at turn 0 (a changed trajectory from the start) | <!-- R0_RESCUES --> | <!-- R0_NOTES --> |
+| **C-R0** (recipe upfront) | plan-v1 plus the cached, statement- and plan-bound G-refresh-v2 recipe at turn 0 (a changed trajectory from the start) | **4/8** (abc399_b, arc190_d, arc192_e, arc196_a), each on the first program (3 actions, 12–24 s) | abc398_g 31 → 37; abc394_e 14 → 4; arc194_c 24 → 5; abc389_g 0 |
 | **Repeat draw** (A4, pre-declared on abc399_b@2108) | a fresh API draw for G-replan and G-refresh | both PASS again | consistent with the first draws on this easy state; it says nothing about harder states |
 
 **Reading.**
@@ -177,7 +177,7 @@ All probes ran on the same 8 frozen G-fail states, with live C as the reference 
 * **C+LB.** Breaking identical-rewrite loops without content recovers about 1/8 states, against 5–6/8 for the
   frontier-content arms. So loop-breaking alone does not account for G. On arc192_e there were no loops, yet every
   frontier arm passed.
-* **C-R0.** <!-- R0_READING -->
+* **C-R0.** The mid-run G-refresh passed 5/8, and C-R0 passes 4 of those 5 states with the same recipe given upfront, before any failure. Only abc394_e passed under mid-run refresh and not upfront; C-R0 also lowered partial credit on two states. So on these states most of the G-family effect looks attributable to *recipe concreteness*, which can be supplied upfront at amortized cost, rather than to failure feedback or timing. Caveats: these are single draws on selected C-failure states. C-R0 changes every trajectory from turn 0, so its behaviour on C-passing tasks (safety) is unmeasured. It needs two upfront statement-only calls per task.
 
 ## 5. Economics (token-derived USD; not invoices)
 
@@ -251,7 +251,7 @@ frequencies on `final-main`.
   hypothetical projection is about $0.006 per attempt amortized, against official B's $0.0103.
 * Whether G's rescue rate holds outside a selected, hard-dominated failure cohort is unknown. So is its net effect
   after regressions on C's self-recovering runs.
-* **A formal benchmark is warranted.**
+* **A formal benchmark is warranted**, and it must include the upfront alternative suggested by C-R0 ("C2": plan-v1 plus a statement-only recipe refinement). On these states C2 matched most of G's rescues at first-program latency. If C2 holds on fresh tasks *and* on C-passing tasks, it is the cheaper and faster design, and G's distinctive value would reduce to the residual failures C2 does not prevent.
 
 ### 6.2 F: a real but narrow mechanism; not cost-competitive as specified
 
@@ -284,10 +284,12 @@ frequencies on `final-main`.
 * **Arms:**
   * A;
   * C (`plan-v1`);
+  * **C2** (plan-v1 plus a statement-only recipe refinement upfront; from the C-R0 probe);
   * G-replan, G-diagnosis and G-refresh (all API, strict trigger);
   * G-sham;
+  * optionally C2+G (G on C2's failures, an "H-lite").
   * B as the matched reference.
-  * Optional: C-R0 (if §4 is promising), and F-oracle-lazy (labelled).
+  * Optional: F-oracle-lazy (labelled).
 * **Analysis.** Paired by (task, seed) against C, with Holm correction over the G arms. Report rescues **and
   regressions** (C-passing attempts that trigger), trigger rates, costs (cold and amortized) and latency.
 * **Budget.** About 40 plans, about 3 × 26 G calls (assuming 22% of 120 C attempts trigger) and B at about 3.2 calls
