@@ -197,3 +197,38 @@ frequencies on `final-main`.
     property, 11/13 for oracle) and its conversion rate (1/5 live for property).
 
 <!-- ASSESSMENT -->
+
+## 7. Provenance, integrity and incidents
+
+**Agents** (all via T3; T3 and both providers connected all night):
+
+| Agent | Contribution |
+| --- | --- |
+| Claude Opus 5.5 (lead) | Design and plan (A1–A9); shared runner; G (prompts v1 → v2, controller, providers, cache); fail-closed ledger; cohort and host-state selection; F API bank authoring and compile wrapper; C-R0 probe; queue and ops; determinism investigation; all GPU coordination; analysis and these documents |
+| Gemini 4 Neon (Antigravity), 4 tasks | **(1)** the F gate `fg/f_verify.py` (four D2 fixes, in-sandbox stress, witness ranking and shrinking, cap and cache, error containment), the offline harness and the official-C detection table, the lean prompt, design notes, and the **judge-artifact forensics** (abc388_d, abc392_f) and the `bytearray` bank bug; **(2)** the `lb-v1` loop-breaker probe, plus the recommendation that led to C-R0; **(3)** an independent live F process analysis, which corrected the lead's notes; **(4)** F delivery policy v2 |
+| Codex `gpt-6.2-sol`, 2 checkpoints | **(1)** a pre-results design audit: it found the host-determinism blocker independently, a ledger NaN path, exact-trigger pairing, resume and verdict binding, container-lifetime asymmetry, and recommended a single recipe (A2); **(2)** the final integrity and claims audit (§8) |
+
+* **Frontier isolation:** every experimental frontier artifact came from the paid API (`gpt-6.2-sol`, effort medium)
+  with a statement-only or public-evidence packet. No Codex replay was used for experimental artifacts. Research
+  agents never wrote text that reached a local agent.
+* **API ledger:** 38 requests in total, 0 failed and 0 retries, all served by `gpt-6.2-sol`:
+  * 11 G-replan, 8 G-refresh, 8 G-diagnosis, 9 F bundles, plus 2 repeat-draw calls (A4).
+  * $0.62 standard and about $3.7 conservative, against hard caps of 40 requests and $10.
+* **Integrity:** `final-study` and `enhanced-de-v2-study` hashes are unchanged (`ops-logs/integrity-before.sha256`,
+  re-checked at 01:15 and at the end). The original checkout is clean at `7a86e53`. All new code is under `fg/`; the
+  frozen files are verified on every attempt.
+* **Incidents:**
+  1. The queue worker selected a held batch file before I moved it (23:16). The batch failed at once, with no run and
+     no API call.
+  2. A ledger lock leak, found by a unit test before any paid call.
+  3. The arc191_d API bank failed calibration because `bytearray` was missing from the compile-time builtins. It was
+     recompiled at $0.
+  4. No Ollama or Docker outage occurred; the queue worker's keep-alive never had to restart Ollama.
+* **Deviations (all disclosed in `00_PLAN.md`):**
+  * live host C instead of official C (A1);
+  * the G v2 prompts (A2);
+  * the frozen G cohort with an extension pool (A5);
+  * extra local seeds 2111–2113 for the F extension (A8);
+  * F delivery policy v2 (A9);
+  * longer sandbox lifetimes for armed runs (container only);
+  * an outer timeout of 1,100 s.
