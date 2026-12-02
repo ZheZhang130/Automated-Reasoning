@@ -83,6 +83,7 @@ F2_ARMS = {
     'F2-oracle-replan': 'oracle-replan',
     'F2-example': 'example',
     'F2-blind': 'blind',
+    'F2-blind-pass': 'blind',  # deployable blind audit at the first public pass (no gate); A5
     'F2-sham': 'sham',
     'F2-at-fail': 'at-fail',
     'F2-at-fail-public': 'at-fail-public',

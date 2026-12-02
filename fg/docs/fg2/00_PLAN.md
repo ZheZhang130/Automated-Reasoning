@@ -122,3 +122,36 @@ New (names provisional; owners design the details):
   `runs/g2a/_infra_failed/` and re-run with identical specs. **From now on every batch runs from the pinned, detached
   worktree `ar-fg2-run`, updated only between batches; the commit is logged per batch.** Fresh analysis tooling
   (`fg.analyze_fg2`, `fg.report_fg2`, `fg.economics_fg2`, `fg.export_fg2`) merged at `3169c29`.
+* **A5 (2026-12-02 ~15:10 local). Budget raise; dev results so far; PILOT FREEZE (before any pilot intervention run).**
+  * The user approved raising the fg2 ledger to **250 requests / $25 conservative** (recorded in the ledger's
+    `cap_changes`). At freeze time: 95 requests, $1.10 standard.
+  * Dev results already seen (in-sample, development only): `g2a` G2-replan 5/8 rescues, 0/3 regressions; G2-refresh
+    5/8, 1/3; G2-sham 0/8, 1/3; C2-direct 2/8, 0/3; C2-refined 3/8, 1/3; every G2-replan decision RETAIN.
+    `f2s1` (8 property-firing PPHF + 5 safety): F2-replan 6/8, F2-example 7/8, F2-blind (gate-fail moment) 6/8,
+    F2-oracle-replan 7/9, F2-sham 0/8 (overnight F-property 1/8 on the same states); 0 regressions, 0/5 false alarms.
+  * New arm **F2-blind-pass**: the frontier audits plan + code at the FIRST authoritative public pass with no gate and
+    no evidence (F2-blind-v2 prompt; the deployable counterpart of F2-blind). It tests whether the spec gate's value
+    is selection (when to call the frontier) rather than evidence content.
+  * Remaining dev batches: `f2af` (F2-at-fail vs F2-at-fail-public on the 11 G dev states; the matched F-vs-G
+    evidence comparison; G2-replan already run on the same states) and `f2bp` (F2-blind-pass on the 13 F dev states).
+  * **Pilot freeze.** Prompts frozen at their current hashes (G2-*-v1, C2-direct-v1, F2-*-v2, F2-spec-prop-v1);
+    runner commit logged in `ops-logs/chains.log`. Pilot = the 10 A2 tasks × seeds 2108–2110 (30 states). Eligibility
+    is determined only from live-C **public** trajectories (`pc`), never hidden outcomes:
+    * `pg`: **G2-replan, G2-refresh, G2-sham** (strict trigger) on the 15 states whose live-C trajectory contains a
+      public failure (abc376_c@2108/2110, abc379_c@2108/2109/2110, abc380_f@2108, abc380_g@2109/2110,
+      abc382_f@2108/2109, abc383_d@2108/2109/2110, arc186_a@2108/2110). States without a public failure are C by
+      construction (verified on dev: 0 non-triggered reproduction flags) and are counted as C.
+    * `pc2`: **C2-direct** on all 30 states (10 statement-only C2-direct plans authored at freeze time).
+    * `pf`: **F2-replan** (lean lazy statement-only property spec, effort low, authored at a task's first public pass,
+      reused across seeds) and **F2-blind-pass** on the 25 states whose live-C trajectory reaches a public pass; the
+      5 states without one are C by construction.
+    * Endpoints (descriptive; no significance claims at n=5 C failures): rescues among the 5 C-failing states;
+      regressions among C-passing states (G2: the 10 self-recovering trigger states; C2: 25; F2: 25); F2 gate firings
+      (any firing on a hidden-passing candidate is a false alarm); frontier requests, cold and 3-seed amortized cost
+      per attempt and per pass; gross and net latency. Every pilot run is reported (intention-to-treat; missing or
+      failed frontier responses count as delivered-nothing runs of their arm).
+    * Pre-stated reading: G2 "useful on fresh tasks" if G2-replan rescues ≥2/5 with ≤1 regression among the 10
+      self-recovering states and beats G2-sham; "evidence adds value" only if G2-replan > G2-refresh on rescues
+      without more regressions. C2-direct "safe" if ≤1 regression among 25. F2 "safe" if 0 false alarms; F2 cannot
+      rescue on this pilot (0 PPHF states), so pilot F2 measures reach, false alarms and cost only.
+    * Order: `f2af`, `f2bp`, then `pg`, `pc2`, `pf`, sequential on the GPU from the pinned worktree.

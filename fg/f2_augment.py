@@ -1971,6 +1971,17 @@ class F2Controller:
         return out
 
 
+def _blind_trigger_for_arm(arm, f2spec):
+    """F2-blind-pass always audits at the first public pass; F2-blind always at the gate-fail moment."""
+    requested = f2spec.get('blind_trigger')
+    fixed = {'F2-blind-pass': 'first_public_pass', 'F2-blind': 'gate_fail'}.get(arm)
+    if fixed is None:
+        return str(requested or 'gate_fail')
+    if requested not in (None, fixed):
+        raise ValueError(f'arm {arm!r} requires blind_trigger={fixed!r}, got {requested!r}')
+    return fixed
+
+
 def build_controller_from_spec(
     *,
     f2_mode: str,
@@ -2087,7 +2098,7 @@ def build_controller_from_spec(
         single_intervention=bool(f2spec.get('single_intervention', False)),
         max_wait_seconds=int(f2spec.get('timeout', 300)),
         include_metamorphic=bool(f2spec.get('include_metamorphic', False)),
-        blind_trigger=str(f2spec.get('blind_trigger', 'gate_fail')),
+        blind_trigger=_blind_trigger_for_arm(spec.get('arm'), f2spec),
         at_fail_reverify_on_pass=bool(f2spec.get('at_fail_reverify_on_pass', False)),
         gate_options=dict(f2spec.get('gate_options') or {}),
     )

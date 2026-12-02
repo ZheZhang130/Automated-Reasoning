@@ -245,7 +245,7 @@ def build_f2_specs(
                     'lazy_author': bool(lazy_author) if f2_mode != 'at-fail-public' else False,
                     'require_kind_match': bool(require_kind_match),
                     'spec_effort': spec_effort,
-                    'blind_trigger': blind_trigger,
+                    'blind_trigger': 'first_public_pass' if arm == 'F2-blind-pass' else ('gate_fail' if arm == 'F2-blind' else blind_trigger),
                     'at_fail_reverify_on_pass': bool(at_fail_reverify_on_pass),
                 }
                 if f2_mode != 'sham':
