@@ -26,21 +26,24 @@ Overnight Condition F (`fg/docs/03_RESULTS.md` §2, §5, §6.2) exposed a sharp 
 
 ### 2.1 Execution Loop
 
-1. **Plan-v1 + local implementation:** Identical to Condition C (`inject-v1` + frozen `plan-v1` + local `qwen3.5:9b` on frozen runtime/budgets).
-2. **Authoritative public pass -> lazy statement-only executable spec gate:**
-   - When the local candidate first passes `judge-public`, `LazyBankProvider` (`fg/f2_specs.py`) resolves a compiled statement-only bank (reusing an existing bank if present, otherwise lazily authoring + compiling on public examples only in a throwaway Docker container, optionally gated by statement difficulty).
-   - `FGate` (`fg/f_verify.py`) executes the candidate on bounded small inputs (and worst-case stress inputs in-sandbox) using our **persistent single-exec batched worker** (`BatchClient` inside `_F_PROPERTIES_DISPATCHER` and `_F_VALIDATE_DISPATCHER`), cutting property-gate overhead from ~8.5 s to ~2.3–2.8 s while keeping per-case timeouts and `SIGKILL` process-group isolation.
+1. **Plan-v1 + local implementation:** Identical to Condition C (`inject-v1` + frozen `plan-v1` resolved via `fg.c2_plans.plan_v1_path_for` across `final-plans` and `pilot-plans`, verified against `task_id` / `prompt_id` + local `qwen3.5:9b` on frozen runtime/budgets).
+2. **Authoritative public pass -> byte-bound lazy statement-only executable spec gate:**
+   - When the local candidate passes `judge-public`, `F2Controller` first verifies **exact candidate byte binding**: `sha256_bytes(source) == result['code_sha256']` (non-empty candidate, non-empty judge hash), recording both hashes; any missing/mismatched hash skips gating and logs the skip in `record['skipped_public_passes']`.
+   - `LazyBankProvider` (`fg/f2_specs.py`) resolves a compiled statement-only bank (verifying bank provenance: statement-only API `bundle_provider`, allowlisted `prompt_sha256`, optional manifest check; and in `property` mode calling `strip_bank_for_property_mode` to AST-assert zero callers of `reference_small`, stub `reference_small` to `return None`, strip `ref_output` from `small_pools`, and force `oracle_enabled=False`).
+   - `FGate` (`fg/f_verify.py`) executes the candidate on bounded small inputs (and worst-case stress inputs in-sandbox). Only F2 arms opt into `use_batched_worker=True` (`_F_PROPERTIES_BATCH_DISPATCHER` / `_F_VALIDATE_BATCH_DISPATCHER`), which compiles the AST-verified module once per worker and **re-executes** the compiled code object into a brand-new module namespace on every request (preventing cross-request module-level state leakage while avoiding per-case OS interpreter spawns) with per-case wall timeouts, `SIGKILL` process-group cleanup, and automatic restart on timeout/death. Frozen overnight F arms keep `use_batched_worker=False` and run the byte-for-byte `c8361f5` legacy per-case dispatchers.
    - **Silent pass:** If all checks pass (all safety states), the gate stays completely silent—0 frontier augmentation calls, 0 delivered messages, 0 regressions.
 3. **On violation -> ONE bounded frontier augmentation call (`fg/f2_augment.py`):**
-   - The harness collects up to 3 distinct violations (`distinct_failures`, primary minimized witness first) and writes failing input data **only** (never check code) to `/workspace/.verify/case1.in`.
-   - ONE frontier call (`gpt-6.2-sol`, `effort='medium'`, `max_completion_tokens=6000`, `timeout=300`, max 1 augmentation per attempt by default) receives a size-capped, nonce-delimited (`<<<DATA-{nonce} ...>>>`) evidence packet:
-     `{problem statement, original plan-v1, line-numbered candidate code (L001: ... via g2_replan.number_lines), violated property clause(s) + diagnostic(s), minimized concrete counterexample(s) + candidate output/stderr/elapsed, static AST facts, local remaining budget}`.
+   - By default (`max_packet_witnesses=1`), the harness sends **exactly 1 primary minimized witness** across both `F2-replan` and `F2-example` (equal witness count so H-F2 isolates violated property text vs isolated counterexample; configurable via `max_packet_witnesses`) and writes failing input data **only** (never check code) to `/workspace/.verify/case1.in`. All bank-derived violation strings (`post_id`, `post_text`, `detail`, `relation`, I/O previews) are sanitized (control/bidi chars and DATA-marker lookalikes stripped, length-capped) and enclosed inside nonce-delimited `<<<DATA-{nonce} ... DATA-{nonce}>>>` markers.
+   - ONE frontier call (`gpt-6.2-sol`, `effort='medium'`, `max_completion_tokens=6000`, `timeout=300`, max 1 augmentation per attempt by default) receives the packet:
+     `{problem statement, original plan-v1, line-numbered candidate code (L001: ... via g2_replan.number_lines), mode-filtered evidence (for replan: violated property clause + diagnostic + minimized counterexample + candidate output/stderr/elapsed), static AST facts, local remaining budget}`.
+   - The F2 augmentation cache (`F2CachedProvider`) binds to `messages_sha256` (sha256 of the exact full `[system, user]` messages transmitted, using a deterministic content-derived nonce when none is supplied), `prompt_id` / `prompt_sha256`, `provider_config` including resolved `api_model`, and `response_sha256` (verified on replay; refuses unconditionally on mismatch or corruption). Cache hits (`cache_hits`) and fresh API calls (`fresh_requests`) are recorded separately, and replay historical spend (`replay_historical_cost_usd`) is kept strictly separate from new spend (`cost_usd`). Lean spec bundles (`fg/f2_specs.py`) enforce the same full-message and digest verification on load.
    - Default v2 prompt (`F2-replan-v2`, sha256-hashed; v1 retained as a selectable versioned reference) imports G2's exact shared building blocks verbatim from `fg/g2_replan.py` (`LOCAL_MODEL_NOTE_G2`, `DEFECT_CRITERIA`, `DECISION_CRITERIA`, `RECIPE_RULES_G2`, `RECIPE_HEADINGS`) and returns five strict headings: `## Diagnosis`, `## Defect class` (`IMPLEMENTATION` / `INCOMPLETE_GUIDANCE` / `ALGORITHMIC` / `SPEC_MISREAD`), `## Decision` (`RETAIN` / `REVISE` / `REPLACE`, calibrated against defaulting to `RETAIN`), `## Plan to implement now` (3–7 concrete ordered steps with `(FIX)` markers, explicit `DELETE` by `L##`, distinct variable names, decomposed expressions; **no code blocks, no solution code**), and `## Check` (~360-word target).
-   - `validate_f2` enforces heading order, valid `defect_class` and `decision`, numbered plan steps, word cap (`<= 850` words for v2, matching G2), and zero code leakage (`HARD_PATTERNS`, multi-line `def`, `FENCE`, `soft_flags`). `render_f2_delivery` reuses `g2_replan.render_decision_line`, `g2_replan.section`, and `g2_replan.PROCEDURE_TAIL_V2` (plus the saved `/workspace/.verify/caseN.in` reproduction pointer for non-blind modes) and delivers **ONE** user message right after the `judge-public` observation, recording `prompt_id`, `prompt_sha256`, `defect_class`, and `decision` in the F2 run record and artifacts.
-4. **Local implementation + zero-API re-verification:**
-   - Local `qwen3.5:9b` implements the augmented plan, tests `/workspace/.verify/case1.in` and `judge-public`.
-   - On subsequent public passes of a *new* candidate digest, `FGate` re-verifies locally (0 extra frontier API calls): if checks pass, it stays silent and the agent submits; if checks still fail, it delivers a concise v2 local re-verification note (up to `max_fresh_deliveries=3`).
-5. **Clock & budget neutrality:** Spec authoring/compilation (`spec_author_seconds`), sandbox verification (`verification_seconds`), and frontier wait (`frontier_wait_seconds`) are all excluded from local clocks (`env.deadline` and `agent._start_time` shift forward together). Action/repair limits are never reset.
+   - `validate_f2` enforces heading order, valid `defect_class` and `decision`, numbered plan steps, word cap (`<= 850` words for v2, matching G2), and zero code leakage (`HARD_PATTERNS`, multi-line `def`, `FENCE`, `soft_flags`). `render_f2_delivery` reuses `g2_replan.render_decision_line`, `g2_replan.section`, and `g2_replan.PROCEDURE_TAIL_V2` (plus the saved `/workspace/.verify/caseN.in` reproduction pointer for non-blind modes) and delivers **ONE** user message right after the `judge-public` observation, recording `prompt_id`, `prompt_sha256`, `messages_sha256`, `response_sha256`, `candidate_sha256`, `judged_sha256`, `defect_class`, and `decision` in the F2 run record and artifacts.
+4. **Local implementation & post-first-intervention recheck policy:**
+   - Local `qwen3.5:9b` implements the augmented plan, tests `/workspace/.verify/case1.in` (in non-blind arms) and `judge-public`.
+   - Under **`single_intervention=True` (default for Stage-1 evidence-only contrasts)**, **no arm delivers any post-first-intervention recheck or cap notice**—strictly at most one augmentation message per attempt across `F2-replan`, `F2-example`, `F2-blind`, `F2-sham`, and `F2-oracle-replan`.
+   - Under **`single_intervention=False` (whole-policy mode)**, subsequent distinct public passes are locally re-verified at 0 extra frontier API cost (see §4.1 for exact per-arm recheck rules).
+5. **Clock & budget neutrality:** Spec authoring/compilation (`spec_author_seconds`), sandbox verification (`verification_seconds`), and frontier wait (`frontier_wait_seconds`) are all excluded from local clocks (`env.deadline` and `agent._start_time` shift forward together). Action/repair limits are never reset. Gross coding wall time and net excluded time are both logged per run.
 
 ### 2.2 Literature Justification for Key Design Decisions
 
@@ -81,24 +84,32 @@ All F2 arms are registered in `fg/runner_fg.py` (`F2_ARMS`) and share identical 
 
 | Arm | Mode (`f2_augment`) | Spec Gate Mode | What Frontier Sees | Workspace `.verify` File | Frontier Calls | Research Role |
 |---|---|---|---|---|---:|---|
-| **`F2-replan`** | `replan` | `property` (pure, no oracle) | Statement + `plan-v1` + code + violated `POST-k` clause(s) & diagnostic(s) + minimized counterexample(s) + candidate output/stderr/elapsed + static facts + budget | `case1.in` (data only) | <= 1 | **Primary F2** (H-F1, H-F2, H-F3) |
-| **`F2-oracle-replan`** | `oracle-replan` | `oracle` (explicitly labelled bounded brute-force) | Same + **explicitly labelled bounded small-input brute-force oracle expected output** (no `POST-k` prose) | `case1.in` (data only) | <= 1 | Labelled oracle upper bound (strictly separate from pure property) |
-| **`F2-example`** | `example` | `property` (identical trigger) | Statement + `plan-v1` + code + minimized counterexample input + candidate output/stderr/elapsed **ONLY** (NO `POST-k` ID, NO property clause, NO diagnostic, NO relation, NO expected output) | `case1.in` (data only) | <= 1 | **Control for H-F2**: isolates violated property text vs bare counterexample |
-| **`F2-blind`** | `blind` | `property` (identical trigger, default `blind_trigger='gate_fail'`) | Statement + `plan-v1` + code + static facts + budget **ONLY** (ZERO check evidence, ZERO counterexample, ZERO candidate output) | None | <= 1 | **Evidence-content control for H-F2** *(not a deployable policy)*: isolates spec evidence content vs frontier code review at identical gate-fail timing |
-| **`F2-sham`** | `sham` | `property` (identical trigger) | None (matched content-free verification review checkpoint) | None | 0 | **Control for H-F1**: isolates interruption/prompting effect |
-| **`F2-at-fail`** *(optional)* | `at-fail` | `property` evaluated on G's first qualifying public failure | Statement + `plan-v1` + code + public failure report + any statement-only spec violations found on that failing candidate | `case1.in` if spec fires | <= 1 | **Cross-arm**: compares F2 vs G2 at identical public-failing states |
+| **`F2-replan`** | `replan` | `property` (pure, `reference_small` stripped & `ref_output` removed) | Statement + `plan-v1` + code + violated `POST-k` clause & diagnostic + **1 primary minimized counterexample** + candidate output/stderr/elapsed + static facts + budget | `case1.in` (data only) | <= 1 | **Primary F2** (H-F1, H-F2, H-F3) |
+| **`F2-oracle-replan`** | `oracle-replan` | `oracle` (explicitly labelled bounded brute-force) | Same + **explicitly labelled bounded small-input brute-force oracle expected output** (1 primary witness; no `POST-k` prose) | `case1.in` (data only) | <= 1 | Labelled oracle upper bound (strictly separate from pure property) |
+| **`F2-example`** | `example` | `property` (identical bank/gate/budget) | Statement + `plan-v1` + code + **1 primary minimized counterexample** + candidate output/stderr/elapsed **ONLY** (NO `POST-k` ID, NO property clause, NO diagnostic, NO relation, NO expected output) | `case1.in` (data only) | <= 1 | **Control for H-F2**: equal 1-witness cap isolates violated property text vs bare counterexample |
+| **`F2-blind`** | `blind` | `property` (identical bank/gate/budget, default `blind_trigger='gate_fail'`) | Statement + `plan-v1` + code + static facts + budget **ONLY** (ZERO check evidence, ZERO counterexample, ZERO candidate output) | None | <= 1 | **Evidence-content control for H-F2** *(not a deployable policy)*: isolates spec evidence content vs frontier code review at identical gate-fail timing |
+| **`F2-sham`** | `sham` | `property` (identical bank/gate/budget) | None (matched content-free verification review checkpoint) | None | 0 | **Control for H-F1**: isolates interruption/prompting effect |
+| **`F2-at-fail`** *(optional)* | `at-fail` | `property` evaluated on G's first qualifying public failure | Statement + `plan-v1` + code + public failure report + any statement-only spec violation (1 primary witness) found on that failing candidate | `case1.in` if spec fires | <= 1 | **Cross-arm (public+spec)**: tests additive value of executable spec evidence at G's public-failure trigger |
+| **`F2-at-fail-public`** *(optional)* | `at-fail-public` | None (same G qualifying public-failure trigger) | Statement + `plan-v1` + code + public failure report **ONLY** (same prefix, candidate, reviewer, and rendering as `F2-at-fail`; spec evidence removed) | None | <= 1 | **Matched public-only control for `F2-at-fail`**: isolates public-plus-spec vs public-only cleanly |
 
-*Local re-verification policy:* After the 1 frontier augmentation call, `F2-replan` and `F2-oracle-replan` locally re-verify subsequent distinct public passes via `FGate` (0 frontier calls, v2 policy); `F2-example` locally re-verifies while still hiding all `POST-k`/diagnostic text; `F2-blind` stays silent after its single blind review so no check evidence ever leaks.
+### 4.1 Arm Comparability & Post-First-Intervention Recheck Policy
 
-### 4.1 `F2-blind` Trigger Clarification (Evidence-Content Control, Not a Deployable Policy)
+To keep H-F2 an unconfounded **evidence-content contrast**, Stage-1 pins one shared verified bank, gate (`include_metamorphic=False`, `property` mode with `reference_small` stripped), local budget, equal witness count (`max_packet_witnesses=1` for both `F2-replan` and `F2-example`), and **`single_intervention=True`** (default in `fg.plan_f2`):
+
+| Policy Flag | `F2-replan` / `F2-oracle-replan` | `F2-example` | `F2-blind` | `F2-sham` | `F2-at-fail` / `F2-at-fail-public` | Interpretation |
+|---|---|---|---|---|---|---|
+| **`single_intervention=True`** *(Stage-1 default)* | At most 1 augmentation; **0 post-intervention rechecks or cap notices** | At most 1 augmentation; **0 post-intervention rechecks** | At most 1 blind review; **0 rechecks** | At most 1 sham note; **0 rechecks** | At most 1 augmentation at first qualifying public fail; **0 rechecks** | **Clean evidence-only contrast** (H-F2): arms differ solely in the evidence provided in that single intervention |
+| **`single_intervention=False`** *(whole-policy mode, `--allow-rechecks`)* | Local v2 `FGate` re-verification on later distinct public passes (0 API cost, up to `max_fresh_deliveries=3`) | Local re-verification with all `POST-k` / diagnostic text stripped (0 API cost) | Silent after first review (no check evidence leak) | Silent after first sham note | Silent on pass unless `at_fail_reverify_on_pass=True` (`F2-at-fail` only) | **Whole-policy evaluation** (includes local re-verification feedback loop; must not be conflated with evidence-only ablation) |
+
+### 4.2 `F2-blind` Trigger Clarification (Evidence-Content Control, Not a Deployable Policy)
 
 By default (`blind_trigger='gate_fail'`), **`F2-blind` triggers at the exact gate-fail moment**: the harness runs the same statement-only `property` spec gate on the public-passing candidate and invokes the frontier blind review *only* when the gate rejects that candidate.
 - **What `F2-blind` knows vs. does not see:** Because the call fires only when the gate rejects the candidate, `F2-blind` receives **1 bit of timing/selection information** (the run was selected because a check fired), while receiving **zero evidence content** (no violated `POST-k` clause, no diagnostic, no counterexample input, no candidate output/stderr/timeout, no `/workspace/.verify/` file, and no post-review local re-verification).
 - **Why it is an evidence-content control, not a deployable policy:** Conditioning invocation on `FGate` failure still requires running a spec bank to decide *when* to fire, so `F2-blind` under `blind_trigger='gate_fail'` cannot be deployed without the spec gate. Its sole experimental role is to hold trigger timing, selection set, prompt quality, and frontier capacity strictly constant against `F2-replan` and `F2-example` so any conversion delta measures the causal value of **specification evidence content** (H-F2). *(An unconditionally deployable blind audit would instead use `blind_trigger='first_public_pass'`, firing on every public-passing candidate—including all safety states—and paying a frontier call on 83–90% of attempts.)*
 
-### 4.2 F2 vs G2 Parity (Structural Equivalence of Augmentation Calls)
+### 4.3 F2 vs G2 Parity (Structural Equivalence of Augmentation Calls)
 
-To ensure that comparing specification-driven (F2) against diagnosis-driven (G2) plan augmentation measures **only the feedback evidence and trigger**, not prompt engineering quality, all default F2 v2 prompts (`F2-replan-v2`, `F2-oracle-replan-v2`, `F2-example-v2`, `F2-blind-v2`, `F2-at-fail-v2`) structurally import and reuse G2's shared building blocks from `fg/g2_replan.py` (enforced by unit test `test_v2_prompts_share_g2_blocks_byte_identically` in `fg/test_f2.py`):
+To ensure that comparing specification-driven (F2) against diagnosis-driven (G2) plan augmentation measures **only the feedback evidence and trigger**, not prompt engineering quality, all default F2 v2 prompts (`F2-replan-v2`, `F2-oracle-replan-v2`, `F2-example-v2`, `F2-blind-v2`, `F2-at-fail-v2`, `F2-at-fail-public-v2`) structurally import and reuse G2's shared building blocks from `fg/g2_replan.py` (enforced by unit test `test_v2_prompts_share_g2_blocks_byte_identically` in `fg/test_f2.py`):
 
 - **Shared verbatim between G2 (`G2-replan-v1`) and F2 (`F2-*-v2`):**
   1. **Local-model profile:** `g2_replan.LOCAL_MODEL_NOTE_G2` (9B model, 16k context, 4,096-token reply cap, whole-file rewrite failure modes).
@@ -134,38 +145,44 @@ From `E:\CSC2108Local\fg-study\banks\d2-api-bundles`:
    - On official C (`final-main`, 60 tasks × 3 seeds = 180 runs): **54/60 (90.0%)** tasks reach a public pass across 3 seeds (**50/60 = 83.3%** on a single cold seed; **14/20 = 70%** on hard tasks across 3 seeds, **12/20 = 60%** on 1 cold hard seed). Lazy authoring immediately skips all tasks that never pass public tests (30–40% of hard tasks).
 3. **Optional statement-only difficulty/risk gate (`skip_difficulties=('easy',)`):**
    - On official C, `easy` tasks passed **60/60 (100%)** on hidden tests with **0 PPHF** (yet 20/20 reached public pass, wasting 37% of all lazy banks!). Skipping `easy` tasks reduces lazily banked tasks from **54/60 -> 34/60 (56.7%)** across 3 seeds, and from **50/60 -> 30/60 (50.0%)** on a single cold seed. *(Disabled by default in controlled dev-cohort tests; recommended for population deployment.)*
-4. **Rare augmentation calls:** `F2-replan` fires only when the spec gate detects a violation: **8/180 (4.4%)** attempts in property mode (**11/180 = 6.1%** oracle) on official C (`~$0.013/call`, matching overnight G's `$0.01325` mean). That adds only **$0.0006/attempt** (`$0.0008` oracle)!
+4. **Rare augmentation calls:** `F2-replan` fires only when the spec gate detects a violation: **8/180 (4.4%)** attempts in property mode (**11/180 = 6.1%** oracle) on official C (`~$0.0137/call`, matching `03_RESULTS.md` §5's historical `G-replan` rate). That adds only **$0.0006/attempt** (`$0.0008` oracle)!
 
-### 5.3 Cost Comparison vs C, G, and B (Standard GPT-6.2-sol API Pricing)
+### 5.3 Cost Comparison vs C, G, and B (Standard GPT-6.2-sol API Pricing; Cold vs Amortized Separate Endpoints)
 
-Exact reference rates from `final-main` (`n=180` attempts, 60 tasks × 3 seeds) and `fg-study` (`api-ledger-fg.json`):
+Exact reference rates from `03_RESULTS.md` §5 (`final-main`, `n=180` attempts, 60 tasks × 3 seeds) and `fg-study` (`api-ledger-fg.json`):
 - **C (`plan-v1`):** `$0.00951` cold / task (`$0.00317`/attempt amortized over 3 seeds).
-- **G call (`G-replan`):** `$0.01325`/call; triggers on `39/180 = 21.7%` of official-C attempts (`$0.00287`/attempt).
-- **B (frontier-only):** `$0.01028`/attempt **both cold and amortized** (`$1.8496 / 180`; `$0.03084` per 3-seed task; hard tasks = `$0.01763`/attempt).
+- **G call (`G-replan`, arm-specific overnight rate from `03_RESULTS.md` §5):** `$0.0137`/call; triggers on `39/180 = 21.7%` of official-C attempts (`$0.00297`/attempt).
+- **B (frontier-only):** `$0.01028`/attempt **both cold and amortized** (`$1.8496 / 180`; `$0.03084` per 3-seed task; hard tasks = `$0.01763`/attempt). Note that B's experimental prompt cache reduces study spend, not the fresh-problem cold baseline; C's `$0.00951` cold plan leaves only **`$0.00077`/attempt** of average cold headroom below B's `$0.01028`.
 
-| System | Bank Cost (when authored) | Cold Cost / Unseen Attempt (1 seed) | Amortized Cost / Attempt (3 seeds) | Total 3-Seed Task Cost | Meets H-F3 (<= B `$0.0103`/att)? |
-|---|---:|---:|---:|---:|---|
-| **C** (`plan-v1` only) | — | `$0.0095` | `$0.0032` | `$0.0095` | Yes (baseline) |
-| **B** (frontier-only, cached) | — | **`$0.0103`** | **`$0.0103`** | **`$0.0308`** | Reference |
-| **C + G** (`G-replan` at 21.7% fail) | — | `$0.0124` | `$0.0060` | `$0.0181` | Amortized Yes; Cold +20% |
-| **Overnight F** (upfront `D2_BUNDLE_V1`) | `$0.0302` | `$0.0397` | `$0.0132` | `$0.0397` | **No** (dearer than B) |
-| **F2-replan (lazy lean, all difficulties)** | `~$0.0125` | `$0.0205` (`0.0095 + 0.833*0.0125 + 0.044*0.013`) | **`$0.0075`** (`0.0032 + 0.90*0.0125/3 + 0.0006`) | `$0.0225` | **Amortized Yes (-27%)**; Cold No |
-| **F2-replan (lazy lean + non-easy gate)** | `~$0.0125` | `$0.0163` (`0.0095 + 0.50*0.0125 + 0.0006`) | **`$0.0061`** (`0.0032 + 0.567*0.0125/3 + 0.0006`) | `$0.0184` | **Amortized Yes (-41%)**; Cold +58% |
-| **F2-oracle-replan (lazy lean + non-easy)** | `~$0.0135` | `$0.0171` | **`$0.0065`** | `$0.0195` | **Amortized Yes (-37%)**; Cold +66% |
+*(Provisional projection notice: lean `F2_SPEC_PROP_V1` / `F2_SPEC_ORACLE_V1` bank costs and retained detection rates below are estimates until measured empirically in Stage 2; always compare accuracy alongside cost and include upfront authoring + unsuccessful paid calls + amortization denominator.)*
 
-**Honest economic takeaway:** On **amortized multi-seed/multi-attempt** workloads (the study's primary 3-seed metric), lazy lean F2 costs **$0.0061–$0.0075/attempt**—**27–41% cheaper than B ($0.0103)**—meeting H-F3 cleanly. On a **cold single unseen problem (1 seed)**, C's plan alone already uses `$0.0095` (92% of B's `$0.0103`), so *any* frontier add-on pushes cold single-seed cost above `$0.0103` (`~$0.0163` with non-easy gating, vs `$0.0124` for C+G). However, on **hard tasks** specifically (where B costs `$0.0176/attempt` and C costs `$0.0164` cold / `$0.0055` amortized), amortized hard-task F2 is `$0.0055 + 0.70*$0.0135/3 + 0.17*$0.013 = $0.0109/attempt` (**38% cheaper than B's `$0.0176`**). If single-seed cold cost below B is ever required, the only way is either a cheaper/faster spec model or amortizing specs across tasks/reruns; we state this trade-off transparently rather than hiding it behind amortization.
+| System | Est. Bank Cost (when authored) | **H-F3a: Cold Cost / Unseen Problem (1 seed)** | **H-F3b: Amortized Cost / Attempt (3 seeds)** | Total 3-Seed Task Cost | Cold H-F3a (`<= B $0.0103`) | Amortized H-F3b (`<= B $0.0103`) |
+|---|---:|---:|---:|---:|---|---|
+| **C** (`plan-v1` only) | — | `$0.0095` | `$0.0032` | `$0.0095` | Baseline (`-$0.0008` headroom) | Baseline |
+| **B** (frontier-only, cached) | — | **`$0.0103`** | **`$0.0103`** | **`$0.0308`** | Reference | Reference |
+| **C + G** (`G-replan` at `$0.0137`, 39/180) | — | `$0.0125` | `$0.0062` | `$0.0185` | **Unmet** (`+21%`) | Met (`-40%`) |
+| **Overnight F** (upfront `D2_BUNDLE_V1`) | `$0.0302` | `$0.0397` | `$0.0132` | `$0.0397` | **Unmet** (`+286%`) | **Unmet** (`+29%`) |
+| **F2-replan (lazy lean, all difficulties)** | `~$0.0125` | `$0.0205` (`0.0095 + 0.833*0.0125 + 0.044*0.0137`) | **`$0.0075`** (`0.0032 + 0.90*0.0125/3 + 0.0006`) | `$0.0226` | **Unmet** (`+99%`) | Projected Met (`-27%`) |
+| **F2-replan (lazy lean + non-easy gate)** | `~$0.0125` | `$0.0164` (`0.0095 + 0.50*0.0125 + 0.0006`) | **`$0.0061`** (`0.0032 + 0.567*0.0125/3 + 0.0006`) | `$0.0184` | **Unmet** (`+59%`) | Projected Met (`-41%`) |
+| **F2-oracle-replan (lazy lean + non-easy)** | `~$0.0135` | `$0.0171` | **`$0.0065`** | `$0.0196` | **Unmet** (`+67%`) | Projected Met (`-36%`) |
+
+**Separate H-F3a (cold) vs H-F3b (amortized) conclusions (no conflation):**
+- **H-F3a (Cold single-problem criterion from `00_PLAN.md §2` — `<= B`'s `$0.0103`/unseen problem) is UNMET under current projections:** Because C's `plan-v1` (`$0.00951`) leaves only **`$0.00077`** average cold headroom below B (`$0.01028`), any lazy spec bank costing `~$0.0125` pushes 1-seed cold cost to **`$0.0164–$0.0205`** (`+59%` to `+99%` above B). We **do not** claim amortized savings as support for the cold H-F3 criterion; achieving cold cost `<= B` would require either a substantially cheaper spec model/authoring pass or amortizing specs across attempts.
+- **H-F3b (Amortized 3-seed endpoint, secondary):** On 3-seed workloads (the study's multi-seed protocol, denominator = 3 attempts/task), lazy lean F2 projects to **`$0.0061–$0.0075`/attempt** (`27–41%` below B's `$0.0103`, matching C+G's `$0.0062`/attempt while covering PPHF states where G is blind). On **hard tasks** specifically (where B costs `$0.0176/attempt` and C costs `$0.0164` cold / `$0.0055` amortized), amortized hard-task F2 projects to `$0.0055 + 0.70*$0.0135/3 + 0.17*$0.0137 = $0.0110/attempt` (`38%` below B's `$0.0176`).
 
 ---
 
 ## 6. Offline Verification & Gate Speedup
 
-### 6.1 Batched Gate Engineering (`fg/f_verify.py`)
+### 6.1 Opt-In Batched Gate Engineering (`fg/f_verify.py`)
 Overnight `fg/f_offline.py` measurements (`fg-study/reports/f-offline/offline_results.json`, `n=45` official-C banked submissions) showed:
 - `fixed_gate[oracle]` (no `_F_PROPERTIES_DISPATCHER` subprocess loop): median **2.204 s**, mean **2.819 s**
 - `fixed_gate[stress]`: median **2.172 s**, mean **2.799 s**
 - `fixed_gate[property]` (unbatched per-case `python -I` subprocesses + `metamorphic_pairs`): median **8.296 s**, mean **8.497 s**
 
-Nearly **6.1 s** of overhead came from spawning ~45–85 fresh Python interpreters per public pass inside `_F_PROPERTIES_DISPATCHER` (plus extra candidate runs for `metamorphic_pairs`). We replaced per-case subprocess spawning in `_F_PROPERTIES_DISPATCHER` and `_F_VALIDATE_DISPATCHER` with a persistent single-exec `BatchClient` worker (`_F_BATCH_MODULE_WORKER`) that compiles and `exec`s the AST-verified module **once** inside the sandbox while enforcing exact per-case wall timeouts via `select` + `SIGKILL` process-group cleanup and automatic worker respawn on timeout/crash. Combined with `include_metamorphic=False` (lean F2), expected property-gate wall time drops to **~2.3–2.8 s** (~3x speedup), matching `oracle` and `stress`.
+Nearly **6.1 s** of overhead came from spawning ~45–85 fresh Python interpreters per public pass inside `_F_PROPERTIES_DISPATCHER` (plus extra candidate runs for `metamorphic_pairs`).
+- **Frozen F preservation (`use_batched_worker=False` default):** `_F_PROPERTIES_DISPATCHER` and `_F_VALIDATE_DISPATCHER` are preserved **byte-for-byte identical to `c8361f5`** (enforced by unit test `test_legacy_dispatchers_match_c8361f5_and_are_default` in `fg/test_f_verify.py`). All frozen overnight F arms (`F-property`, `F-stress`, `F-sham`, `F-oracle`, `*-v2`) continue using the legacy per-case dispatchers unchanged.
+- **Opt-in F2 batched worker (`use_batched_worker=True`, enabled only by `F2Controller` and `fg/f2_offline.py`):** `_F_PROPERTIES_BATCH_DISPATCHER` and `_F_VALIDATE_BATCH_DISPATCHER` run a persistent `BatchClient` worker (`_F_BATCH_MODULE_WORKER`) that compiles the AST-verified module **once** per worker process and **re-executes** the compiled code object into a brand-new module namespace on every request—eliminating module-level state leakage (mutable globals, caches, mutable default arguments) while avoiding per-case OS process spawns—with strict per-case wall timeouts via `select`, `SIGKILL` process-group cleanup, and automatic worker respawn on timeout or worker death (tested offline via stateful, timeout, and crash/restart fixtures). Combined with `include_metamorphic=False` (lean F2), expected property-gate wall time drops to **~2.3–2.8 s** (~3x speedup), matching `oracle` and `stress`.
 
 ### 6.2 Offline Detection Parity (Official C, `n=45`)
 From overnight `fixed_gate` per-run counts (verified by `fg/f2_offline.py` and `fg/test_f2.py`):
@@ -178,43 +195,62 @@ From overnight `fixed_gate` per-run counts (verified by `fg/f2_offline.py` and `
 
 ## 7. Proposed Live Experiment (for Lead Execution)
 
-### 7.1 Target States (Host-C Matched Cohort, Reusing Existing `d2-api` Banks First)
+### 7.1 Target States (Host-C Matched Cohort, Mandatory Safety States on Every F2 Arm)
 
-To stay well within the shared `fg2` budget (150 requests / $15 total across F2 + G2 + C2) while rigorously testing **H-F1**, **H-F2**, and **H-F3**, we propose a two-stage experiment:
+Stage 1 measures **conversion conditional on selected existing-bank firings** on the development cohort (not population reach or lean-bank detection; those are evaluated separately in Stage 2 and pilot runs). All Stage-1 runs pin `single_intervention=True`, `max_packet_witnesses=1`, `include_metamorphic=False`, verified `plan-v1` artifacts, verified `d2-api` statement-only API bank provenance (with `reference_small` stripped in property mode), and **all 5 mandatory safety states on EVERY F2 arm** (`00_PLAN.md §4`):
 
-**Stage 1 — Core Conversion & Ablation on Existing `d2-api` Banks (Zero New Bank Cost!):**
-- **8 property-firing host-C PPHF states** (5 primary + 3 extension from `03_RESULTS.md` §2.2–2.3, all already have compiled `d2-api` banks!):
+- **8 property-firing host-C PPHF states** (5 primary + 3 extension from `03_RESULTS.md` §2.2–2.3, all have verified `d2-api` banks):
   - Primary (5): `abc391_d@2109`, `abc394_f@2108`, `abc394_f@2110`, `abc397_b@2109`, `abc398_g@2110`
   - Extension (3): `abc391_d@2111`, `abc394_f@2111`, `abc397_b@2113`
-- **1 oracle-only host-C PPHF state:** `arc191_d@2109` (already has `d2-api` bank; run under `F2-oracle-replan` only)
-- **5 mandatory safety states** (`abc387_f@2110`, `abc391_d@2108`, `arc191_a@2108`, `abc391_d@2113`, `abc397_b@2112` — all already have `d2-api` banks; expected 0 frontier calls!)
+- **1 oracle-only host-C PPHF state:** `arc191_d@2109` (run under explicitly labelled `F2-oracle-replan` only)
+- **5 mandatory safety states (assigned to EVERY F2 arm):** `abc387_f@2110`, `abc391_d@2108`, `arc191_a@2108`, `abc391_d@2113`, `abc397_b@2112` (expected 0 alerts and 0 paid frontier calls across all arms!)
 
-| Arm | States Run | Paid Augmentation Calls | Paid Spec Calls | Est. Cost (USD) |
-|---|---|---:|---:|---:|
-| **`F2-replan`** | 8 PPHF + 5 safety | 8 (0 on safety) | 0 (reuse `d2-api`) | `~$0.10` |
-| **`F2-example`** | 8 PPHF | 8 | 0 | `~$0.10` |
-| **`F2-blind`** | 8 PPHF | 8 | 0 | `~$0.10` |
-| **`F2-sham`** | 8 PPHF | 0 | 0 | `$0.00` |
-| **`F2-oracle-replan`** *(labelled)* | 8 PPHF + 1 oracle-only (`arc191_d@2109`) | 9 | 0 | `~$0.12` |
-| **Stage 1 Subtotal** | **47 local runs** | **33 requests** | **0 requests** | **`~$0.42`** |
+| Arm | States Run | Expected Paid Aug. Calls | Paid Spec Calls | Est. Standard Cost (USD) | Est. Conservative Final (~6x) |
+|---|---|---:|---:|---:|---:|
+| **`F2-replan`** | 8 PPHF + **5 safety** | 8 (0 on safety) | 0 (reuse `d2-api`) | `~$0.11` | `~$0.66` |
+| **`F2-example`** | 8 PPHF + **5 safety** | 8 (0 on safety) | 0 | `~$0.11` | `~$0.66` |
+| **`F2-blind`** | 8 PPHF + **5 safety** | 8 (0 on safety) | 0 | `~$0.11` | `~$0.66` |
+| **`F2-sham`** | 8 PPHF + **5 safety** | 0 | 0 | `$0.00` | `$0.00` |
+| **`F2-oracle-replan`** *(labelled)* | 8 PPHF + 1 oracle-only + **5 safety** | 9 (0 on safety) | 0 | `~$0.12` | `~$0.74` |
+| **Stage 1 Subtotal** | **66 local runs** | **33 requests** | **0 requests** | **`~$0.45`** | **`~$2.72`** |
 
-**Stage 2 — Lean Spec Authoring Validation (H-F3 Empirical Cost & Detection Check) + Optional `F2-at-fail`:**
-- Author fresh `F2_SPEC_PROP_V1` (`effort='low'`) on the **7 unique F-cohort tasks** (`abc387_f`, `abc391_d`, `abc394_f`, `abc397_b`, `abc398_g`, `arc191_a`, `arc191_d`) via `python -m fg.f2_specs author --kind property --compile` to directly measure real `F2_SPEC_PROP_V1` token counts, actual `$`/bank vs `$0.0302`, and offline detection/false alarms vs `D2_BUNDLE_V1`: **7 requests (`~$0.09`)**.
-- Optionally author `F2_SPEC_ORACLE_V1` on the same 7 tasks: **7 requests (`~$0.10`)**.
-- Optional `F2-at-fail` cross-comparison on 5–8 G-fail states (e.g., `abc398_g@2108`, `arc192_e@2108`, `abc389_g@2108`, `abc394_e@2109`, `arc194_c@2108`, reusing existing banks where available + up to 3 lean banks): **5–11 requests (`~$0.10–$0.15`)**.
-- **Grand Total (Stage 1 + Stage 2):** **40–58 paid API requests (`~$0.51–$0.76`)** — under **40%** of the `fg2` 150-request ceiling and **~5%** of the $15 budget, leaving ample budget for G2 + C2!
+*(Budget & reservation note: under the `fg2` ledger's byte-based conservative upper bound at `$60/1M` output tokens, each `max_completion_tokens=6000` call reserves `~$0.36+` while in flight and reconciles to actual conservative usage on completion; sequential execution of 33 calls stays well inside the `fg2` 150-request / `$15` conservative cap, which should be re-checked against live ledger actuals before queueing.)*
 
-### 7.2 Pre-Registered Support / Refute Criteria
+**Exact Stage-1 spec regeneration command:**
+```powershell
+python -m fg.plan_f2 f2s1 --stage1 --bank-dir E:\CSC2108Local\fg-study\banks\d2-api --out E:\CSC2108Local\fg2-study\reports\f2\stage1_pphf.specs.json
+```
 
-- **H-F1 (F2 converts detected defects where overnight F stalled):**
-  - *Support:* `F2-replan` rescues **>= 4/8** property-firing PPHF states (vs `1/8` overnight `F-property` and `0/8` `F2-sham`) while maintaining **5/5 (0 regressions)** on safety states (0 alerts on safety states).
-  - *Refute:* `F2-replan` rescues **<= 2/8** (or fails to exceed `F2-sham` by >= 2 states), or causes **>= 1** false-alarm regression on safety states.
-- **H-F2 (violated property + counterexample beats bare counterexample and blind review):**
-  - *Support:* `F2-replan` rescues **>= 2 more** states than `F2-blind` AND **>= 1 more** state than `F2-example` (with process evidence that `F2-replan` cites the violated invariant/counterexample accurately while `F2-blind` misses the hidden defect).
-  - *Refute:* `F2-blind` matches or beats `F2-replan` (which would indicate frontier code review alone—not executable spec evidence—drives the gain, pointing toward upfront/post-pass code review rather than spec banks), OR `F2-example` matches/beats `F2-replan` (which would indicate bare counterexamples suffice without contract prose).
-- **H-F3 (lazy lean F2 beats frontier-only B on cost per attempt):**
-  - *Support:* Empirical `F2_SPEC_PROP_V1` mean cost is **<= $0.015/bank**, yielding amortized 3-seed cost **<= $0.008/attempt** (strictly below B's `$0.0103/attempt`) while retaining **>= 7/8** detection on the 8 PPHF states and **0/5** false alarms on safety states.
-  - *Refute:* Empirical `F2_SPEC_PROP_V1` cost exceeds `$0.022/bank`, OR drops PPHF detection below `5/8`, OR introduces false alarms on safety states (`> 0/5`).
+**Stage 2 — Lean Spec Authoring Validation (H-F3 Empirical Cost & Detection on the 7 Dev Tasks) + Prepared `F2-at-fail` Contrast:**
+- Author fresh `F2_SPEC_PROP_V1` (`effort='low'`) on the **7 unique F-cohort tasks** (`abc387_f`, `abc391_d`, `abc394_f`, `abc397_b`, `abc398_g`, `arc191_a`, `arc191_d`) via `python -m fg.f2_specs author --kind property --compile` to directly measure real `F2_SPEC_PROP_V1` token counts, actual `$`/bank vs `$0.0302`, and offline detection/false alarms vs `D2_BUNDLE_V1` on those 7 development tasks: **7 requests (`~$0.09` standard / `~$0.54` conservative)**.
+- Optionally author `F2_SPEC_ORACLE_V1` on the same 7 tasks: **7 requests (`~$0.10` standard / `~$0.60` conservative)**.
+- Prepared (not run) **`F2-at-fail` vs `F2-at-fail-public` contrast** on G trigger states (clean public+spec vs public-only comparison with identical prefix, candidate binding, reviewer, and rendering):
+  ```powershell
+  python -m fg.plan_f2 f2af --at-fail-contrast --existing-bank-dir E:\CSC2108Local\fg-study\banks\d2-api --out E:\CSC2108Local\fg2-study\reports\f2\at_fail_contrast.specs.json
+  ```
+- **Stage 1 + Stage 2 Prop Subtotal:** **40 paid API requests (`~$0.54` standard / `~$3.26` conservative)**.
+
+### 7.2 Locked Pre-Registered Support / Inconclusive / Refute Criteria
+
+**Common pairing, delivery, and missing-response rules (locked before running):**
+1. **Prefix & byte-binding validity:** Every run is paired with live host C on `(task_id, seed)` and verified for identical pre-trigger response prefix and exact `candidate_sha256 == judged_sha256` at trigger.
+2. **Intent-to-treat (ITT) missing-response handling:** Any run with an API/transport error, ledger refusal, schema validation failure (`delivered=False`), or outer timeout is kept in the denominator and scored **0 (non-rescue)** under ITT (never dropped). A secondary per-protocol diagnostic count may be reported alongside, and if **>= 2/8** runs in any compared arm fail to deliver due to infrastructure/validation failure, that arm contrast is declared **Inconclusive (incomplete delivery)** rather than Support or Refute.
+3. **Mandatory safety across all arms:** Every F2 arm (`F2-replan`, `F2-example`, `F2-blind`, `F2-sham`, `F2-oracle-replan`) is evaluated on all **5 safety states**; any false-alarm alert or hidden-test regression is reported per arm.
+
+- **H-F1 (F2 converts detected defects where overnight F stalled; uses actual `F2-sham` outcomes):**
+  - *Support:* `F2-replan` rescues **>= 4/8** PPHF states **AND** exceeds actual `F2-sham` rescues by **>= 3** (`F2-replan - F2-sham >= 3`, vs `1/8` historical overnight `F-property`) **AND** maintains **5/5 (0 regressions, 0 alerts)** on safety states.
+  - *Inconclusive:* `F2-replan == 3/8` with `F2-replan > F2-sham`, **OR** `F2-replan >= 4/8` with `F2-replan - F2-sham` in `{1, 2}` (while maintaining `0/5` safety regressions), **OR** `>= 2/8` non-delivery errors in `F2-replan` or `F2-sham`.
+  - *Refute:* `F2-replan <= 2/8`, **OR** `F2-replan <= F2-sham`, **OR** **>= 1/5** false-alarm regression on safety states.
+- **H-F2 (violated property + counterexample > bare counterexample > blind review; `single_intervention=True`, `max_packet_witnesses=1`):**
+  - *Support:* Full predicted ordering holds: `F2-replan >= F2-example + 1` **AND** `F2-example >= F2-blind + 1` **AND** `F2-replan >= F2-blind + 2` (with process evidence that `F2-replan` cites the violated `POST-k` clause accurately while `F2-blind` misses the hidden defect).
+  - *Inconclusive:* Partial separation only — e.g., `F2-replan - F2-blind == 1`, **OR** `F2-replan >= F2-blind + 2` while `F2-replan == F2-example` (supports counterexample grounding, inconclusive for property prose alone), **OR** `F2-replan >= F2-example + 2` while `F2-example == F2-blind` (property text helps, bare example inconclusive), **OR** `>= 2/8` non-delivery errors in any arm.
+  - *Refute:* `F2-blind >= F2-replan` (executable spec evidence adds nothing over blind review at matched timing) **OR** `F2-example > F2-replan` (property text degrades conversion vs isolated counterexample).
+- **H-F3a (Cold single-problem cost `<= B`'s `$0.0103`/attempt — `00_PLAN.md §2` cold criterion):**
+  - *Status:* **Unmet by current GPT-6.2-sol projections** (`~$0.0164–$0.0205` cold vs `$0.0103` B). Would only be *Supported* if empirical cold 1-seed mean cost `<= $0.0103`/attempt with `>= 7/8` PPHF detection and `0/5` safety FA; *Refuted* whenever empirical cold 1-seed mean cost `> $0.0103`/attempt.
+- **H-F3b (Amortized 3-seed cost `<= B`'s `$0.0103`/attempt — secondary amortized endpoint, Stage-2 dev tasks):**
+  - *Support:* Empirical `F2_SPEC_PROP_V1` mean cost **<= $0.015/bank** **AND** projected 3-seed amortized cost **<= $0.0080/attempt** (strictly below B's `$0.0103/attempt`) **AND** retained detection **>= 7/8** PPHF with **0/5** safety FA.
+  - *Inconclusive:* Empirical bank cost in **`($0.015, $0.022]`** **OR** amortized 3-seed cost in **`($0.0080, $0.0103]`** **OR** retained detection **`== 6/8`** (with `0/5` safety FA).
+  - *Refute:* Empirical bank cost **`> $0.022/bank`** **OR** amortized 3-seed cost **`> $0.0103/attempt`** **OR** retained detection **`<= 5/8`** **OR** safety FA **`> 0/5`**.
 
 ---
 
@@ -222,11 +258,12 @@ To stay well within the shared `fg2` budget (150 requests / $15 total across F2 
 
 | File | Purpose |
 |---|---|
-| `fg/f_verify.py` | Persistent single-exec `BatchClient` worker in `_F_PROPERTIES_DISPATCHER` and `_F_VALIDATE_DISPATCHER`; `include_metamorphic` option; `distinct_failures` (up to 3 distinct violations) returned for F2 packets. |
-| `fg/f2_specs.py` | `F2_SPEC_PROP_V1` & `F2_SPEC_ORACLE_V1` (sha256-hashed, statement-only, strict property/oracle separation), parsers + AST check + stub injection, `author_f2_spec` via `fg.ledger_fg`, `compile_f2_bank`, `LazyBankProvider`, CLI (`--dry-run` supported). |
-| `fg/f2_augment.py` | Default v2 prompts (`F2-replan-v2`, `F2-oracle-replan-v2`, `F2-example-v2`, `F2-blind-v2`, `F2-at-fail-v2`) importing G2's shared building blocks verbatim from `fg/g2_replan.py` (with `F2-*-v1` retained as versioned selectable references), `L001:` line-numbered mode-filtered nonce-delimited `build_f2_packet`, `parse_f2_defect_class`, `validate_f2`, G2-aligned `render_f2_delivery` (`render_decision_line` + `PROCEDURE_TAIL_V2`), `F2ApiProvider` (via `fg.ledger_fg`), prompt-hash-bound `F2CachedProvider`, `F2FixedProvider`, `F2Controller`, and `build_controller_from_spec`. |
-| `fg/plan_f2.py` | Batch spec builder CLI for all F2 arms (`host-cohort.json`, `cohort-v1.json`, or `task@seed`), defaulting to `--prompt-version v2` and pinning `prompt_id` + `prompt_sha256` in specs. |
-| `fg/runner_fg.py` | Minimal `# --- F2 arms ---` registration (`F2-replan`, `F2-oracle-replan`, `F2-example`, `F2-blind`, `F2-sham`, `F2-at-fail`) and hook wiring. |
-| `fg/f2_offline.py` | Offline batched-gate detection & speedup evaluator (guarded by `GPU_BATCH_ACTIVE`). |
-| `fg/test_f2.py` | Comprehensive offline unit test suite (no GPU, no API, no Docker). |
+| `fg/f_verify.py` | Preserves `c8361f5` `_F_PROPERTIES_DISPATCHER` and `_F_VALIDATE_DISPATCHER` byte-for-byte for frozen F arms (`use_batched_worker=False` default); adds opt-in `use_batched_worker=True` (`_F_PROPERTIES_BATCH_DISPATCHER` / `_F_VALIDATE_BATCH_DISPATCHER` with per-request re-exec `BatchClient` eliminating module-level state leakage); `include_metamorphic` option; `distinct_failures` returned for F2 packets. |
+| `fg/f2_specs.py` | `F2_SPEC_PROP_V1` & `F2_SPEC_ORACLE_V1` (sha256-hashed, statement-only, strict property/oracle separation), full-message `messages_sha256` + digest verification on load (`verify_f2_spec_bundle` / `load_f2_spec_bundle`), `verify_bank_provenance` (API source + allowlisted prompt hash + optional manifest), `strip_bank_for_property_mode` (AST caller check + `reference_small` stubbing + `ref_output` stripping), `author_f2_spec` via `fg.ledger_fg`, `compile_f2_bank`, `LazyBankProvider`, CLI (`--dry-run` supported). |
+| `fg/f2_augment.py` | Default v2 prompts (`F2-replan-v2`, `F2-oracle-replan-v2`, `F2-example-v2`, `F2-blind-v2`, `F2-at-fail-v2`, `F2-at-fail-public-v2`) importing G2's shared building blocks verbatim from `fg/g2_replan.py` (v1 retained as selectable reference), `L001:` line-numbered mode-filtered sanitized nonce-delimited `build_f2_packet` (equal `max_witnesses=1` default), public-pass byte binding (`candidate_sha256 == judged_sha256`), full-message + response-digest-verified `F2CachedProvider` (refuse on mismatch, separate cache hits/fresh & replay historical/new spend), `single_intervention` flag, `F2Controller`, and `build_controller_from_spec`. |
+| `fg/plan_f2.py` | Batch spec builder CLI importing `c2_plans.plan_v1_path_for` (supporting both `final-plans` and `pilot-plans`) with parent plan verification, bank provenance & sha256 pinning, `single_intervention=True` / `max_packet_witnesses=1` defaults, `--stage1` locked cohort preset (5 safety states on every F2 arm), `--at-fail-contrast` (`F2-at-fail` vs `F2-at-fail-public` on G trigger states), and `--pilot`. |
+| `fg/runner_fg.py` | Minimal `# --- F2 arms ---` registration (`F2-replan`, `F2-oracle-replan`, `F2-example`, `F2-blind`, `F2-sham`, `F2-at-fail`, `F2-at-fail-public`) and hook wiring. |
+| `fg/f2_offline.py` | Offline batched-gate detection & speedup evaluator (`use_batched_worker=True`, guarded by `GPU_BATCH_ACTIVE`). |
+| `fg/test_f_verify.py` | Frozen Condition F tests plus `c8361f5` legacy dispatcher byte-parity and opt-in batched-worker tests. |
+| `fg/test_f2.py` | Comprehensive offline unit test suite (no GPU, no API, no Docker) covering all F2 mechanisms, cache/byte binding, provenance, arm comparability, worker isolation/timeout/restart fixtures, and `at-fail` contrast. |
 | `fg/test_f2_integration.py` | `FG_INTEGRATION=1` scripted-coder Docker + `judge-public` end-to-end integration test (guarded by `GPU_BATCH_ACTIVE`). |

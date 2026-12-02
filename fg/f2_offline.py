@@ -94,6 +94,7 @@ def run_official_c_eval(
                 judge_time_limit_s=jlim,
                 delivery_policy='v2',
                 include_metamorphic=inc_meta,
+                use_batched_worker=True,
             )
             entry, _note, _wf = gate.on_public_pass(source, digest)
             item[mode_label] = {
