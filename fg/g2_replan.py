@@ -25,7 +25,6 @@ Trigger policies (each non-strict policy MUST use a separately named arm):
 """
 import json
 import re
-import secrets
 import subprocess
 import time
 from pathlib import Path
@@ -33,6 +32,10 @@ from pathlib import Path
 from guided_agent import guidance
 from guided_agent.common import sha256_bytes, sha256_text, utc_now, write_json
 from guided_agent.diagnosis import SUBMISSION_CONTRACT, qualifies
+
+from .interface_lb import is_solution_write
+
+CACHE_SCHEMA = 'g2-cache-v2'
 
 MAX_PROGRAM_CHARS = 16000
 MAX_INPUT_CHARS = 1500
@@ -412,29 +415,59 @@ def format_attempt_history(attempts_history, prior_interventions=None):
     return '\n'.join(lines) if lines else '(first tested candidate in this session)'
 
 
+def build_messages(prompt_id, packet):
+    """Return the exact system + user chat messages sent to the frontier model."""
+    return [
+        {'role': 'system', 'content': PROMPTS[prompt_id]},
+        {'role': 'user', 'content': packet['user_message']},
+    ]
+
+
+def messages_sha256(messages):
+    """Canonical SHA-256 of the exact messages list sent to the provider."""
+    return sha256_text(json.dumps(messages, sort_keys=True))
+
+
+def response_sha256(response):
+    """Canonical SHA-256 of the recorded provider response dict."""
+    return sha256_text(json.dumps(response, sort_keys=True))
+
+
 def build_packet(*, mode, statement, plan_text, task_id, source=None, result=None, budget_state=None,
                  attempts_history=None, telemetry=None, prior_interventions=None, intervention_index=1):
-    """Build untrusted-data packet for one G2 frontier call. ``refresh`` receives statement and plan ONLY."""
-    nonce = secrets.token_hex(6)
+    """Build untrusted-data packet for one G2 frontier call. ``refresh`` receives statement and plan ONLY.
 
-    def block(name, body):
-        return f'<<<DATA-{nonce} {name}>>>\n{body.rstrip()}\n<<<END-DATA-{nonce}>>>'
-
-    parts = [
-        'PROBLEM STATEMENT\n' + block('statement', statement),
-        'SUBMISSION CONTRACT\n' + SUBMISSION_CONTRACT,
-        'ORIGINAL IMPLEMENTATION PLAN given to the smaller model before coding\n' + block('plan', plan_text),
-    ]
+    The 12-hex-char boundary nonce is derived deterministically from the exact model-visible packet content
+    via SHA-256 so that (a) untrusted text cannot forge closing delimiters without breaking SHA-256, and
+    (b) identical model-visible inputs — including ``refresh`` across seeds of a task — produce byte-identical
+    full messages by construction.
+    """
     packet = {
         'mode': mode,
         'task_id': task_id,
-        'nonce': nonce,
         'intervention_index': int(intervention_index),
         'statement_sha256': sha256_text(statement),
         'plan_sha256': sha256_text(plan_text),
     }
 
-    if mode != 'refresh':
+    if mode == 'refresh':
+        nonce_basis = {
+            'mode': 'refresh',
+            'statement': statement.rstrip(),
+            'contract': SUBMISSION_CONTRACT,
+            'plan': plan_text.rstrip(),
+        }
+        nonce = sha256_text(json.dumps(nonce_basis, sort_keys=True))[:12]
+
+        def block(name, body):
+            return f'<<<DATA-{nonce} {name}>>>\n{body.rstrip()}\n<<<END-DATA-{nonce}>>>'
+
+        parts = [
+            'PROBLEM STATEMENT\n' + block('statement', statement),
+            'SUBMISSION CONTRACT\n' + SUBMISSION_CONTRACT,
+            'ORIGINAL IMPLEMENTATION PLAN given to the smaller model before coding\n' + block('plan', plan_text),
+        ]
+    else:
         source_text = source.decode('utf-8', 'replace')
         numbered = number_lines(source_text)
         program_text, program_clipped = _clip(numbered, MAX_PROGRAM_CHARS, 'program')
@@ -457,6 +490,39 @@ def build_packet(*, mode, statement, plan_text, task_id, source=None, result=Non
         if structured.get('note'):
             fail_header += f"; note={structured['note']}"
 
+        program_header = f'CURRENT TESTED PROGRAM (sha256 {sha256_bytes(source)}, {len(source)} bytes; line-numbered)'
+        case_table_text = case_table(result) or '(not available)'
+        budget_line = (
+            f"LOCAL BUDGET: {b.get('actions_used')} of {b.get('action_limit')} actions used "
+            f"({max(0, (b.get('action_limit') or 0) - (b.get('actions_used') or 0))} left); "
+            f"{b.get('repairs_used')} of {b.get('repair_limit')} repair groups used; "
+            f"about {int(max(0, b.get('seconds_left') or 0))} s remain. "
+            f"This is plan review #{intervention_index}; the smaller model continues in the same session."
+        )
+        nonce_basis = {
+            'mode': mode,
+            'statement': statement.rstrip(),
+            'contract': SUBMISSION_CONTRACT,
+            'plan': plan_text.rstrip(),
+            'program_header': program_header,
+            'program': program_text.rstrip(),
+            'fail_header': fail_header,
+            'input': structured['input'].rstrip() if structured.get('input') is not None else None,
+            'expected': structured['expected'].rstrip() if structured.get('expected') is not None else None,
+            'actual': structured['actual'].rstrip() if structured.get('actual') is not None else None,
+            'stderr': structured['stderr'].rstrip() if structured.get('stderr') else None,
+            'raw_report_fallback': (structured['raw_report_fallback'].rstrip()
+                                    if structured.get('raw_report_fallback') else None),
+            'case_table': case_table_text,
+            'history': history_text.rstrip(),
+            'facts': facts_str,
+            'budget_line': budget_line,
+        }
+        nonce = sha256_text(json.dumps(nonce_basis, sort_keys=True))[:12]
+
+        def block(name, body):
+            return f'<<<DATA-{nonce} {name}>>>\n{body.rstrip()}\n<<<END-DATA-{nonce}>>>'
+
         fail_sections = [fail_header]
         if structured.get('input') is not None:
             fail_sections.append('FAILING PUBLIC INPUT\n' + block('failing_input', structured['input']))
@@ -469,23 +535,21 @@ def build_packet(*, mode, statement, plan_text, task_id, source=None, result=Non
         if structured.get('raw_report_fallback'):
             fail_sections.append('PUBLIC TEST REPORT\n' + block('report', structured['raw_report_fallback']))
 
-        parts += [
-            f'CURRENT TESTED PROGRAM (sha256 {sha256_bytes(source)}, {len(source)} bytes; line-numbered)\n'
-            + block('program', program_text),
+        parts = [
+            'PROBLEM STATEMENT\n' + block('statement', statement),
+            'SUBMISSION CONTRACT\n' + SUBMISSION_CONTRACT,
+            'ORIGINAL IMPLEMENTATION PLAN given to the smaller model before coding\n' + block('plan', plan_text),
+            program_header + '\n' + block('program', program_text),
             'STRUCTURED PUBLIC FAILURE EVIDENCE\n' + '\n\n'.join(fail_sections),
-            'PER-CASE PUBLIC RESULTS\n' + (case_table(result) or '(not available)'),
+            'PER-CASE PUBLIC RESULTS\n' + case_table_text,
             'ATTEMPT HISTORY IN THIS SESSION\n' + block('attempt_history', history_text),
             'STATIC FACTS & TRAJECTORY TELEMETRY (deterministic)\n' + facts_str,
-            (f"LOCAL BUDGET: {b.get('actions_used')} of {b.get('action_limit')} actions used "
-             f"({max(0, (b.get('action_limit') or 0) - (b.get('actions_used') or 0))} left); "
-             f"{b.get('repairs_used')} of {b.get('repair_limit')} repair groups used; "
-             f"about {int(max(0, b.get('seconds_left') or 0))} s remain. "
-             f"This is plan review #{intervention_index}; the smaller model continues in the same session."),
+            budget_line,
         ]
 
         report_raw = result.get('report') or ''
         packet.update(
-            budget_actions=f"{b.get('actions_used')}/{b.get('action_limit')}/{b.get('repairs_used')}",
+            budget_actions=f"{b.get('actions_used')}/{b.get('action_limit')}/{b.get('repairs_used')}/{b.get('repair_limit')}",
             candidate_sha256=sha256_bytes(source),
             report_sha256=sha256_text(report_raw),
             attempt_history_sha256=sha256_text(history_text),
@@ -501,25 +565,41 @@ def build_packet(*, mode, statement, plan_text, task_id, source=None, result=Non
         )
 
     user = '\n\n'.join(parts)
-    packet.update(user_message=user, user_message_sha256=sha256_text(user))
+    packet.update(nonce=nonce, user_message=user, user_message_sha256=sha256_text(user))
+    prompt_id = MODE_PROMPT.get(mode)
+    if prompt_id in PROMPTS:
+        packet['messages_sha256'] = messages_sha256(build_messages(prompt_id, packet))
     return packet
 
 
 def binding_key(packet, prompt_id, provider_config=None):
     """Exact provenance key for caching/replaying one G2 frontier call.
 
-    Excludes nonce and seconds_left estimate. ``refresh`` binds statement and plan ONLY (reusable across seeds).
+    Binds to the sha256 of the exact full messages sent (system + user), prompt id/hash, and
+    provider config (including resolved API model). ``refresh`` packets contain statement and
+    plan ONLY, so their full-message hash is stable across seeds of a task by construction.
     """
-    if packet['mode'] == 'refresh':
-        keys = ('statement_sha256', 'plan_sha256')
-    else:
-        keys = ('statement_sha256', 'plan_sha256', 'candidate_sha256', 'report_sha256',
-                'budget_actions', 'attempt_history_sha256', 'intervention_index')
-    return ({
+    messages = build_messages(prompt_id, packet)
+    key = {
+        'schema': CACHE_SCHEMA,
+        'mode': packet.get('mode'),
         'prompt_id': prompt_id,
         'prompt_sha256': sha256_text(PROMPTS[prompt_id]),
-        'provider_config': provider_config or {},
-    } | {k: packet.get(k) for k in keys})
+        'provider_config': dict(provider_config or {}),
+        'messages_sha256': messages_sha256(messages),
+        'user_message_sha256': sha256_text(packet['user_message']),
+        'statement_sha256': packet.get('statement_sha256'),
+        'plan_sha256': packet.get('plan_sha256'),
+    }
+    if packet.get('mode') != 'refresh':
+        key.update(
+            candidate_sha256=packet.get('candidate_sha256'),
+            report_sha256=packet.get('report_sha256'),
+            budget_actions=packet.get('budget_actions'),
+            attempt_history_sha256=packet.get('attempt_history_sha256'),
+            intervention_index=packet.get('intervention_index'),
+        )
+    return key
 
 
 # ----------------------------------------------------------------------------- parsing, validation & rendering
@@ -657,33 +737,71 @@ class CachedProvider2:
         key = binding_key(packet, prompt_id, self.config())
         path = self.path_for(key)
         if path.is_file():
-            record = json.loads(path.read_text(encoding='utf-8'))
-            response = dict(record.get('response') or {})
-            if (record.get('binding') != key
-                    or record.get('text_sha256') != sha256_text(response.get('text') or '')
-                    or validate(prompt_id, response.get('text') or '')):
+            try:
+                record = json.loads(path.read_text(encoding='utf-8'))
+            except (OSError, json.JSONDecodeError) as error:
+                raise G2Failure('replay_mismatch', f'{path}: {error}') from None
+            if not isinstance(record, dict) or not isinstance(record.get('response'), dict):
                 raise G2Failure('replay_mismatch', str(path))
+            response = dict(record['response'])
+            text = response.get('text')
+            bound_model = key['provider_config'].get('model')
+            resp_model = response.get('model')
+            model_mismatch = (bound_model is not None and resp_model is not None and resp_model != bound_model)
+            if (record.get('schema') != CACHE_SCHEMA
+                    or record.get('binding') != key
+                    or record.get('messages_sha256') != key['messages_sha256']
+                    or record.get('packet_user_message_sha256') != key['user_message_sha256']
+                    or record.get('response_sha256') != response_sha256(response)
+                    or not isinstance(text, str)
+                    or record.get('text_sha256') != sha256_text(text)
+                    or model_mismatch
+                    or validate(prompt_id, text)):
+                raise G2Failure('replay_mismatch', str(path))
+            orig_cost = response.get('cost_usd')
+            orig_latency = response.get('latency_seconds')
             return response | {
-                'provider': 'replay:' + response.get('provider', '?'),
+                'provider': 'replay:' + str(response.get('provider', '?')),
+                'cache_hit': True,
+                'fresh_request': False,
                 'cost_usd': 0.0,
+                'new_spend_usd': 0.0,
                 'replayed_from': str(path),
-                'original_cost_usd': response.get('cost_usd'),
+                'replayed_response_sha256': record.get('response_sha256'),
+                'original_cost_usd': orig_cost,
+                'original_latency_seconds': orig_latency,
                 'latency_seconds': 0.0,
             }
         if not self.allow_new:
             raise G2Failure('artifact_missing', f'no recorded G2 artifact for {key}')
         response = self.inner(prompt_id, packet, evidence_dir)
         text = response.get('text') if isinstance(response, dict) else None
+        wrote = False
+        resp_digest = response_sha256(response) if isinstance(response, dict) else None
         if isinstance(text, str) and not validate(prompt_id, text) and not path.exists():
             self.cache_dir.mkdir(parents=True, exist_ok=True)
             write_json(path, {
+                'schema': CACHE_SCHEMA,
                 'binding': key,
                 'task_id': packet['task_id'],
                 'created_utc': utc_now(),
-                'packet_user_message_sha256': packet.get('user_message_sha256'),
+                'messages_sha256': key['messages_sha256'],
+                'packet_user_message_sha256': key['user_message_sha256'],
                 'text_sha256': sha256_text(text),
+                'response_sha256': resp_digest,
                 'response': response,
             })
+            wrote = True
+        if isinstance(response, dict):
+            fresh_cost = response.get('cost_usd')
+            return response | {
+                'cache_hit': False,
+                'fresh_request': True,
+                'new_spend_usd': float(fresh_cost) if isinstance(fresh_cost, (int, float)) else 0.0,
+                'original_cost_usd': None,
+                'response_sha256': resp_digest,
+                'cache_path': str(path) if wrote else None,
+            }
         return response
 
 
@@ -691,7 +809,7 @@ class ApiProvider2:
     name = 'openai-api'
 
     def __init__(self, *, purpose, effort='medium', max_completion_tokens=6000, timeout=300, ledger_path=None,
-                 meta=None, transport=None, allow_noncanonical=False):
+                 meta=None, transport=None, allow_noncanonical=False, model=None):
         from . import ledger_fg
         self.ledger_path = ledger_path or ledger_fg.CANONICAL_LEDGER
         self.purpose = purpose
@@ -701,18 +819,20 @@ class ApiProvider2:
         self.meta = meta or {}
         self.transport = transport
         self.allow_noncanonical = allow_noncanonical
+        self.model = model or ('test-model' if transport is not None else ledger_fg.PINNED_API_MODEL)
 
     def __call__(self, prompt_id, packet, evidence_dir):
         from guided_agent import providers
         from . import ledger_fg
         Path(evidence_dir).mkdir(parents=True, exist_ok=True)
+        messages = build_messages(prompt_id, packet)
         try:
             result = ledger_fg.api_chat(
-                messages=[{'role': 'system', 'content': PROMPTS[prompt_id]},
-                          {'role': 'user', 'content': packet['user_message']}],
+                messages=messages,
                 entry={'kind': 'g2-' + packet['mode'], 'prompt_id': prompt_id, 'purpose': self.purpose,
                        'task_id': packet['task_id'], 'candidate_sha256': packet.get('candidate_sha256'),
-                       'intervention_index': packet.get('intervention_index')} | self.meta,
+                       'intervention_index': packet.get('intervention_index'),
+                       'messages_sha256': messages_sha256(messages)} | self.meta,
                 ledger_path=self.ledger_path, max_completion_tokens=self.max_completion_tokens,
                 effort=self.effort, timeout=self.timeout, transport=self.transport,
                 allow_noncanonical=self.allow_noncanonical,
@@ -724,6 +844,8 @@ class ApiProvider2:
         write_json(Path(evidence_dir) / 'response.json', result['payload'])
         if result['finish_reason'] != 'stop':
             raise G2Failure('incomplete_response', 'finish_reason=' + str(result['finish_reason']))
+        if result.get('api_model') != self.model:
+            raise G2Failure('model_mismatch', f"expected {self.model!r}, got {result.get('api_model')!r}")
         return {
             'text': result['text'],
             'provider': 'openai-api',
@@ -776,11 +898,13 @@ class FixedProvider2:
     """Deterministic response provider for unit and scripted-coder integration tests (supports sequential replies)."""
     name = 'fixed'
 
-    def __init__(self, text=None, texts=None, error=None, delay=0.0):
+    def __init__(self, text=None, texts=None, error=None, delay=0.0, model=None, cost_usd=None):
         self.text = text
         self.texts = list(texts) if texts is not None else None
         self.error = error
         self.delay = delay
+        self.model = model
+        self.cost_usd = cost_usd
         self.calls = 0
         self.seen_packets = []
 
@@ -799,10 +923,10 @@ class FixedProvider2:
         return {
             'text': reply,
             'provider': 'fixed',
-            'model': None,
+            'model': self.model,
             'usage': None,
             'latency_seconds': self.delay,
-            'cost_usd': None,
+            'cost_usd': self.cost_usd,
         }
 
 
@@ -817,10 +941,12 @@ def make_provider(spec, study, *, mode, arm=None):
             timeout=spec.get('timeout', 300),
             ledger_path=spec.get('ledger_path'),
             meta={'arm': arm or ('G2-' + mode)},
+            model=spec.get('model'),
         )
     elif kind == 'codex':
         inner = CodexReplayProvider2(
             Path(study) / 'codex-work',
+            model=spec.get('model', 'gpt-6.2-sol'),
             effort=spec.get('effort', 'medium'),
             timeout=spec.get('timeout', 300),
         )
@@ -830,6 +956,8 @@ def make_provider(spec, study, *, mode, arm=None):
             texts=spec.get('texts'),
             error=tuple(spec['error']) if spec.get('error') else None,
             delay=spec.get('delay', 0.0),
+            model=spec.get('model'),
+            cost_usd=spec.get('cost_usd'),
         )
     else:
         raise ValueError(f'Unknown G2 provider {kind!r}')
@@ -843,13 +971,25 @@ def make_provider(spec, study, *, mode, arm=None):
 TRIGGER_POLICIES = ('strict', 'defer', 'multi2')
 
 
-def _inspect_agent_telemetry(agent):
-    """Extract deterministic truncation / format-error / context-pressure counts from the live agent session."""
-    messages = getattr(agent, 'messages', None) or []
+def is_qualifying_public_failure(result, source):
+    """Return ``(ok, reason)`` for whether a recognized public-test result counts as a qualifying failed attempt.
+
+    A failed public attempt qualifies iff ``guided_agent.diagnosis.qualifies(result, source)`` succeeds
+    (public suite, ``status == 'candidate_failure'``, non-empty ``source``, verdict in ``WA/RE/TLE/CE``, and
+    ``result['code_sha256'] == sha256_bytes(source)``) AND ``result['code_sha256']`` is present.
+    """
+    ok, reason = qualifies(result, source)
+    if ok and not result.get('code_sha256'):
+        return False, 'judge_hash_missing'
+    return ok, reason
+
+
+def _inspect_messages_telemetry(messages):
+    """Extract deterministic truncation / format-error / context-pressure counts from a message list."""
     length_stops = 0
     format_errors = 0
     last_prompt_tokens = None
-    for msg in messages:
+    for msg in messages or []:
         role = msg.get('role')
         extra = msg.get('extra') or {}
         if role == 'assistant':
@@ -872,6 +1012,11 @@ def _inspect_agent_telemetry(agent):
         'format_errors': format_errors,
         'approx_prompt_tokens': last_prompt_tokens,
     }
+
+
+def _inspect_agent_telemetry(agent):
+    """Extract deterministic truncation / format-error / context-pressure counts from the live agent session."""
+    return _inspect_messages_telemetry(getattr(agent, 'messages', None) or [])
 
 
 class GController2:
@@ -902,8 +1047,14 @@ class GController2:
         self.attempts_history = []
         self._last_qualifying = None
         self._deferred_first_failure = False
+        self._deferred_first_failure_action = None
         self._passed_since_first_failure = False
         self._non_test_actions_since_first_failure = 0
+        self._last_non_test_cmd = None
+        self._last_seen_evidence_count = 0
+        self._last_seen_action = 0
+        self._latest_telemetry = {'length_stops': 0, 'format_errors': 0}
+        self._deferred_baseline_telemetry = {'length_stops': 0, 'format_errors': 0}
         self._last_written_digest = None
         self._post_review_failures = 0
         self._attempted_count = 0
@@ -930,16 +1081,22 @@ class GController2:
             'frontier_returned': False,
             'delivered': False,
             'delivered_count': 0,
+            'cache_hits': 0,
+            'fresh_requests': 0,
+            'new_spend_usd': 0.0,
+            'replayed_historical_cost_usd': 0.0,
             'error': None,
             'error_category': None,
             'frontier_wait_seconds': 0.0,
             'later_public_failures': 0,
             'decision': None,
             'defect_class': None,
+            'deferred_stall_skips': [],
             'interventions': [],
         }
 
-    def _arm_pending(self, *, result, source, digest, budget, deadline, now, trigger_reason):
+    def _arm_pending(self, *, result, source, digest, budget, deadline, now, trigger_reason,
+                     is_stall_trigger=False, current_sha256=None):
         state = {
             'actions_used': budget.actions,
             'action_limit': budget.action_limit,
@@ -971,17 +1128,20 @@ class GController2:
             'trigger_verdict': verdict,
             'trigger_utc': utc_now(),
             'seconds_left': round(deadline - now, 2),
+            'is_stall_trigger': bool(is_stall_trigger),
+            'last_judged_sha256': digest,
+            'current_sha256': current_sha256 if current_sha256 is not None else digest,
         }
         return True
 
     def on_public_result(self, *, result, source, digest, budget, deadline, now=None):
         now = time.monotonic() if now is None else now
-        ok, reason = qualifies(result, source)
-        if ok and not result.get('code_sha256'):
-            ok, reason = False, 'judge_hash_missing'
+        ok, reason = is_qualifying_public_failure(result, source)
+        self._last_seen_action = max(self._last_seen_action, budget.actions)
         self.observations.append({
             'action': budget.actions,
             'status': result.get('status'),
+            'qualifying': ok,
             'reason': reason,
             'source_sha256': digest,
         })
@@ -996,6 +1156,8 @@ class GController2:
             'verdict': verdict,
             'passed': result.get('passed'),
             'total': result.get('total'),
+            'qualifying': ok,
+            'qualify_reason': reason,
             'identical_to_prev': bool(digest and prev_sha and digest == prev_sha),
         })
 
@@ -1004,17 +1166,21 @@ class GController2:
                 self._passed_since_first_failure = True
                 self._deferred_first_failure = False
                 self._non_test_actions_since_first_failure = 0
+                self._last_non_test_cmd = None
             return False
 
-        if self._delivered_count > 0 and result.get('status') == 'candidate_failure':
-            self.record['later_public_failures'] += 1
-            self._post_review_failures += 1
-
+        # Only qualifying failed public attempts count toward post-review failure counters or triggers.
         if not ok:
             return False
 
+        if self._delivered_count > 0:
+            self.record['later_public_failures'] += 1
+            if digest != self._last_review_candidate:
+                self._post_review_failures += 1
+
         self._last_qualifying = {'result': result, 'source': source, 'digest': digest}
         self._non_test_actions_since_first_failure = 0
+        self._last_non_test_cmd = None
 
         # Already exhausted max interventions or already armed (never retry after a failed frontier call)
         if self._attempted_count >= self.max_interventions or self.pending is not None:
@@ -1027,7 +1193,9 @@ class GController2:
             # trigger_policy == 'defer'
             if not self._deferred_first_failure:
                 self._deferred_first_failure = True
+                self._deferred_first_failure_action = budget.actions
                 self._last_written_digest = digest
+                self._deferred_baseline_telemetry = dict(self._latest_telemetry)
                 self.record.setdefault('deferred_first_failure_action', budget.actions)
                 self.record.setdefault('deferred_first_failure_sha256', digest)
                 return False
@@ -1049,53 +1217,130 @@ class GController2:
                                          deadline=deadline, now=now, trigger_reason=f'{trig}:{reason}')
         return False
 
-    def observe_non_test_step(self, agent, *, now=None):
-        """Called after a non-public-test action; implements the stall guard for ``trigger_policy == 'defer'``."""
-        if (self.trigger_policy != 'defer' or not self._deferred_first_failure
-                or self._attempted_count > 0 or self.pending is not None or self._last_qualifying is None):
+    def _current_step_evidence(self, env, budget, evidence_event=None):
+        """Return the current step's non-test evidence entry, or None if no new non-test action ran."""
+        ev_list = getattr(env, 'evidence', None) or []
+        if evidence_event is not None:
+            self._last_seen_evidence_count = max(self._last_seen_evidence_count, len(ev_list))
+            if evidence_event.get('recognized_public_test'):
+                return None
+            return evidence_event
+        if not ev_list or len(ev_list) <= self._last_seen_evidence_count:
+            return None
+        cand = ev_list[-1]
+        self._last_seen_evidence_count = len(ev_list)
+        if cand.get('recognized_public_test'):
+            return None
+        if 'action' in cand and cand['action'] is not None:
+            if cand['action'] != budget.actions:
+                return None
+            if (self._deferred_first_failure_action is not None
+                    and cand['action'] <= self._deferred_first_failure_action):
+                return None
+        elif budget.actions <= self._last_seen_action:
+            return None
+        return cand
+
+    def _post_defer_telemetry(self, agent):
+        """Count length-stops and format errors that occurred AFTER failure #1."""
+        msgs = getattr(agent, 'messages', None) or []
+        report = ((self._last_qualifying or {}).get('result') or {}).get('report') or ''
+        first_line = next((ln.strip() for ln in report.splitlines() if ln.strip()), '')
+        split_idx = None
+        if first_line:
+            for i in range(len(msgs) - 1, -1, -1):
+                m = msgs[i]
+                if m.get('role') == 'user' and first_line in (m.get('content') or ''):
+                    split_idx = i
+                    break
+        if split_idx is not None:
+            sub = _inspect_messages_telemetry(msgs[split_idx + 1:])
+            return sub['length_stops'], sub['format_errors']
+        cur = _inspect_messages_telemetry(msgs)
+        base = self._deferred_baseline_telemetry
+        return (
+            max(0, cur['length_stops'] - int(base.get('length_stops') or 0)),
+            max(0, cur['format_errors'] - int(base.get('format_errors') or 0)),
+        )
+
+    def observe_non_test_step(self, agent, *, now=None, evidence_event=None):
+        """Called after a non-public-test step; implements the stall guard for ``trigger_policy == 'defer'``."""
+        if self.trigger_policy != 'defer':
             return False
-        now = time.monotonic() if now is None else now
         env = agent.env
         budget = env.budget
-        self._non_test_actions_since_first_failure += 1
-        stall_reason = None
+        if not self._deferred_first_failure:
+            self._latest_telemetry = _inspect_agent_telemetry(agent)
+            self._last_seen_evidence_count = max(self._last_seen_evidence_count, len(getattr(env, 'evidence', None) or []))
+            self._last_seen_action = max(self._last_seen_action, budget.actions)
+            return False
+        if self._attempted_count > 0 or self.pending is not None or self._last_qualifying is None:
+            return False
 
-        # Check identical candidate rewrite or repeated write without testing
+        now = time.monotonic() if now is None else now
+        current_ev = self._current_step_evidence(env, budget, evidence_event=evidence_event)
+        self._last_seen_action = max(self._last_seen_action, budget.actions)
+        post_len_stops, post_fmt_errs = self._post_defer_telemetry(agent)
+
+        # Pure no-action step (no command ran and no new post-failure format/length error): never read stale evidence.
+        if current_ev is None and post_len_stops == 0 and post_fmt_errs == 0:
+            return False
+
         try:
             current_source = env.snapshot()
         except Exception:
             current_source = None
         current_digest = sha256_bytes(current_source) if current_source else None
-        if current_digest and current_digest == self._last_qualifying['digest'] and self._non_test_actions_since_first_failure >= 1:
-            # Only treat as identical rewrite stall if the command actually wrote/touched without changing the file
-            last_ev = env.evidence[-1] if getattr(env, 'evidence', None) else {}
-            cmd = str(last_ev.get('command') or '')
-            if 'solution.py' in cmd:
+        last_judged_digest = self._last_qualifying['digest']
+
+        stall_reason = None
+        cmd = ''
+        if current_ev is not None:
+            self._non_test_actions_since_first_failure += 1
+            cmd = str(current_ev.get('command') or '').strip()
+            if is_solution_write(cmd) and current_digest and current_digest == last_judged_digest:
                 stall_reason = 'deferred_identical_rewrite_stall'
-        if stall_reason is None and self._non_test_actions_since_first_failure >= 2:
-            stall_reason = 'deferred_non_test_stall'
+            elif self._non_test_actions_since_first_failure >= 2 and cmd and cmd == self._last_non_test_cmd:
+                stall_reason = 'deferred_repeated_command_stall'
+            elif self._non_test_actions_since_first_failure >= 2:
+                stall_reason = 'deferred_non_test_stall'
+            self._last_non_test_cmd = cmd
+
         if stall_reason is None:
-            tel = _inspect_agent_telemetry(agent)
-            if tel['length_stops'] > 0 or tel['format_errors'] > 0:
-                # Check if the latest assistant message hit length stop
-                msgs = getattr(agent, 'messages', None) or []
-                last_asst = next((m for m in reversed(msgs) if m.get('role') == 'assistant'), None)
-                extra = (last_asst or {}).get('extra') or {}
-                resp = extra.get('response') if isinstance(extra.get('response'), dict) else {}
-                if (extra.get('finish_reason') or resp.get('finish_reason')) == 'length':
-                    stall_reason = 'deferred_length_stop_stall'
+            if post_len_stops > 0:
+                stall_reason = 'deferred_length_stop_stall'
+            elif post_fmt_errs > 0:
+                stall_reason = 'deferred_format_error_stall'
 
         if stall_reason is None:
             return False
+
+        # Invariant: a stall delivery MUST NOT send a stale failing snapshot after an untested edit (or deletion).
+        if not current_digest or current_digest != last_judged_digest:
+            self.record['deferred_stall_skips'].append({
+                'action': budget.actions,
+                'candidate_stall_reason': stall_reason,
+                'reason': 'untested_edit_hash_mismatch' if current_digest else 'missing_current_snapshot',
+                'last_judged_sha256': last_judged_digest,
+                'current_sha256': current_digest,
+            })
+            return False
+
         return self._arm_pending(
             result=self._last_qualifying['result'],
             source=self._last_qualifying['source'],
-            digest=self._last_qualifying['digest'],
+            digest=last_judged_digest,
             budget=budget,
             deadline=env.deadline,
             now=now,
             trigger_reason=stall_reason,
+            is_stall_trigger=True,
+            current_sha256=current_digest,
         )
+
+    def observe_format_error(self, agent, *, now=None):
+        """Optional hook called immediately after a post-failure FormatError / length-stop turn."""
+        return self.observe_non_test_step(agent, now=now, evidence_event=None)
 
     def observe_infrastructure_error(self, *, action, error):
         self.observations.append({
@@ -1112,6 +1357,27 @@ class GController2:
         env = agent.env
         budget = env.budget
         idx = pending['index']
+
+        # Defense-in-depth invariant for stall deliveries: re-verify current workspace bytes == last judged bytes.
+        current_sha = pending.get('current_sha256', pending['digest'])
+        if pending.get('is_stall_trigger'):
+            try:
+                cur_src = env.snapshot()
+            except Exception:
+                cur_src = None
+            current_sha = sha256_bytes(cur_src) if cur_src else None
+            if not current_sha or current_sha != pending['digest']:
+                self.record['deferred_stall_skips'].append({
+                    'action': budget.actions,
+                    'candidate_stall_reason': pending['trigger_reason'],
+                    'reason': 'deliver_stale_snapshot_mismatch',
+                    'last_judged_sha256': pending['digest'],
+                    'current_sha256': current_sha,
+                })
+                if self._attempted_count == 0 and not self.record['delivered']:
+                    self.record.update(trigger_observed=False, trigger_reason=None)
+                return None
+
         actions_left = budget.action_limit - budget.actions
         min_needed = MIN_ACTIONS_FIRST_REVIEW if idx == 1 else MIN_ACTIONS_SECOND_REVIEW
         if actions_left < min_needed:
@@ -1135,10 +1401,16 @@ class GController2:
             'trigger_action': pending['trigger_action'],
             'trigger_verdict': pending['trigger_verdict'],
             'trigger_candidate_sha256': pending['digest'],
+            'last_judged_sha256': pending.get('last_judged_sha256', pending['digest']),
+            'current_sha256': current_sha,
             'trigger_model_call_index': model_call_index,
             'actions_left': actions_left,
             'frontier_requested': False,
             'frontier_returned': False,
+            'cache_hit': False,
+            'fresh_request': False,
+            'new_spend_usd': 0.0,
+            'replayed_historical_cost_usd': 0.0,
             'delivered': False,
             'decision': None,
             'defect_class': None,
@@ -1202,9 +1474,27 @@ class GController2:
                 self.record['frontier_wait_seconds'] = round(self.record['frontier_wait_seconds'] + waited, 3)
 
             if isinstance(response, dict):
+                is_hit = bool(response.get('cache_hit')) or str(response.get('provider') or '').startswith('replay:')
+                is_fresh = not is_hit
+                raw_cost = response.get('cost_usd')
+                raw_orig = response.get('original_cost_usd')
+                new_spend = 0.0 if is_hit else (float(raw_cost) if isinstance(raw_cost, (int, float)) else 0.0)
+                hist_cost = (float(raw_orig) if isinstance(raw_orig, (int, float)) else 0.0) if is_hit else 0.0
                 entry['frontier_returned'] = bool(response.get('text'))
+                entry['cache_hit'] = is_hit
+                entry['fresh_request'] = is_fresh
+                entry['new_spend_usd'] = round(new_spend, 6)
+                entry['replayed_historical_cost_usd'] = round(hist_cost, 6)
                 entry['response'] = {k: v for k, v in response.items() if k != 'text'}
                 self.record['frontier_returned'] = self.record['frontier_returned'] or entry['frontier_returned']
+                if is_hit:
+                    self.record['cache_hits'] += 1
+                else:
+                    self.record['fresh_requests'] += 1
+                self.record['new_spend_usd'] = round(self.record['new_spend_usd'] + new_spend, 6)
+                self.record['replayed_historical_cost_usd'] = round(
+                    self.record['replayed_historical_cost_usd'] + hist_cost, 6
+                )
                 if idx == 1:
                     self.record['response'] = entry['response']
 
@@ -1295,6 +1585,11 @@ class GController2:
         return added
 
     def finalize(self, messages, events):
+        if self.trigger_policy == 'defer' and self._deferred_first_failure_action is not None:
+            self.record['deferred_passed_without_trigger'] = bool(
+                self._passed_since_first_failure and not self.record['trigger_observed']
+            )
+            self.record['deferred_exited_without_trigger'] = bool(not self.record['trigger_observed'])
         index = self.record.get('delivered_message_index')
         if index is None:
             return self.record
