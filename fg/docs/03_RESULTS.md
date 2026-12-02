@@ -204,6 +204,8 @@ artifacts.
 * **Cost:** $0.150 for 11 replan calls, $0.098 for 8 refresh calls and $0.099 for 8 diagnosis calls; about $0.012 to
   $0.014 per call.
 
+<!-- G_EXT -->
+
 ### 3.2 What the G evidence shows (and does not)
 
 * **H-G1 (consistent with these single draws).** With one frontier message at C's first qualifying failure,

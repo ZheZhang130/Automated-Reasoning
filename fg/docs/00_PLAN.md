@@ -222,7 +222,7 @@ consistent with the mechanism.
   states only, next to the v1 arms on the same states. v2 is never run on, or tuned against, the 5 primary F states;
   the v1 primary results stay as they are.
 
-### A10, 03:58: final extensions (declared before running; last 2 API requests)
+### A10, 03:53: final extensions (declared before running; last 2 API requests)
 
 * **C-R0 safety (zero API).** C-R0 runs on the only live-C-passing seeds of the 8 G tasks, abc399_b@2109 and
   arc196_a@2108. It reuses each task's statement- and plan-bound refresh recipe, so this is n=2: an existence check,
