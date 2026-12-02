@@ -38,7 +38,44 @@ ARMS = {
     'G-replan': (None, 'replan', False), 'G-refresh': (None, 'refresh', False), 'G-diagnosis': (None, 'diagnosis', False),
     'G-sham': (None, 'sham', False),
     'G-sham+LB': (None, 'sham', True),
+    # --- G2/C2 arms ---
+    'G2-replan': (None, None, False), 'G2-refresh': (None, None, False),
+    'G2-diagnosis': (None, None, False), 'G2-sham': (None, None, False),
+    'G2-defer-replan': (None, None, False), 'G2-defer-sham': (None, None, False),
+    'G2x-replan': (None, None, False),
+    'C2-refined': (None, None, False), 'C2-direct': (None, None, False),
+    'C2-refined+G2-replan': (None, None, False), 'C2-refined+G2-refresh': (None, None, False),
+    'C2-refined+G2-sham': (None, None, False), 'C2-refined+G2-defer-replan': (None, None, False),
+    'C2-refined+G2x-replan': (None, None, False),
+    'C2-direct+G2-replan': (None, None, False), 'C2-direct+G2-refresh': (None, None, False),
+    'C2-direct+G2-sham': (None, None, False), 'C2-direct+G2-defer-replan': (None, None, False),
+    'C2-direct+G2x-replan': (None, None, False),
+    # --- end G2/C2 arms ---
 }
+# --- G2/C2 arms ---
+# arm -> (c2_mode or None, g2_mode or None, g2_trigger_policy or None)
+G2_C2_ARMS = {
+    'G2-replan': (None, 'replan', 'strict'),
+    'G2-refresh': (None, 'refresh', 'strict'),
+    'G2-diagnosis': (None, 'diagnosis', 'strict'),
+    'G2-sham': (None, 'sham', 'strict'),
+    'G2-defer-replan': (None, 'replan', 'defer'),
+    'G2-defer-sham': (None, 'sham', 'defer'),
+    'G2x-replan': (None, 'replan', 'multi2'),
+    'C2-refined': ('refined', None, None),
+    'C2-direct': ('direct', None, None),
+    'C2-refined+G2-replan': ('refined', 'replan', 'strict'),
+    'C2-refined+G2-refresh': ('refined', 'refresh', 'strict'),
+    'C2-refined+G2-sham': ('refined', 'sham', 'strict'),
+    'C2-refined+G2-defer-replan': ('refined', 'replan', 'defer'),
+    'C2-refined+G2x-replan': ('refined', 'replan', 'multi2'),
+    'C2-direct+G2-replan': ('direct', 'replan', 'strict'),
+    'C2-direct+G2-refresh': ('direct', 'refresh', 'strict'),
+    'C2-direct+G2-sham': ('direct', 'sham', 'strict'),
+    'C2-direct+G2-defer-replan': ('direct', 'replan', 'defer'),
+    'C2-direct+G2x-replan': ('direct', 'replan', 'multi2'),
+}
+# --- end G2/C2 arms ---
 F_DELIVERY_POLICY = {'F-property-v2': 'v2', 'F-sham-v2': 'v2', 'F-oracle-v2': 'v2'}
 VERIFY_DIR = '/workspace/.verify'
 
@@ -90,14 +127,20 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
             return super().run(task, **kwargs)
 
         def execute_actions(self, message):
-            before_ev = len(self.env.evidence) if loop_breaker is not None else 0
+            track_ev = loop_breaker is not None or hasattr(controller, 'observe_non_test_step')
+            before_ev = len(self.env.evidence) if track_ev else 0
             observations = super().execute_actions(message)
+            ev = self.env.evidence[-1] if (track_ev and len(self.env.evidence) > before_ev) else None
+            # --- G2/C2 arms ---
+            if (controller is not None and hasattr(controller, 'observe_non_test_step')
+                    and not (ev and ev.get('recognized_public_test'))):
+                controller.observe_non_test_step(self)
+            # --- end G2/C2 arms ---
             g_added = None
             if controller is not None and controller.pending is not None:
                 g_added = controller.deliver(self) or []
                 observations = observations + g_added
             if loop_breaker is not None:
-                ev = self.env.evidence[-1] if len(self.env.evidence) > before_ev else None
                 lb_added = loop_breaker.after_step(self, message, attempts=attempts, evidence_event=ev,
                                                    suppress_delivery=bool(g_added))
                 if lb_added:
@@ -214,6 +257,26 @@ def _recipe_upfront(spec, statement, plan_text):
 
 
 def _load_plan(spec, statement, task_id):
+    # --- G2/C2 arms ---
+    c2_mode = G2_C2_ARMS.get(spec.get('arm'), (None, None, None))[0]
+    if c2_mode is not None:
+        from . import c2_plans
+        if not spec.get('c2_plan'):
+            raise ValueError(f"arm {spec.get('arm')!r} requires c2_plan")
+        plan_v1_text = plan_v1_raw = plan_v1_path = None
+        if c2_mode == 'refined':
+            if not spec.get('plan'):
+                raise ValueError(f"arm {spec.get('arm')!r} requires plan (plan-v1) to verify refined binding")
+            plan_v1_path = spec['plan']
+            generated, plan_v1_raw = guidance.load_for_run(plan_v1_path, statement)
+            if plan_v1_raw['kind'] != 'plan' or plan_v1_raw['task_id'] != task_id or plan_v1_raw.get('prompt_id') != 'plan-v1':
+                raise ValueError('plan artifact does not match this task / plan-v1')
+            plan_v1_text = generated['text']
+        return c2_plans.load_c2_plan(
+            spec['c2_plan'], statement, task_id, expected_mode=c2_mode,
+            plan_v1_text=plan_v1_text, plan_v1_raw=plan_v1_raw, plan_v1_path=plan_v1_path,
+        )
+    # --- end G2/C2 arms ---
     generated, raw = guidance.load_for_run(spec['plan'], statement)
     if raw['kind'] != 'plan' or raw['task_id'] != task_id or raw.get('prompt_id') != 'plan-v1':
         raise ValueError('plan artifact does not match this task / plan-v1')
@@ -254,6 +317,21 @@ def _build_hooks(spec, study, out, statement, plan_text, task_id):
         provider = None if g_mode == 'sham' else g_replan.make_provider(gspec.get('provider') or {}, study, mode=g_mode)
         controller = g_replan.GController(mode=g_mode, provider=provider, statement=statement, plan_text=plan_text,
                                           task_id=task_id, out_dir=out / 'g', max_wait_seconds=gspec.get('timeout', 300))
+    # --- G2/C2 arms ---
+    _, g2_mode, g2_policy = G2_C2_ARMS.get(spec['arm'], (None, None, None))
+    if g2_mode:
+        from . import g2_replan
+        g2spec = spec.get('g2') or spec.get('g') or {}
+        if 'trigger_policy' in g2spec and g2spec['trigger_policy'] != g2_policy:
+            raise ValueError(f"arm {spec['arm']!r} requires trigger_policy={g2_policy!r}")
+        provider = None if g2_mode == 'sham' else g2_replan.make_provider(
+            g2spec.get('provider') or {}, study, mode=g2_mode, arm=spec['arm'])
+        controller = g2_replan.GController2(
+            mode=g2_mode, provider=provider, statement=statement, plan_text=plan_text, task_id=task_id,
+            out_dir=out / 'g2', trigger_policy=g2_policy,
+            max_wait_seconds=g2spec.get('timeout', 300),
+        )
+    # --- end G2/C2 arms ---
     if lb_enabled:
         from . import interface_lb
         lbspec = spec.get('lb') or {}
@@ -342,13 +420,39 @@ def run_attempt(spec):
             record['frontier_wait_seconds'] = wait
             excluded += wait
             resp = record['g'].get('response') or {}
-            record['guidance'] = {'kind': 'g:' + controller.mode, 'triggered': record['g']['trigger_observed'],
-                                  'requested': record['g']['frontier_requested'], 'delivered': record['g']['delivered'],
-                                  'error': record['g']['error_category']}
-            if resp:
-                record['usage']['guidance'] = [{'usage': resp.get('usage'), 'cost_usd': resp.get('cost_usd'),
-                                                'latency_seconds': resp.get('latency_seconds'),
-                                                'provider': resp.get('provider')}]
+            # --- G2/C2 arms ---
+            if record['g'].get('version') == 'g2-v1':
+                record['guidance'] = {
+                    'kind': 'g2:' + controller.mode,
+                    'trigger_policy': record['g'].get('trigger_policy'),
+                    'triggered': record['g']['trigger_observed'],
+                    'requested': record['g']['frontier_requested'],
+                    'delivered': record['g']['delivered'],
+                    'delivered_count': record['g'].get('delivered_count', 0),
+                    'trigger_model_call_index': record['g'].get('trigger_model_call_index'),
+                    'trigger_model_call_indices': record['g'].get('trigger_model_call_indices') or [],
+                    'decision': record['g'].get('decision'),
+                    'defect_class': record['g'].get('defect_class'),
+                    'error': record['g']['error_category'],
+                }
+                g2_usage = []
+                for iv in record['g'].get('interventions') or []:
+                    iv_resp = iv.get('response') or {}
+                    if iv_resp:
+                        g2_usage.append({'usage': iv_resp.get('usage'), 'cost_usd': iv_resp.get('cost_usd'),
+                                         'latency_seconds': iv_resp.get('latency_seconds'),
+                                         'provider': iv_resp.get('provider'), 'intervention_index': iv.get('index')})
+                if g2_usage:
+                    record['usage']['guidance'] = g2_usage
+            else:
+                record['guidance'] = {'kind': 'g:' + controller.mode, 'triggered': record['g']['trigger_observed'],
+                                      'requested': record['g']['frontier_requested'], 'delivered': record['g']['delivered'],
+                                      'error': record['g']['error_category']}
+                if resp:
+                    record['usage']['guidance'] = [{'usage': resp.get('usage'), 'cost_usd': resp.get('cost_usd'),
+                                                    'latency_seconds': resp.get('latency_seconds'),
+                                                    'provider': resp.get('provider')}]
+            # --- end G2/C2 arms ---
         if loop_breaker is not None:
             record['interface'] = loop_breaker.interface
             record['lb'] = loop_breaker.summary()
