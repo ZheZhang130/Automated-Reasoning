@@ -33,6 +33,7 @@ if PROFILE not in PROFILES:
     raise RuntimeError(f'Unknown CSC2108_LEDGER_PROFILE={PROFILE!r}')
 HARD_MAX_REQUESTS, HARD_MAX_USD, CANONICAL_LEDGER = PROFILES[PROFILE]
 MAX_INPUT_CHARS = 60000
+PINNED_API_MODEL = 'gpt-6.2-sol'
 MAX_COMPLETION_TOKENS = 8000
 SCHEMA = 'csc2108-fg-ledger-v1'
 
@@ -126,7 +127,10 @@ class FGLedger(providers.Ledger):
                     or bound <= 0):
                 raise LedgerRefusal('corrupt ledger row (conservative bound); refusing')
             usage = item.get('usage') or {}
-            if isinstance(usage, dict) and count(usage.get('prompt_tokens')) and count(usage.get('completion_tokens')):
+            # Only a completed row's reported usage replaces its bound (2026-12-02 Codex pre-audit): pending, failed
+            # or unknown rows keep the full pre-request bound even if they carry partial usage.
+            if (item.get('state') == 'completed' and isinstance(usage, dict) and count(usage.get('prompt_tokens'))
+                    and count(usage.get('completion_tokens'))):
                 charged = (usage['prompt_tokens'] * providers.PRICE_CONSERVATIVE['input']
                            + usage['completion_tokens'] * providers.PRICE_CONSERVATIVE['output']) / 1e6
                 total += max(charged, 0.0)
@@ -178,11 +182,16 @@ def api_chat(*, messages, entry, ledger_path=CANONICAL_LEDGER, max_completion_to
         raise LedgerRefusal('non-canonical ledgers are for tests with a fake transport only')
     ledger = FGLedger(ledger_path, allow_noncanonical=allow_noncanonical)
     config, model, api_model = providers.api_config() if transport is None else ({}, 'test', 'test-model')
+    if transport is None and api_model != PINNED_API_MODEL:
+        raise LedgerRefusal(f'configured model {api_model!r} is not the pinned {PINNED_API_MODEL!r}')
     body = {'model': api_model, 'messages': messages, 'max_completion_tokens': max_completion_tokens,
             'reasoning_effort': effort}
-    estimated_input = characters // 2 + 50 * len(messages)
-    bound = (estimated_input * providers.PRICE_CONSERVATIVE['input']
-             + max_completion_tokens * providers.PRICE_CONSERVATIVE['output']) / 1e6
+    # Upper bound (2026-12-02 Codex pre-audit): a BPE token covers at least one UTF-8 byte, so prompt tokens <= bytes,
+    # plus a generous per-message template overhead; the bound is rounded UP. The configured model must be the pinned
+    # one, so the conservative rate applies to what is billed.
+    estimated_input = sum(len((m.get('content') or '').encode('utf-8')) for m in messages) + 64 * len(messages) + 64
+    bound = math.ceil((estimated_input * providers.PRICE_CONSERVATIVE['input']
+                       + max_completion_tokens * providers.PRICE_CONSERVATIVE['output']) / 1e6 * 1e5) / 1e5
     index = ledger.reserve(dict(entry) | {
         'configured_model': model, 'api_model': api_model, 'reasoning_effort': effort,
         'max_completion_tokens': max_completion_tokens, 'estimated_input_tokens': estimated_input,
