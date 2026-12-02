@@ -603,10 +603,13 @@ _F_MODULE_WORKER = (
     + d2._MODULE_WORKER.split("'\n", 2)[-1]
 )
 
-# Persistent single-exec worker for batched pure-function checks inside the sandbox.
-# Compiles and executes the AST-verified module ONCE per worker process instead of
-# spawning a fresh Python interpreter per case, while preserving exact per-case wall
-# timeouts and SIGKILL isolation via the dispatcher's BatchClient watchdog.
+# Persistent worker for opt-in F2 batched pure-function checks inside the sandbox.
+# Compiles the AST-verified module ONCE per worker process (avoiding per-case OS
+# interpreter spawns), and RE-EXECUTES the compiled code object into a brand-new
+# module namespace on EVERY request so zero module-level state (globals, caches,
+# mutable defaults) can leak across cases. Per-case wall timeouts and SIGKILL
+# process-group isolation + automatic restart are enforced by BatchClient.
+# Frozen overnight F arms do NOT use this worker (use_batched_worker=False default).
 _F_BATCH_MODULE_WORKER = (
     f'SAFE_IMPORTS = {d2._SAFE_IMPORTS!r}\nSAFE_BUILTINS = {_F_SAFE_BUILTINS!r}\n'
     + r'''
@@ -629,12 +632,15 @@ init_line = sys.stdin.readline()
 if not init_line:
     sys.exit(0)
 init_req = json.loads(init_line)
-allowed = {name: getattr(builtins, name) for name in SAFE_BUILTINS.split()}
-allowed['__import__'] = pure_import
-namespace = {'__builtins__': allowed, '__name__': 'd2_verification'}
+base_allowed = {name: getattr(builtins, name) for name in SAFE_BUILTINS.split()}
+base_allowed['__import__'] = pure_import
 try:
-    exec(compile(init_req['module_code'], '<d2-module>', 'exec',
-                 flags=__future__.annotations.compiler_flag), namespace)
+    code_obj = compile(
+        init_req['module_code'], '<d2-module>', 'exec',
+        flags=__future__.annotations.compiler_flag,
+    )
+    init_ns = {'__builtins__': dict(base_allowed), '__name__': 'd2_verification'}
+    exec(code_obj, init_ns)
     sys.stdout.write(json.dumps({'status': 'ready'}) + '\n')
     sys.stdout.flush()
 except BaseException as error:
@@ -648,6 +654,8 @@ while True:
         break
     try:
         item = json.loads(raw_line)
+        namespace = {'__builtins__': dict(base_allowed), '__name__': 'd2_verification'}
+        exec(code_obj, namespace)
         fn = namespace[item['function']]
         value = fn(*item['args'])
         reply = json.dumps({'status': 'ok', 'value': value}, allow_nan=False)
@@ -782,6 +790,61 @@ class BatchClient:
 )
 
 _F_PROPERTIES_DISPATCHER = (
+    d2._CONTAINER_SUPPORT
+    + f'\nWORKER = {_F_MODULE_WORKER!r}\n'
+    + r'''
+req = json.load(sys.stdin)
+out = []
+for case in req['cases']:
+    payload = json.dumps({
+        'code': req['module_code'],
+        'function': 'check_postconditions',
+        'args': [case['input'], case['output']],
+    }).encode()
+    status, raw, _ = capture([sys.executable, '-I', '-c', WORKER], payload, req['per_case_timeout'])
+    if status != 'ok':
+        out.append({'status': status})
+    else:
+        try:
+            out.append(json.loads(raw))
+        except (UnicodeError, ValueError):
+            out.append({'status': 'error'})
+json.dump(out, sys.stdout)
+'''
+)
+
+_F_VALIDATE_DISPATCHER = (
+    d2._CONTAINER_SUPPORT
+    + f'\nWORKER = {_F_MODULE_WORKER!r}\n'
+    + r'''
+req = json.load(sys.stdin)
+out = []
+for inp in req['inputs']:
+    payload = json.dumps({'code': req['module_code'], 'function': 'validate_input', 'args': [inp]}).encode()
+    status, raw, _ = capture([sys.executable, '-I', '-c', WORKER], payload, req['per_case_timeout'])
+    ok = False
+    if status == 'ok':
+        try:
+            ok = json.loads(raw).get('value') is True
+        except (UnicodeError, ValueError):
+            ok = False
+    ref = None
+    if ok and req.get('with_reference'):
+        rpayload = json.dumps({'code': req['module_code'], 'function': 'reference_small', 'args': [inp]}).encode()
+        rstatus, rraw, _ = capture([sys.executable, '-I', '-c', WORKER], rpayload, req['per_case_timeout'])
+        if rstatus == 'ok':
+            try:
+                parsed = json.loads(rraw)
+                if parsed.get('status') == 'ok' and isinstance(parsed.get('value'), str):
+                    ref = parsed['value']
+            except (UnicodeError, ValueError):
+                pass
+    out.append({'valid': ok, 'ref_output': ref})
+json.dump(out, sys.stdout)
+'''
+)
+
+_F_PROPERTIES_BATCH_DISPATCHER = (
     _F_BATCH_CLIENT_SUPPORT
     + r'''
 req = json.load(sys.stdin)
@@ -796,7 +859,7 @@ json.dump(out, sys.stdout)
 '''
 )
 
-_F_VALIDATE_DISPATCHER = (
+_F_VALIDATE_BATCH_DISPATCHER = (
     _F_BATCH_CLIENT_SUPPORT
     + r'''
 req = json.load(sys.stdin)
@@ -1084,6 +1147,7 @@ def evaluate_candidate(
     fire_on_near_limit: bool = False,
     include_metamorphic: bool = True,
     max_distinct_failures: int = 3,
+    use_batched_worker: bool = False,
     max_tle_per_suite: int = _DEFAULT_MAX_TLE_PER_SUITE,
     max_workspace_file_bytes: int = _DEFAULT_MAX_WORKSPACE_FILE_BYTES,
     stress_input_cap_bytes: int = _DEFAULT_STRESS_INPUT_CAP_BYTES,
@@ -1280,8 +1344,9 @@ def evaluate_candidate(
                     'cases': prop_cases,
                     'per_case_timeout': prop_timeout,
                 }
+                prop_dispatcher = _F_PROPERTIES_BATCH_DISPATCHER if use_batched_worker else _F_PROPERTIES_DISPATCHER
                 outcomes = d2._outcome_batch(
-                    _dispatch(docker_runner, _F_PROPERTIES_DISPATCHER, payload,
+                    _dispatch(docker_runner, prop_dispatcher, payload,
                               timeout=d2._budget(len(prop_cases), prop_timeout)),
                     len(prop_cases),
                 )
@@ -1539,6 +1604,7 @@ def evaluate_candidate(
             eval_mode=eval_mode,
             timeout=min(eff_small_limit, 2.0),
             post_clauses=post_clauses,
+            use_batched_worker=use_batched_worker,
             docker_runner=docker_runner,
         )
         if shrunk is not None:
@@ -1576,6 +1642,7 @@ def evaluate_candidate(
 
 def _try_shrink_witness(*, source_bytes: bytes, bank: dict, failure: dict, raw_input: bytes,
                         eval_mode: str, timeout: float, post_clauses: dict[str, str],
+                        use_batched_worker: bool = False,
                         docker_runner=None) -> tuple[dict, dict[str, bytes | None]] | None:
     """Try a small deterministic set of validated smaller inputs to localize a witness."""
     try:
@@ -1587,6 +1654,8 @@ def _try_shrink_witness(*, source_bytes: bytes, bank: dict, failure: dict, raw_i
         return None
 
     need_ref = failure['reason'] == 'oracle_mismatch'
+    val_dispatcher = _F_VALIDATE_BATCH_DISPATCHER if use_batched_worker else _F_VALIDATE_DISPATCHER
+    prop_dispatcher = _F_PROPERTIES_BATCH_DISPATCHER if use_batched_worker else _F_PROPERTIES_DISPATCHER
     try:
         val_payload = {
             'operation': 'validate_batch',
@@ -1596,7 +1665,7 @@ def _try_shrink_witness(*, source_bytes: bytes, bank: dict, failure: dict, raw_i
             'with_reference': need_ref,
         }
         val_res = d2._outcome_batch(
-            _dispatch(docker_runner, _F_VALIDATE_DISPATCHER, val_payload,
+            _dispatch(docker_runner, val_dispatcher, val_payload,
                       timeout=d2._budget(len(candidates) * (2 if need_ref else 1), min(timeout, 1.5))),
             len(candidates),
         )
@@ -1671,7 +1740,7 @@ def _try_shrink_witness(*, source_bytes: bytes, bank: dict, failure: dict, raw_i
                 'per_case_timeout': min(timeout, 1.5),
             }
             outcomes = d2._outcome_batch(
-                _dispatch(docker_runner, _F_PROPERTIES_DISPATCHER, prop_payload,
+                _dispatch(docker_runner, prop_dispatcher, prop_payload,
                           timeout=d2._budget(len(ok_cases), min(timeout, 1.5))),
                 len(ok_cases),
             )
@@ -2225,7 +2294,7 @@ class FGate:
                 if k in (
                     'tle_margin', 'small_timeout', 'evaluate_all_pools', 'pool_index',
                     'use_in_sandbox_stress', 'shrink_witness', 'fire_on_near_limit',
-                    'include_metamorphic', 'max_distinct_failures',
+                    'include_metamorphic', 'max_distinct_failures', 'use_batched_worker',
                     'max_tle_per_suite', 'max_workspace_file_bytes', 'stress_input_cap_bytes',
                 )
             }

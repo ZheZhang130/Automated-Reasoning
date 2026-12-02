@@ -1202,5 +1202,80 @@ class DockerIntegrationTests(unittest.TestCase):
         self.assertEqual(f_p, {'case1.in': b'1\nz\n'})
 
 
+class LegacyDispatcherParityTests(unittest.TestCase):
+    """Verify frozen overnight F arms use the exact c8361f5 per-case dispatchers by default."""
+
+    _C8361F5_PROPERTIES_DISPATCHER_SHA256 = '96c22a0ac53602c47f68ea9997717b8f557777d5e5b1eff12dd698725530c987'
+    _C8361F5_VALIDATE_DISPATCHER_SHA256 = '90ab81d422d82db8e2eace26bb3a2ec11403d09bb03b638dcf2b14c54ef5302c'
+
+    def test_legacy_dispatchers_match_c8361f5_byte_for_byte(self):
+        self.assertEqual(sha256_text(fv._F_PROPERTIES_DISPATCHER), self._C8361F5_PROPERTIES_DISPATCHER_SHA256)
+        self.assertEqual(sha256_text(fv._F_VALIDATE_DISPATCHER), self._C8361F5_VALIDATE_DISPATCHER_SHA256)
+        self.assertNotEqual(fv._F_PROPERTIES_DISPATCHER, fv._F_PROPERTIES_BATCH_DISPATCHER)
+        self.assertNotEqual(fv._F_VALIDATE_DISPATCHER, fv._F_VALIDATE_BATCH_DISPATCHER)
+
+        # When git history is present, also directly compare against c8361f5:fg/f_verify.py.
+        repo_root = Path(__file__).resolve().parent.parent
+        proc = subprocess.run(
+            ['git', 'show', 'c8361f5:fg/f_verify.py'],
+            cwd=repo_root, capture_output=True, text=True, encoding='utf-8',
+        )
+        if proc.returncode == 0:
+            ns = {}
+            exec(compile(proc.stdout, 'c8361f5:fg/f_verify.py', 'exec'), ns)
+            self.assertEqual(fv._F_PROPERTIES_DISPATCHER, ns['_F_PROPERTIES_DISPATCHER'])
+            self.assertEqual(fv._F_VALIDATE_DISPATCHER, ns['_F_VALIDATE_DISPATCHER'])
+
+    def test_default_fgate_uses_legacy_dispatcher_and_batched_is_opt_in(self):
+        long_inp = '20\n' + ' '.join(['1'] * 20) + '\n'
+        bank = make_bank(
+            small_pools=[[{'input': long_inp, 'ref_output': '20\n'}]],
+            metamorphic_pairs=[],
+            stress_enabled=False,
+            stress_inputs=[],
+        )
+        seen_scripts: list[tuple[str, str]] = []
+
+        def recording_runner(script, payload, *, timeout=30.0):
+            op = payload.get('operation')
+            seen_scripts.append((op, script))
+            if op == 'candidate':
+                return [{'status': 'ok', 'output': '999\n', 'returncode': 0, 'stderr': '', 'elapsed_s': 0.01}
+                        for _ in payload['cases']]
+            if op == 'properties':
+                return [{'status': 'ok', 'value': [['POST-1', 'bad']]} for _ in payload['cases']]
+            if op == 'validate_batch':
+                return [{'valid': True, 'ref_output': None} for _ in payload['inputs']]
+            raise AssertionError(f'unexpected op {op}')
+
+        # Default (frozen F arms): use_batched_worker=False -> exact c8361f5 legacy dispatchers.
+        gate_legacy = fv.FGate(bank, mode='property', use_in_sandbox_stress=False, docker_runner=recording_runner)
+        gate_legacy.on_public_pass(b'print(999)\n', sha256_bytes(b'print(999)\n'))
+        prop_scripts = [s for op, s in seen_scripts if op == 'properties']
+        val_scripts = [s for op, s in seen_scripts if op == 'validate_batch']
+        self.assertTrue(prop_scripts)
+        self.assertTrue(val_scripts)
+        for s in prop_scripts:
+            self.assertEqual(s, fv._F_PROPERTIES_DISPATCHER)
+        for s in val_scripts:
+            self.assertEqual(s, fv._F_VALIDATE_DISPATCHER)
+
+        # Opt-in (F2 arms): use_batched_worker=True -> batched dispatchers.
+        seen_scripts.clear()
+        gate_batch = fv.FGate(
+            bank, mode='property', use_in_sandbox_stress=False,
+            use_batched_worker=True, docker_runner=recording_runner,
+        )
+        gate_batch.on_public_pass(b'print(999)\n', sha256_bytes(b'print(999)\n'))
+        prop_scripts_b = [s for op, s in seen_scripts if op == 'properties']
+        val_scripts_b = [s for op, s in seen_scripts if op == 'validate_batch']
+        self.assertTrue(prop_scripts_b)
+        self.assertTrue(val_scripts_b)
+        for s in prop_scripts_b:
+            self.assertEqual(s, fv._F_PROPERTIES_BATCH_DISPATCHER)
+        for s in val_scripts_b:
+            self.assertEqual(s, fv._F_VALIDATE_BATCH_DISPATCHER)
+
+
 if __name__ == '__main__':
     unittest.main()
