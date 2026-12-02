@@ -988,6 +988,8 @@ def evaluate_candidate(
             status = res.get('status')
             if status == 'skipped_tle_cap':
                 results[inp] = res
+                if suite == 'small' and counts['small_ran'] > 0:
+                    counts['small_ran'] -= 1
                 continue
             if status not in ('ok', 'error', 'timeout'):
                 raise d2.D2SandboxError(f'Unexpected F candidate status: {status!r}')
