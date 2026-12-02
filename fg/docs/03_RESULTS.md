@@ -149,6 +149,51 @@ artifacts.
 
 <!-- PROBES -->
 
-<!-- ECONOMICS -->
+## 5. Economics (token-derived USD; not invoices)
+
+### 5.1 Actual spend tonight (`api-ledger-fg.json`)
+
+The full ledger reconciliation is in §7.
+
+* **F banks:** 9 statement-only `D2_BUNDLE_V1` authorings at $0.0302 each on average (9 API requests). Each bank is
+  reused across seeds.
+* **G calls:** 11 replan at $0.0137 each on average; 8 refresh at $0.0123; 8 diagnosis at $0.0124.
+* **C plans:** the official `plan-v1` artifacts, reused (counted as $0.0095 per task on average; no new spend).
+
+### 5.2 Per attempt on the selected states (`fg.economics`)
+
+* **Cold** means one attempt pays the whole upfront artifact. **Amortized** shares upfront artifacts across the 3
+  official seeds.
+* These states are hard-dominated, so their plans cost more than the official average.
+
+| Arm | Cold $/attempt | Amortized $/attempt | Median wall s (excl. frontier wait) | Median frontier wait s | Median gate s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| C (live, selected states) | 0.0152 | 0.0051 | 59 | – | – |
+| G-replan | 0.0281 | 0.0185 | 57 | 10 | – |
+| G-refresh | 0.0296 | 0.0180 | 74 | 15 | – |
+| G-diagnosis | 0.0297 | 0.0181 | 70 | 8 | – |
+| G-sham | 0.0144 | 0.0048 | 121 | – | – |
+| F-property | 0.0456 | 0.0152 | 96 | – | 11 |
+| F-oracle | 0.0553 | 0.0184 | 160 | – | 4 |
+
+### 5.3 Hypothetical population projection
+
+These figures are **hypothetical arithmetic, not results**. They apply tonight's unit costs to the official C trigger
+frequencies on `final-main`.
+
+* **C** (official): $0.0095 per task, so $0.0032 per attempt amortized and $0.0095 cold.
+* **G-replan:** C plus one call ($0.0137) on the 39/180 = 21.7% of C attempts that reach a qualifying public failure.
+  That gives **$0.0062 per attempt amortized** (60% of official B's $0.0103) and **$0.0125 cold** (121% of B).
+* **F-property** (upfront bank): C plus $0.0302 per task. That gives **$0.0133 per attempt amortized** (129% of B)
+  and **$0.0397 cold** (385% of B).
+  * Lazy authoring (only after a first public pass) barely helps on `final-main`: 148/180 C runs pass public.
+  * Skipping easy tasks (C is 100% on easy) would remove a third of bank cost.
+* **Accuracy side:**
+  * B solved every solvable `final-main` task (174/174 when the two judge-artifact tasks are excluded) at a median
+    of 12 s end-to-end. Neither F nor G is near that.
+  * G's candidate value is that its rescue rate on C's failure states (5–6/8 here, on a selected hard-dominated
+    cohort) is large and its per-trigger cost small.
+  * F's ceiling is bounded by C's solvable PPHF rate (13/180 officially) multiplied by its detection rate (8/13 for
+    property, 11/13 for oracle) and its conversion rate (1/5 live for property).
 
 <!-- ASSESSMENT -->
