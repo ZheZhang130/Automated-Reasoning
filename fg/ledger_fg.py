@@ -107,14 +107,25 @@ class FGLedger(providers.Ledger):
         return data
 
     def spent_conservative(self):
+        """Every row is validated; malformed usage falls back to the row's bound, a malformed bound refuses."""
+        def count(v):
+            return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
         total = 0.0
         for item in self.data['requests']:
+            bound = item.get('bound_usd_conservative') if isinstance(item, dict) else None
+            if (not isinstance(bound, (int, float)) or isinstance(bound, bool) or not math.isfinite(bound)
+                    or bound <= 0):
+                raise LedgerRefusal('corrupt ledger row (conservative bound); refusing')
             usage = item.get('usage') or {}
-            if usage.get('prompt_tokens') is not None and usage.get('completion_tokens') is not None:
-                total += (usage['prompt_tokens'] * providers.PRICE_CONSERVATIVE['input']
-                          + usage['completion_tokens'] * providers.PRICE_CONSERVATIVE['output']) / 1e6
-            else:  # pending, failed or unknown usage: the full pre-request bound stays charged
-                total += float(item['bound_usd_conservative'])
+            if isinstance(usage, dict) and count(usage.get('prompt_tokens')) and count(usage.get('completion_tokens')):
+                charged = (usage['prompt_tokens'] * providers.PRICE_CONSERVATIVE['input']
+                           + usage['completion_tokens'] * providers.PRICE_CONSERVATIVE['output']) / 1e6
+                total += max(charged, 0.0)
+            else:  # pending, failed, unknown or malformed usage: the full pre-request bound stays charged
+                total += float(bound)
+        if not math.isfinite(total):
+            raise LedgerRefusal('non-finite spend; refusing')
         return total
 
     def reserve(self, entry):

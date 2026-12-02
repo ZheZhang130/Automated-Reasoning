@@ -1,4 +1,5 @@
 """Offline tests (no GPU, no network, no Docker) for the F/G ledger and the G controller."""
+import hashlib
 import json
 import math
 import tempfile
@@ -11,16 +12,16 @@ from fg import g_replan, ledger_fg
 STATEMENT = 'Given N, print N+1.\n\nConstraints: 1 <= N <= 10^5'
 PLAN = '## Observations\n1. Add one.\n## Solution sketch\n1. "Add one." Read N, print N+1. O(1).'
 SOURCE = b'n=int(input())\nprint(n)\n'
-RESULT = {'suite': 'public', 'status': 'candidate_failure', 'passed': 0, 'total': 2, 'code_sha256': None,
+RESULT = {'suite': 'public', 'status': 'candidate_failure', 'passed': 0, 'total': 2,
+          'code_sha256': hashlib.sha256(SOURCE).hexdigest(),
           'time_limit_s': 6.0, 'cases': [{'name': '01', 'verdict': 'WA', 'time_s': 0.02},
                                          {'name': '02', 'verdict': 'WA', 'time_s': 0.02}],
           'first_failure': {'name': '01', 'verdict': 'WA'},
           'report': 'PUBLIC TESTS: 0/2 passed\nFirst failure: case 01: WA\n--- input ---\n3\n--- expected ---\n4\n'
                     '--- actual ---\n3\n'}
 GOOD_REPLAN = ('## Diagnosis\nThe program prints N instead of N+1 (line 2). High confidence.\n## Decision\nRETAIN\n'
-               'The strategy is right; the output expression is wrong.\n## Current plan\n1. Read N.\n2. Print N+1 '
-               '(FIX).\n## Implementation changes\n- Replace print(n) by printing n+1.\n## Verification targets\n'
-               'Input 3 gives 4. O(1).\n')
+               '## Plan to implement now\n1. Read N.\n2. Print N+1 (FIX): the program prints n; print n+1.\n'
+               '## Check\nInput 3 gives 4. O(1).\n')
 GOOD_DIAG = ('## Observed failure\nCase 01 expected 4, got 3.\n## Likely cause\nprint(n) omits +1.\n'
              '## Repair direction\nPrint n+1.\n## Verification target\nRerun the public tests.\n')
 
@@ -108,6 +109,19 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaises(ledger_fg.LedgerRefusal):
             ledger_fg.init_ledger(self.dir / 'y.json', max_usd=math.inf)
 
+    def test_malformed_rows_fail_closed(self):
+        self.call()
+        data = json.loads(self.path.read_text())
+        data['requests'][0]['usage'] = {'prompt_tokens': float('nan'), 'completion_tokens': 'x'}
+        self.path.write_text(json.dumps(data))
+        self.call()  # malformed usage -> charged at its bound, still allowed under $1
+        data = json.loads(self.path.read_text())
+        data['max_requests'] = 3
+        data['requests'][0]['bound_usd_conservative'] = float('nan')
+        self.path.write_text(json.dumps(data))
+        with self.assertRaises(ledger_fg.LedgerRefusal):
+            self.call()
+
     def test_dollar_bound(self):
         small = self.dir / 'small.json'
         ledger_fg.init_ledger(small, max_requests=5, max_usd=0.1)
@@ -141,16 +155,16 @@ class GTests(unittest.TestCase):
         self.assertIn('IMPLEMENTATION PLAN', refresh['user_message'])
 
     def test_validation_and_decision(self):
-        self.assertEqual(g_replan.validate('G-replan-v1', GOOD_REPLAN), [])
+        self.assertEqual(g_replan.validate('G-replan-v2', GOOD_REPLAN), [])
         self.assertEqual(g_replan.parse_decision(GOOD_REPLAN), 'RETAIN')
         bad = GOOD_REPLAN.replace('RETAIN', 'KEEP')
-        self.assertIn('no RETAIN/REVISE/REPLACE decision', g_replan.validate('G-replan-v1', bad))
+        self.assertIn('no RETAIN/REVISE/REPLACE decision', g_replan.validate('G-replan-v2', bad))
         code = GOOD_REPLAN + '\n```python\nprint(1)\n```\n'
-        self.assertTrue(any('fenced' in p for p in g_replan.validate('G-replan-v1', code)))
-        self.assertEqual(g_replan.validate('G-diagnosis-v1', GOOD_DIAG), [])
+        self.assertTrue(any('fenced' in p for p in g_replan.validate('G-replan-v2', code)))
+        self.assertEqual(g_replan.validate('G-diagnosis-v2', GOOD_DIAG), [])
         swapped = GOOD_REPLAN.replace('## Diagnosis', '## Tmp').replace('## Decision', '## Diagnosis').replace(
             '## Tmp', '## Decision')
-        self.assertIn('headings out of order', g_replan.validate('G-replan-v1', swapped))
+        self.assertIn('headings out of order', g_replan.validate('G-replan-v2', swapped))
 
     def test_trigger_once_and_qualification(self):
         ctrl = self.controller('replan', g_replan.FixedProvider(GOOD_REPLAN))
@@ -159,6 +173,8 @@ class GTests(unittest.TestCase):
         self.assertFalse(self.trigger(ctrl, source=b'  '))
         infra = dict(RESULT, status='infrastructure_error')
         self.assertFalse(self.trigger(ctrl, result=infra))
+        self.assertFalse(self.trigger(ctrl, result=dict(RESULT, code_sha256=None)))   # judged hash required
+        self.assertFalse(self.trigger(ctrl, result=dict(RESULT, code_sha256='0' * 64)))  # and must match
         self.assertTrue(self.trigger(ctrl))
         self.assertFalse(self.trigger(ctrl))
         self.assertEqual(ctrl.record['later_public_failures'], 1)
@@ -177,6 +193,9 @@ class GTests(unittest.TestCase):
         self.assertGreaterEqual(agent.env.deadline - deadline, 0.19)
         self.assertGreaterEqual(agent._start_time - start, 0.19)
         self.assertEqual(ctrl.record['decision'], 'RETAIN')
+        self.assertIn(g_replan.DECISION_LINE['RETAIN'], msg)       # one harness-rendered instruction line
+        self.assertNotIn('## Decision', msg)                        # the decision word is metadata
+        self.assertIn('## Plan to implement now', msg)
         self.assertTrue(ctrl.record['delivered'])
         self.assertIsNone(ctrl.pending)
         self.assertIsNone(ctrl.deliver(agent))  # at most once
@@ -212,8 +231,8 @@ class GTests(unittest.TestCase):
         cached = g_replan.CachedProvider(inner, self.dir / 'cache')
         packet = g_replan.build_packet(mode='replan', statement=STATEMENT, plan_text=PLAN, task_id='t', source=SOURCE,
                                        result=RESULT, budget_state={})
-        first = cached('G-replan-v1', packet, self.dir / 'e1')
-        again = cached('G-replan-v1', g_replan.build_packet(mode='replan', statement=STATEMENT, plan_text=PLAN,
+        first = cached('G-replan-v2', packet, self.dir / 'e1')
+        again = cached('G-replan-v2', g_replan.build_packet(mode='replan', statement=STATEMENT, plan_text=PLAN,
                                                             task_id='t', source=SOURCE, result=RESULT,
                                                             budget_state={}), self.dir / 'e2')
         self.assertEqual(inner.calls, 1)
@@ -221,11 +240,11 @@ class GTests(unittest.TestCase):
         self.assertEqual(first['text'], again['text'])
         other = g_replan.build_packet(mode='replan', statement=STATEMENT, plan_text=PLAN, task_id='t',
                                       source=SOURCE + b'#', result=RESULT, budget_state={})
-        cached('G-replan-v1', other, self.dir / 'e3')
+        cached('G-replan-v2', other, self.dir / 'e3')
         self.assertEqual(inner.calls, 2)
         frozen = g_replan.CachedProvider(inner, self.dir / 'cache', allow_new=False)
         with self.assertRaises(g_replan.GFailure):
-            frozen('G-replan-v1', g_replan.build_packet(mode='replan', statement=STATEMENT + '!', plan_text=PLAN,
+            frozen('G-replan-v2', g_replan.build_packet(mode='replan', statement=STATEMENT + '!', plan_text=PLAN,
                                                         task_id='t', source=SOURCE, result=RESULT, budget_state={}),
                    self.dir / 'e4')
 
@@ -234,8 +253,8 @@ class GTests(unittest.TestCase):
         cached = g_replan.CachedProvider(inner, self.dir / 'cache2')
         p1 = g_replan.build_packet(mode='refresh', statement=STATEMENT, plan_text=PLAN, task_id='t')
         p2 = g_replan.build_packet(mode='refresh', statement=STATEMENT, plan_text=PLAN, task_id='t')
-        cached('G-refresh-v1', p1, self.dir / 'r1')
-        cached('G-refresh-v1', p2, self.dir / 'r2')
+        cached('G-refresh-v2', p1, self.dir / 'r1')
+        cached('G-refresh-v2', p2, self.dir / 'r2')
         self.assertEqual(inner.calls, 1)
 
     def test_prompts_forbid_code_and_keep_headings(self):

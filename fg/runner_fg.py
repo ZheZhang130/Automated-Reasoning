@@ -355,10 +355,13 @@ def run_batch(specs, *, outer_timeout=1100, stop_file=None, log=print):
         out = Path(spec['output'])
         if (out / 'result.json').is_file():
             rec = read_json(out / 'result.json')
-            if rec.get('raw_exit_status') != 'OuterTimeout' or rec.get('setup_error'):
+            same_spec = (out / 'spec.json').is_file() and read_json(out / 'spec.json') == spec
+            if same_spec and (rec.get('raw_exit_status') != 'OuterTimeout' or rec.get('setup_error')):
                 log(f"[{idx}/{len(specs)}] SKIP {spec['run_id']} ({rec.get('exit_status')})")
                 results.append(rec)
                 continue
+            if not same_spec:
+                log(f"[{idx}/{len(specs)}] spec changed for {spec['run_id']}; moving the old run aside")
         if out.exists():
             out.rename(out.with_name(out.name + f'.incomplete-{int(time.time())}'))
         log(f"[{idx}/{len(specs)}] RUN  {spec['run_id']}")
@@ -385,8 +388,10 @@ def evaluate(batch_dir, study):
         run_id = record['run_id']
         ev_file = eval_dir / f'{run_id}.json'
         if ev_file.exists():
-            results[run_id] = read_json(ev_file)
-            continue
+            cached = read_json(ev_file)
+            if cached.get('submission_sha256') == record.get('submission_sha256'):
+                results[run_id] = cached
+                continue  # a verdict is reused only for the identical submission bytes
         submission = result_path.parent / 'submission.py'
         if record.get('submission_sha256') is None or not submission.exists():
             outcome = {'status': 'missing_submission', 'passed': 0, 'total': 0}
@@ -399,6 +404,7 @@ def evaluate(batch_dir, study):
                 outcome = {k: res.get(k) for k in ('status', 'passed', 'total', 'verdict_counts', 'judge_version',
                                                    'tests_sha256', 'code_sha256', 'error')}
         outcome |= {'run_id': run_id, 'task_id': record['task_id'], 'arm': record.get('arm'),
+                    'submission_sha256': record.get('submission_sha256'),
                     'state_id': record.get('state_id'), 'seed': record.get('seed'), 'suite': 'hidden',
                     'judge_tests_sha256': info.get('tests_sha256'), 'evaluated_utc': utc_now()}
         write_json(ev_file, outcome)

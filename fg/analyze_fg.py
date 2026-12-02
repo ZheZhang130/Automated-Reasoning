@@ -47,8 +47,51 @@ def process(record, agent_dir):
     return out
 
 
+C_REFERENCE_BATCHES = ('census', 'det1', 'det2', 'census2')
+
+
+def _responses(run_dir):
+    paths = list(Path(run_dir).glob('agent-*/ollama-responses.json'))
+    if not paths:
+        return []
+    return [((r.get('message') or {}).get('content') or '') for r in json.loads(paths[0].read_text(encoding='utf-8'))]
+
+
+def live_c_index():
+    """Live host-C runs (the C arm after Amendment 1): (task, seed) -> run dir, trigger hashes, responses."""
+    idx = {}
+    for batch in C_REFERENCE_BATCHES:
+        for rp in sorted((STUDY / 'runs' / batch).glob('*/result.json')):
+            rec = json.loads(rp.read_text(encoding='utf-8'))
+            if rec.get('arm') != 'C' or (rec['task_id'], rec['seed']) in idx:
+                continue
+            atts = [json.loads(x) for x in (rp.parent / 'attempts.jsonl').read_text(encoding='utf-8').splitlines() if x]
+            g = next((a.get('source_sha256') for a in atts if a['result'].get('status') == 'candidate_failure'
+                      and (a['result'].get('first_failure') or {}).get('verdict') in ('WA', 'RE', 'TLE', 'CE')), None)
+            f = next((a.get('source_sha256') for a in atts if a['result'].get('status') == 'pass'), None)
+            idx[(rec['task_id'], rec['seed'])] = {'dir': rp.parent, 'g_hash': g, 'f_hash': f,
+                                                  'responses': _responses(rp.parent), 'run_id': rec['run_id']}
+    return idx
+
+
+def _trigger_calls(record, run_dir):
+    """Number of model responses produced before the arm's first intervention could influence the model."""
+    traj = list(Path(run_dir).glob('agent-*/trajectory.json'))
+    if not traj:
+        return None
+    msgs = json.loads(traj[0].read_text(encoding='utf-8'))['messages']
+    g = record.get('g') or {}
+    if g.get('delivered_message_index') is not None:
+        return sum(m.get('role') == 'assistant' for m in msgs[:g['delivered_message_index']])
+    for i, m in enumerate(msgs):  # F: the first observation that carries a gate note
+        if m.get('role') == 'user' and '[Independent' in str(m.get('content')):
+            return sum(mm.get('role') == 'assistant' for mm in msgs[:i])
+    return None
+
+
 def collect(batches):
     off = official_index()
+    live = live_c_index()
     rows = []
     for batch in batches:
         bdir = STUDY / 'runs' / batch
@@ -85,6 +128,19 @@ def collect(batches):
                 'local_net_s': rec.get('local_coding_seconds_net'), 'frontier_wait_s': rec.get('frontier_wait_seconds'),
                 'format_errors': rec.get('format_errors'),
             }
+            c = live.get((rec['task_id'], rec['seed']))
+            if c and rec.get('arm') != 'C':
+                mine = _responses(rp.parent)
+                diverge = next((i for i, (a, b) in enumerate(zip(mine, c['responses'])) if a != b),
+                               min(len(mine), len(c['responses'])))
+                calls = _trigger_calls(rec, rp.parent)
+                gate_first = (rec.get('public_trace') or [{}])
+                f_hash = next((t['sha'] for t in rec.get('public_trace') or [] if t['status'] == 'pass'), None)
+                row |= {'live_C_run': c['run_id'],
+                        'g_trigger_equals_live_C': None if not trig_hash else trig_hash == c['g_hash'],
+                        'f_trigger_equals_live_C': None if not f_hash else bool(c['f_hash']) and c['f_hash'].startswith(f_hash),
+                        'responses_diverge_at': diverge, 'trigger_calls': calls,
+                        'prefix_identical_to_live_C': None if calls is None else diverge >= calls}
             agent_dirs = list(rp.parent.glob('agent-*'))
             if agent_dirs:
                 row |= process(rec, agent_dirs[0])
