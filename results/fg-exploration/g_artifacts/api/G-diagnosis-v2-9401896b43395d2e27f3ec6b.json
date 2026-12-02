@@ -1,0 +1,48 @@
+{
+  "binding": {
+    "prompt_id": "G-diagnosis-v2",
+    "prompt_sha256": "f8c0a2a4c141ca698c98ca8eced295ebb47c041489779acf5ee1e0121385152f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": null
+    },
+    "statement_sha256": "0eeb2ea0b45787769e39a60c0c3ca62755e262ec389814cfc194970a214529ab",
+    "plan_sha256": "630e8928c39cdae28379f6dd57022746203dcfecc0cbf89cd13ad33a71c0d900",
+    "candidate_sha256": "ea9ae1fef0010d3318a315542ed7b6dcb7e8dbd4835942864eb5e0e28668e390",
+    "report_sha256": "7c94f894eeeb9f6a8f697e4a4f6f0044fa6faa6837bf9cee7010f9a3e50e7c07",
+    "budget_actions": "2/20/0"
+  },
+  "task_id": "lcb-atcoder-abc389_g",
+  "created_utc": "2026-12-02T06:30:25Z",
+  "packet_user_message_sha256": "25e86840d1dbe0e0090448fd191c1c6a35a1bf5e68d54108e34a1a0e3d59fa4f",
+  "text_sha256": "4958fa8273d39f59cf5753802922f184b67ad6eb6dc976063bdc53082a75aabd",
+  "response": {
+    "text": "## Observed failure\nCase 01 (`4 998244353`) expected `12 9 3 0`, but the program printed `6 0 0 0`. No public tests passed: case 02 also got WA, and case 03 got RE with no traceback shown.\n\n## Likely cause\nThe outer `for total in range(1, N)` never uses `total` to select states. Instead, `dp = new_dp` replaces the entire frontier after each round, so rounds count layers appended, not vertices placed. A graph that finishes early is skipped by `if e + o >= N` and then discarded. For `N=4`, only the four-singleton-layer graphs survive to collection: these are the six paths rooted at an endpoint, matching `6 0 0 0`.\n\nThere is also a merge bug that may explain the RE: the `new_dp[new_key]` list comprehension assumes both polynomials have the same length. Different layer histories can reach the same state with different maximum edge counts. A longer incoming list can cause an `IndexError`; a shorter one truncates the existing tail.\n\n## Repair direction\nReplace the rolling `dp`/`new_dp` frontier with buckets indexed by the number of placed vertices. Read only from bucket `total`, merge each transition into bucket `total + b`, and collect the answer from bucket `N`. When merging, extend the destination polynomial with zeros if needed, then add the incoming coefficients modulo `P` without dropping any existing tail.\n\nLimit transition precomputation to `1 <= a, b <= N // 2`. Larger sizes are never used, and for `N=2` the current loop tries `C[2]` even though the table ends at row `D=1`.\n\n## Verification target\nRerun all three public tests: case 01 should print `12 9 3 0`, and case 03 should finish and match its expected output. Also check `2 998244353`, which should print `1`.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 4404,
+      "completion_tokens": 630,
+      "total_tokens": 5034,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 4401,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 201,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 12.55,
+    "cost_usd": 0.015108,
+    "request_id": "req_cde54d43c8e046fd96c1fd12cd1ff540",
+    "ledger_index": 23
+  }
+}

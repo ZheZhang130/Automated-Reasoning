@@ -1,0 +1,48 @@
+{
+  "binding": {
+    "prompt_id": "G-diagnosis-v2",
+    "prompt_sha256": "f8c0a2a4c141ca698c98ca8eced295ebb47c041489779acf5ee1e0121385152f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": null
+    },
+    "statement_sha256": "4b6ec5efe8bb0fbcba1b6375f6df31265606f2931af184ee104e6211f4a39013",
+    "plan_sha256": "a6a36525822be61c50f7e6b3887fd4529db96a93ce1a0493545152f58c480ceb",
+    "candidate_sha256": "d0ebae0a7c0393673e67a3fc23602d1777089bdb6b25408ddc6ba8095cee3ee2",
+    "report_sha256": "4069640115e7ca8dccd682ef9cd5a1dbd5b172dda290256fd76aedf550ee60e4",
+    "budget_actions": "2/20/0"
+  },
+  "task_id": "lcb-atcoder-arc194_c",
+  "created_utc": "2026-12-02T07:09:20Z",
+  "packet_user_message_sha256": "e515b8ebccdff57d012b3fff5839fe05046f7621e5d3f264197600fe30e6459a",
+  "text_sha256": "9bb1f647079a28cfc50fada8302215c919e109527dc5993ea5499c3d3f0d0893",
+  "response": {
+    "text": "## Observed failure\nPublic case 03 returned `3300` instead of `2867` and was judged wrong answer. Cases 01 and 02 passed.\n\n## Likely cause\nThe `if A[i] != B[i]` filter when building `flip_ops` limits the simulation to mandatory flips. The signed sort is correct for those flips, but the comment “flipping twice is wasteful” misses that an index with `A[i] == B[i] == 1` can be turned off temporarily, avoiding its weight on several intervening operations. In case 03, temporarily turning off all three matching ones (weights 72, 67, and 46) lets the sorted flip sequence reach `2867`.\n\n## Repair direction\nKeep the early return for identical arrays. Replace the single `flip_ops` simulation with a minimum over prefixes of the matching-one weights sorted heaviest first. The empty prefix is the current mandatory-only result. Each selected weight must enter **both** lists: decreasing removals and increasing additions. Keep the original initial active sum `S` fixed.\n\nUse the prefix-sum aggregates from the supplied plan rather than rebuilding or simulating both lists for every candidate. For an insertion of weight `x` into a list of old length `L`, with `r` preceding entries of total weight `Q`, increase its sum of prefix sums by `Q + (L - r + 1) * x`. In the removal list, the preceding entries are mandatory weights at least `x` plus all earlier optional selections; in the addition list, they are only mandatory weights strictly below `x`. Use the updated lengths, removed weight, and prefix-sum aggregates to price each candidate.\n\n## Verification target\nRerun the public tests and check for `16`, `0`, and `2867`. Also try `N=3`, `A=(1,1,0)`, `B=(1,0,1)`, `C=(10,1,1)`: the expected answer is `13` (post-flip costs `1+0+1+11`), not the mandatory-only `21`.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 5868,
+      "completion_tokens": 800,
+      "total_tokens": 6668,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 5865,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 351,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 16.28,
+    "cost_usd": 0.019736,
+    "request_id": "req_a4b9e8ca443349f584ece1cde10d3925",
+    "ledger_index": 35
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "binding": {
+    "prompt_id": "G-diagnosis-v2",
+    "prompt_sha256": "f8c0a2a4c141ca698c98ca8eced295ebb47c041489779acf5ee1e0121385152f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": null
+    },
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "plan_sha256": "b936c9320fbc047d470c2d5ada5b3d69296c230bf56df2e342a0b13b893541e4",
+    "candidate_sha256": "123a3f76f6f9b411bd9e629530f84e6f448600acfa030004b5be2d4e14306062",
+    "report_sha256": "5ee2b6e459f9880e73d2151ecbf82282c945fbbd5018cd9922e81053f971e8c4",
+    "budget_actions": "3/20/0"
+  },
+  "task_id": "lcb-atcoder-abc394_e",
+  "created_utc": "2026-12-02T06:47:37Z",
+  "packet_user_message_sha256": "e119167555945a8901a8078e7ed1340e38708b51e58d25e052383fea425db5fd",
+  "text_sha256": "6578c6213ebc5d5102984d86fd6fe144750210f7997ed99dfd48f3495fb9c690",
+  "response": {
+    "text": "## Observed failure\nBoth public cases ended in runtime errors. In case 01, the traceback points to `adj[a][c]` in the completed-state branch: Python raised `TypeError` because the list index was `None`.\n\n## Likely cause\nCompleted states are enqueued as `(0, u, v, None)`, so they have no label to use as an adjacency index. The `typ == 0` branch nevertheless treats `c` as a label and tries to add both outer edges at once. It never enqueues a pending state, so the existing `else` branch is unreachable.\n\n## Repair direction\nKeep the current seeds, outgoing adjacency, and pending-state branch. While building `adj`, also record each edge `a -> u` in an incoming list for `u` as a pair of source `a` and integer label `label`. Replace the entire completed-state branch with a scan of that incoming list. For each entry, form the pending key `(1, a, v, label)`; if it is absent from `visited`, store `d + 1` there and enqueue it. Do not update `dist` in this branch. The existing pending branch then uses the saved label to match outgoing edges from `v` and updates `dist` only when it discovers a completed state.\n\n## Verification target\nRerun both public cases and confirm they pass. In case 01, check that row 1 is `0 1 2 4`: the `2` checks extension from an empty center, and the `4` checks that a completed palindrome can be extended again.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3343,
+      "completion_tokens": 335,
+      "total_tokens": 3678,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 3340,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 8.17,
+    "cost_usd": 0.010036,
+    "request_id": "req_bb4bd4d147e74d44af6607e867ef8fa4",
+    "ledger_index": 29
+  }
+}

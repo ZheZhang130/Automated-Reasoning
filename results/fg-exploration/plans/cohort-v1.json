@@ -1,0 +1,1503 @@
+{
+  "rules": "Trigger states from the official C runs and the pre-registered, outcome-blind-within-stratum selection rules.\n\nEvery official C run (60 tasks x 3 seeds) is scanned for:\n* its first qualifying public failure (G trigger: WA/RE/TLE/CE on a non-empty judged candidate), and\n* its first public pass (F trigger).\nFinal hidden outcomes are used ONLY to define development strata (failure vs safety), never inside inference.\n\nSelection (frozen before any F/G run; see fg/docs/00_PLAN.md):\n* G-fail: hidden-fail C runs with a G trigger; one state per task (lowest seed); all medium tasks, then hard tasks in\n  sha256(task_id) order, up to ``G_FAIL_N``.\n* G-safety: hidden-pass C runs with a G trigger (C recovered by itself); one state per task (lowest seed); tasks in\n  sha256(task_id) order, ``G_SAFE_N``.\n* F-fail: C public-pass/hidden-fail runs; the gate's offline screen decides which fire live (silent states equal C).\n* F-safety: hidden-pass C runs with a public pass on tasks with a bank; one per task (lowest seed), sha256 order.\n",
+  "pools": {
+    "g_fail": 28,
+    "g_safe": 11,
+    "f_fail": 19,
+    "f_safe": 32
+  },
+  "g_fail": [
+    {
+      "task_id": "lcb-atcoder-arc191_a",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-arc191_a-C-s2108-1884ebf1",
+      "difficulty": "medium",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 3,
+      "hidden_total": 40,
+      "exit_status": "action_limit",
+      "submission_sha256": "be0b22b8db58ff9e9ae3ada8bfa2383485b06e193e38da1352bbef5a71a27b0a",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "a3cf9d96746a402ee57fed6f15d0ba61f1008678feb160cafe650e2b8c17856e",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "a3cf9d96746a"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "a3cf9d96746a"
+        ],
+        [
+          6,
+          "candidate_failure",
+          "2a266ed52746"
+        ],
+        [
+          8,
+          "candidate_failure",
+          "2a266ed52746"
+        ],
+        [
+          10,
+          "candidate_failure",
+          "93fe3100dabc"
+        ],
+        [
+          12,
+          "candidate_failure",
+          "be0b22b8db58"
+        ],
+        [
+          14,
+          "candidate_failure",
+          "be0b22b8db58"
+        ],
+        [
+          16,
+          "candidate_failure",
+          "be0b22b8db58"
+        ],
+        [
+          18,
+          "candidate_failure",
+          "be0b22b8db58"
+        ],
+        [
+          20,
+          "candidate_failure",
+          "be0b22b8db58"
+        ]
+      ],
+      "state_id": "G:arc191_a@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc387_c",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc387_c-C-s2108-a3b6ffdc",
+      "difficulty": "medium",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 4,
+      "hidden_total": 40,
+      "exit_status": "action_limit",
+      "submission_sha256": "adb9df19cc641bb8ff524afdbad5d8800e39611ff67418ce912f82635252b98c",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "1a1576abf55bbc672d7cae9e5cc803c1d9c88ef1bda223cbc01fcc50412de6a0",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "1a1576abf55b"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "0a3cacbdac08"
+        ],
+        [
+          6,
+          "candidate_failure",
+          "0a3cacbdac08"
+        ],
+        [
+          9,
+          "candidate_failure",
+          "171688e2e16c"
+        ]
+      ],
+      "state_id": "G:abc387_c@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-arc191_d",
+      "seed": 2109,
+      "official_run_id": "final-main-lcb-atcoder-arc191_d-C-s2109-d137bb2a",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 18,
+      "hidden_total": 40,
+      "exit_status": "agent_error",
+      "submission_sha256": "dbabacc7ea636b697438f1a77e619cc9b4d6d59ff2b90edc94bbe1855297d102",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "80ff793793b1267dfde4298c9bef08e5a56224c008b91853cfeb962603618d99",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "80ff793793b1"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "dbabacc7ea63"
+        ],
+        [
+          6,
+          "candidate_failure",
+          "dbabacc7ea63"
+        ]
+      ],
+      "state_id": "G:arc191_d@2109"
+    },
+    {
+      "task_id": "lcb-atcoder-arc192_e",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-arc192_e-C-s2108-9e7a9cbf",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 0,
+      "hidden_total": 40,
+      "exit_status": "action_limit",
+      "submission_sha256": "1cdced8a31ceb8030a3d294bf19e8f30e2e3c4a75237fe6be193dd87b2da3741",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "1cdced8a31ceb8030a3d294bf19e8f30e2e3c4a75237fe6be193dd87b2da3741",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "1cdced8a31ce"
+        ]
+      ],
+      "state_id": "G:arc192_e@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc394_f",
+      "seed": 2109,
+      "official_run_id": "final-main-lcb-atcoder-abc394_f-C-s2109-ff97fa91",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 14,
+      "hidden_total": 40,
+      "exit_status": "infra_error",
+      "submission_sha256": "b8007e4eba3791a9a671dea51bf6a256c3bf7afad0c3b296fd13209c8c65ccf7",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "24cbf48270a02f56d762bf27d3d4aa1d5efdd262911f8b04163d4060a67f6399",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "24cbf48270a0"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "c43547189684"
+        ],
+        [
+          6,
+          "candidate_failure",
+          "c43547189684"
+        ],
+        [
+          8,
+          "candidate_failure",
+          "faacf11df7f9"
+        ],
+        [
+          10,
+          "candidate_failure",
+          "faacf11df7f9"
+        ],
+        [
+          13,
+          "candidate_failure",
+          "b8007e4eba37"
+        ]
+      ],
+      "state_id": "G:abc394_f@2109"
+    },
+    {
+      "task_id": "lcb-atcoder-abc389_g",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc389_g-C-s2108-3edee645",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 0,
+      "hidden_total": 40,
+      "exit_status": "repair_limit",
+      "submission_sha256": "20897e5d2c976377be654e7205935728fb8c1f810d04b7d08cc6a393f755134f",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "c980e7d5fb9bf53f8d2afd85d7743530a286d4bc504410f1c79bdd88598aa7a0",
+        "verdict": "RE"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "c980e7d5fb9b"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "3ee8f8fdc8bf"
+        ],
+        [
+          6,
+          "candidate_failure",
+          "3ee8f8fdc8bf"
+        ],
+        [
+          8,
+          "candidate_failure",
+          "da8962349563"
+        ],
+        [
+          10,
+          "candidate_failure",
+          "da8962349563"
+        ],
+        [
+          12,
+          "candidate_failure",
+          "da8962349563"
+        ],
+        [
+          14,
+          "candidate_failure",
+          "20897e5d2c97"
+        ]
+      ],
+      "state_id": "G:abc389_g@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-arc196_a",
+      "seed": 2110,
+      "official_run_id": "final-main-lcb-atcoder-arc196_a-C-s2110-554c2958",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 19,
+      "hidden_total": 40,
+      "exit_status": "action_limit",
+      "submission_sha256": "012adcf3176bd11b50a6d7fb064d359ed604ae561f510b10320fb9a22cc56184",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "7bf8320bc4136c36e283b43e3837ac0111877da6f549517a599651b0c3c16106",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "7bf8320bc413"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "06455525db79"
+        ],
+        [
+          6,
+          "candidate_failure",
+          "8295d45b5a65"
+        ],
+        [
+          8,
+          "candidate_failure",
+          "8295d45b5a65"
+        ],
+        [
+          10,
+          "candidate_failure",
+          "8295d45b5a65"
+        ],
+        [
+          12,
+          "candidate_failure",
+          "012adcf3176b"
+        ],
+        [
+          14,
+          "candidate_failure",
+          "012adcf3176b"
+        ],
+        [
+          17,
+          "candidate_failure",
+          "012adcf3176b"
+        ]
+      ],
+      "state_id": "G:arc196_a@2110"
+    },
+    {
+      "task_id": "lcb-atcoder-abc394_e",
+      "seed": 2109,
+      "official_run_id": "final-main-lcb-atcoder-abc394_e-C-s2109-3544438e",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 3,
+      "hidden_total": 40,
+      "exit_status": "action_limit",
+      "submission_sha256": "013279fbbe26e58440bd9ea328420f2d4f4e15253f2c7eacc3429bd1eee2cdaa",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "6eac2acd3527cfea3a34642983ceccb28f4d2773e8978e2087131445a86c9f39",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "6eac2acd3527"
+        ]
+      ],
+      "state_id": "G:abc394_e@2109"
+    }
+  ],
+  "g_safe": [
+    {
+      "task_id": "lcb-atcoder-abc399_b",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc399_b-C-s2108-f06cd7e6",
+      "difficulty": "easy",
+      "hidden_status": "pass",
+      "hidden_passed": 40,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "bd5f8b85d72b7c3b4cfcdc92ebada22d6ff2d780bdc925398c333860ed892d97",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "ef448fa7b36dd15f2d76e115cba0efb2498146b3c2edb20c3c83d50b41fb9435",
+        "verdict": "WA"
+      },
+      "f_trigger": {
+        "action": 6,
+        "seq": 3,
+        "sha256": "bd5f8b85d72b7c3b4cfcdc92ebada22d6ff2d780bdc925398c333860ed892d97"
+      },
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "ef448fa7b36d"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "ef448fa7b36d"
+        ],
+        [
+          6,
+          "pass",
+          "bd5f8b85d72b"
+        ]
+      ],
+      "state_id": "Gs:abc399_b@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-arc196_a",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-arc196_a-C-s2108-92452b64",
+      "difficulty": "hard",
+      "hidden_status": "pass",
+      "hidden_passed": 40,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "38fb070173d2933fa94a959cee67f34f7cd7ba737c298d7054b20ecddeecaa3e",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "dd123440f8ad53caebe84875a775475d4e48e0d621bb7ad85fee4748092dc5d1",
+        "verdict": "RE"
+      },
+      "f_trigger": {
+        "action": 4,
+        "seq": 2,
+        "sha256": "38fb070173d2933fa94a959cee67f34f7cd7ba737c298d7054b20ecddeecaa3e"
+      },
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "dd123440f8ad"
+        ],
+        [
+          4,
+          "pass",
+          "38fb070173d2"
+        ]
+      ],
+      "state_id": "Gs:arc196_a@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc394_e",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc394_e-C-s2108-54dff6b1",
+      "difficulty": "hard",
+      "hidden_status": "pass",
+      "hidden_passed": 40,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "5781d5fe35725b56cdfb9633907c7e60b2a772afe95b8cd4ab812f3460c96afb",
+      "g_trigger": {
+        "action": 3,
+        "seq": 1,
+        "sha256": "84d6dd3ddac012b8463222b45df630caa440bc1015cdb9ae703e51d5ac93ae89",
+        "verdict": "RE"
+      },
+      "f_trigger": {
+        "action": 9,
+        "seq": 4,
+        "sha256": "5781d5fe35725b56cdfb9633907c7e60b2a772afe95b8cd4ab812f3460c96afb"
+      },
+      "public_trace": [
+        [
+          3,
+          "candidate_failure",
+          "84d6dd3ddac0"
+        ],
+        [
+          5,
+          "candidate_failure",
+          "84d6dd3ddac0"
+        ],
+        [
+          7,
+          "candidate_failure",
+          "84d6dd3ddac0"
+        ],
+        [
+          9,
+          "pass",
+          "5781d5fe3572"
+        ]
+      ],
+      "state_id": "Gs:abc394_e@2108"
+    }
+  ],
+  "g_fail_reserve": [
+    {
+      "task_id": "lcb-atcoder-abc387_f",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc387_f-C-s2108-ca25c8fd",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 13,
+      "hidden_total": 40,
+      "exit_status": "repair_limit",
+      "submission_sha256": "98bcd3ee565fef5cb9ab67d5bfd37ccb3b54d819b69b6a58e625031af764c7f2",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "fe17d3b9280abe82bd42e5ac252a008b0ef7ca5f18f4d2c1c15a8dbda3158c1c",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "fe17d3b9280a"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "e9d01c667e07"
+        ],
+        [
+          6,
+          "candidate_failure",
+          "2d3f8338e05f"
+        ],
+        [
+          8,
+          "candidate_failure",
+          "98bcd3ee565f"
+        ],
+        [
+          10,
+          "candidate_failure",
+          "98bcd3ee565f"
+        ]
+      ],
+      "state_id": "G:abc387_f@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc390_g",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc390_g-C-s2108-a9f96c03",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 1,
+      "hidden_total": 40,
+      "exit_status": "repair_limit",
+      "submission_sha256": "16e16e83731d313e16f41b8419ee45818600f7b73a1291bb91ba8ae3b4ca0b13",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "075c566862f0429ab515c76f85c2bce65cf85860ce194db26639a0552ba101f2",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "075c566862f0"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "9b59a55f10b5"
+        ],
+        [
+          6,
+          "candidate_failure",
+          "fc8495ebd591"
+        ],
+        [
+          8,
+          "candidate_failure",
+          "16e16e83731d"
+        ]
+      ],
+      "state_id": "G:abc390_g@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc395_e",
+      "seed": 2109,
+      "official_run_id": "final-main-lcb-atcoder-abc395_e-C-s2109-04579997",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 0,
+      "hidden_total": 40,
+      "exit_status": "action_limit",
+      "submission_sha256": "9a8695f461cdbac82b57b84ceac6f2d820b137acfd4c3920c3278275c22acd73",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "38e0fed78192e350a43652076260267bedb94b8133e1d9d546e1aa2ebf83fbc7",
+        "verdict": "RE"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "38e0fed78192"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "37b476015dbe"
+        ],
+        [
+          6,
+          "candidate_failure",
+          "391191de0d0c"
+        ],
+        [
+          8,
+          "candidate_failure",
+          "391191de0d0c"
+        ],
+        [
+          10,
+          "candidate_failure",
+          "391191de0d0c"
+        ],
+        [
+          12,
+          "candidate_failure",
+          "391191de0d0c"
+        ],
+        [
+          15,
+          "candidate_failure",
+          "9a8695f461cd"
+        ],
+        [
+          17,
+          "candidate_failure",
+          "9a8695f461cd"
+        ],
+        [
+          19,
+          "candidate_failure",
+          "9a8695f461cd"
+        ]
+      ],
+      "state_id": "G:abc395_e@2109"
+    },
+    {
+      "task_id": "lcb-atcoder-arc190_d",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-arc190_d-C-s2108-529bacff",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 3,
+      "hidden_total": 40,
+      "exit_status": "action_limit",
+      "submission_sha256": "6e2a90f1ace70aeeb9e18bf4a42ee7b8feea0076957d604fcfb66cfc5bdfdc45",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "3ed375bb8ee0c8f997914c0cc710edc963078827b820336c407eaef99a5552dd",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "3ed375bb8ee0"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "aa2b4c84bb7a"
+        ],
+        [
+          6,
+          "candidate_failure",
+          "aa2b4c84bb7a"
+        ],
+        [
+          8,
+          "candidate_failure",
+          "30db1f31ad97"
+        ],
+        [
+          10,
+          "candidate_failure",
+          "6e2a90f1ace7"
+        ],
+        [
+          12,
+          "candidate_failure",
+          "6e2a90f1ace7"
+        ],
+        [
+          14,
+          "candidate_failure",
+          "6e2a90f1ace7"
+        ],
+        [
+          16,
+          "candidate_failure",
+          "6e2a90f1ace7"
+        ],
+        [
+          18,
+          "candidate_failure",
+          "6e2a90f1ace7"
+        ],
+        [
+          20,
+          "candidate_failure",
+          "6e2a90f1ace7"
+        ]
+      ],
+      "state_id": "G:arc190_d@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-arc194_c",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-arc194_c-C-s2108-672af27a",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 24,
+      "hidden_total": 40,
+      "exit_status": "action_limit",
+      "submission_sha256": "4cf5a94c5c530e802f995ba5abeeef00355d04042b84ca90173d80f714b66386",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "41112e4d1ef94ad5b9dfa05f17616f312fa98897a0240d9192791899b53de080",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "41112e4d1ef9"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "4cf5a94c5c53"
+        ],
+        [
+          20,
+          "candidate_failure",
+          "4cf5a94c5c53"
+        ]
+      ],
+      "state_id": "G:arc194_c@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc391_g",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc391_g-C-s2108-5286c865",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 11,
+      "hidden_total": 40,
+      "exit_status": "infra_error",
+      "submission_sha256": "1e22ece64b952852f7d45cbbb64b85382ab5c2ac9315f3ac97e6fb1458e14d9b",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "0135fbf49a5c65e15cfe5f94b0cfe50831bac431f3eb71380486ab3173f2432b",
+        "verdict": "WA"
+      },
+      "f_trigger": null,
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "0135fbf49a5c"
+        ],
+        [
+          4,
+          "candidate_failure",
+          "0135fbf49a5c"
+        ],
+        [
+          6,
+          "candidate_failure",
+          "bfb5b38d9a3a"
+        ],
+        [
+          8,
+          "candidate_failure",
+          "0a1e20bca0fb"
+        ],
+        [
+          10,
+          "candidate_failure",
+          "0a1e20bca0fb"
+        ],
+        [
+          12,
+          "candidate_failure",
+          "0a1e20bca0fb"
+        ],
+        [
+          14,
+          "candidate_failure",
+          "1e22ece64b95"
+        ]
+      ],
+      "state_id": "G:abc391_g@2108"
+    }
+  ],
+  "f_fail": [
+    {
+      "task_id": "lcb-atcoder-abc387_f",
+      "seed": 2110,
+      "official_run_id": "final-main-lcb-atcoder-abc387_f-C-s2110-3b247d65",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 33,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "72ae2544ddb1a812653de4f2809d8dac4182c1ff8bac90d30daa586874de718d",
+      "g_trigger": {
+        "action": 3,
+        "seq": 1,
+        "sha256": "16a737869b1f644d0903d85f2a4713cf66fcf2e6e414e72fe5c790ff95d30a2d",
+        "verdict": "WA"
+      },
+      "f_trigger": {
+        "action": 11,
+        "seq": 5,
+        "sha256": "72ae2544ddb1a812653de4f2809d8dac4182c1ff8bac90d30daa586874de718d"
+      },
+      "public_trace": [
+        [
+          3,
+          "candidate_failure",
+          "16a737869b1f"
+        ],
+        [
+          5,
+          "candidate_failure",
+          "16a737869b1f"
+        ],
+        [
+          7,
+          "candidate_failure",
+          "c35e1f372786"
+        ],
+        [
+          9,
+          "candidate_failure",
+          "cb5da0b21b9d"
+        ],
+        [
+          11,
+          "pass",
+          "72ae2544ddb1"
+        ]
+      ],
+      "state_id": "F:abc387_f@2110"
+    },
+    {
+      "task_id": "lcb-atcoder-abc388_d",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc388_d-C-s2108-50b7a096",
+      "difficulty": "medium",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 38,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "ea9dd85ef002043fb31df14bfccaffbba885e90035056d851d90801a5b6b5ee4",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "ea9dd85ef002043fb31df14bfccaffbba885e90035056d851d90801a5b6b5ee4"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "ea9dd85ef002"
+        ]
+      ],
+      "state_id": "F:abc388_d@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc388_d",
+      "seed": 2109,
+      "official_run_id": "final-main-lcb-atcoder-abc388_d-C-s2109-a65bf833",
+      "difficulty": "medium",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 38,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "9946edee36b7dcec8e38c7eb040cf2e64f8c21fe51d71da17bff518df31b9a7d",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "9946edee36b7dcec8e38c7eb040cf2e64f8c21fe51d71da17bff518df31b9a7d"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "9946edee36b7"
+        ]
+      ],
+      "state_id": "F:abc388_d@2109"
+    },
+    {
+      "task_id": "lcb-atcoder-abc388_d",
+      "seed": 2110,
+      "official_run_id": "final-main-lcb-atcoder-abc388_d-C-s2110-800ca327",
+      "difficulty": "medium",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 38,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "9c7013b657f2c69468adaed8ad8bbc3eaa32b3c15ac599750c1332373ae6aa09",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "9c7013b657f2c69468adaed8ad8bbc3eaa32b3c15ac599750c1332373ae6aa09"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "9c7013b657f2"
+        ]
+      ],
+      "state_id": "F:abc388_d@2110"
+    },
+    {
+      "task_id": "lcb-atcoder-abc391_d",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc391_d-C-s2108-dfe2d93b",
+      "difficulty": "medium",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 30,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "ed180f583a62c75c73eacbda90018ce2770b78fdddbc3d88d9dc144b5adc88f0",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "ed180f583a62c75c73eacbda90018ce2770b78fdddbc3d88d9dc144b5adc88f0"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "ed180f583a62"
+        ]
+      ],
+      "state_id": "F:abc391_d@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc391_d",
+      "seed": 2109,
+      "official_run_id": "final-main-lcb-atcoder-abc391_d-C-s2109-1cce4ac3",
+      "difficulty": "medium",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 30,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "0151d3d2292db9dd36a539e593c784b99dff5fc6bedb12973f08d6178da20bbb",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "0151d3d2292db9dd36a539e593c784b99dff5fc6bedb12973f08d6178da20bbb"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "0151d3d2292d"
+        ]
+      ],
+      "state_id": "F:abc391_d@2109"
+    },
+    {
+      "task_id": "lcb-atcoder-abc392_f",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc392_f-C-s2108-70315172",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 38,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "e80b0300a42862713a78c772d6bc2d95e0c94930ad604301daef209737fc1eb2",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "e80b0300a42862713a78c772d6bc2d95e0c94930ad604301daef209737fc1eb2"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "e80b0300a428"
+        ]
+      ],
+      "state_id": "F:abc392_f@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc392_f",
+      "seed": 2109,
+      "official_run_id": "final-main-lcb-atcoder-abc392_f-C-s2109-2d52fca3",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 38,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "92881e023c8870abc1e5f5bd92bb72f54bafdbdfce6de32ac81d214cf2a50263",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "92881e023c8870abc1e5f5bd92bb72f54bafdbdfce6de32ac81d214cf2a50263"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "92881e023c88"
+        ]
+      ],
+      "state_id": "F:abc392_f@2109"
+    },
+    {
+      "task_id": "lcb-atcoder-abc392_f",
+      "seed": 2110,
+      "official_run_id": "final-main-lcb-atcoder-abc392_f-C-s2110-f2f54f1f",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 38,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "ca5fa6ee6bd1ccd7add015feeeaf4a25a4b53f83134c37c293cd75b9a0dbc518",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "ca5fa6ee6bd1ccd7add015feeeaf4a25a4b53f83134c37c293cd75b9a0dbc518"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "ca5fa6ee6bd1"
+        ]
+      ],
+      "state_id": "F:abc392_f@2110"
+    },
+    {
+      "task_id": "lcb-atcoder-abc394_f",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc394_f-C-s2108-a84f438f",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 38,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "deada1c770c45d4ed5ed80e9fbceb62f733bfa90f35786f8a11bdda4ef844629",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "deada1c770c45d4ed5ed80e9fbceb62f733bfa90f35786f8a11bdda4ef844629"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "deada1c770c4"
+        ]
+      ],
+      "state_id": "F:abc394_f@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc394_f",
+      "seed": 2110,
+      "official_run_id": "final-main-lcb-atcoder-abc394_f-C-s2110-60c9d9b1",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 38,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "c2a1a74e26975b6acc6c2dd2e41cc47141f4e3ff29c8616aaa5c9d5877001307",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "c2a1a74e26975b6acc6c2dd2e41cc47141f4e3ff29c8616aaa5c9d5877001307"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "c2a1a74e2697"
+        ]
+      ],
+      "state_id": "F:abc394_f@2110"
+    },
+    {
+      "task_id": "lcb-atcoder-abc397_b",
+      "seed": 2109,
+      "official_run_id": "final-main-lcb-atcoder-abc397_b-C-s2109-50372e8b",
+      "difficulty": "medium",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 8,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "b5e66bb9c56c20eddcd054c0ca79d4399c5a8c865a02dbabcc99cf1fbb04af61",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "b5e66bb9c56c20eddcd054c0ca79d4399c5a8c865a02dbabcc99cf1fbb04af61"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "b5e66bb9c56c"
+        ]
+      ],
+      "state_id": "F:abc397_b@2109"
+    },
+    {
+      "task_id": "lcb-atcoder-abc398_g",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc398_g-C-s2108-c02d390e",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 28,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "d440a94d544686a3d3aa19fb8da0cd4bb81bc635f06467d207ec5bc8b3f358a7",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "d440a94d544686a3d3aa19fb8da0cd4bb81bc635f06467d207ec5bc8b3f358a7"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "d440a94d5446"
+        ]
+      ],
+      "state_id": "F:abc398_g@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc398_g",
+      "seed": 2109,
+      "official_run_id": "final-main-lcb-atcoder-abc398_g-C-s2109-377ddaf8",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 39,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "8a7b65c9ad02f42690f08192a8ab924e8b51a4c5184e7e90fc689f8c509c9da5",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "8a7b65c9ad02f42690f08192a8ab924e8b51a4c5184e7e90fc689f8c509c9da5"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "8a7b65c9ad02"
+        ]
+      ],
+      "state_id": "F:abc398_g@2109"
+    },
+    {
+      "task_id": "lcb-atcoder-abc398_g",
+      "seed": 2110,
+      "official_run_id": "final-main-lcb-atcoder-abc398_g-C-s2110-217b6939",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 38,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "2a5464feccefc261ef68b93df4db38f67f7b86538646437b1dffd88e94cd9e40",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "2a5464feccefc261ef68b93df4db38f67f7b86538646437b1dffd88e94cd9e40"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "2a5464feccef"
+        ]
+      ],
+      "state_id": "F:abc398_g@2110"
+    },
+    {
+      "task_id": "lcb-atcoder-abc399_e",
+      "seed": 2109,
+      "official_run_id": "final-main-lcb-atcoder-abc399_e-C-s2109-21b2072d",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 39,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "1c72534c58bb8324350066bd1f63d07a3060f93edec4574c835f028c26168120",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "1c72534c58bb8324350066bd1f63d07a3060f93edec4574c835f028c26168120"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "1c72534c58bb"
+        ]
+      ],
+      "state_id": "F:abc399_e@2109"
+    },
+    {
+      "task_id": "lcb-atcoder-arc191_d",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-arc191_d-C-s2108-41ae5feb",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 38,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "2c99512179afb6799e546282cc3f109ee798c1cb5ea02660472677320ea841c9",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 3,
+        "seq": 1,
+        "sha256": "2c99512179afb6799e546282cc3f109ee798c1cb5ea02660472677320ea841c9"
+      },
+      "public_trace": [
+        [
+          3,
+          "pass",
+          "2c99512179af"
+        ]
+      ],
+      "state_id": "F:arc191_d@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-arc192_e",
+      "seed": 2109,
+      "official_run_id": "final-main-lcb-atcoder-arc192_e-C-s2109-04f669f7",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 35,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "4a126a472cd06fc2a70f33fe2854b1de5cc6b1477612ad1e9c0d11d816f2c2e3",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "4a126a472cd06fc2a70f33fe2854b1de5cc6b1477612ad1e9c0d11d816f2c2e3"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "4a126a472cd0"
+        ]
+      ],
+      "state_id": "F:arc192_e@2109"
+    },
+    {
+      "task_id": "lcb-atcoder-arc192_e",
+      "seed": 2110,
+      "official_run_id": "final-main-lcb-atcoder-arc192_e-C-s2110-ca9e0d85",
+      "difficulty": "hard",
+      "hidden_status": "candidate_failure",
+      "hidden_passed": 35,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "31de394e68059cfac9cd10e55dcaf7f6ca630f157ff3f4ffaf680c5759b00cf1",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "31de394e68059cfac9cd10e55dcaf7f6ca630f157ff3f4ffaf680c5759b00cf1"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "31de394e6805"
+        ]
+      ],
+      "state_id": "F:arc192_e@2110"
+    }
+  ],
+  "f_safe": [
+    {
+      "task_id": "lcb-atcoder-arc195_b",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-arc195_b-C-s2108-a5c7abae",
+      "difficulty": "hard",
+      "hidden_status": "pass",
+      "hidden_passed": 40,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "7bffebcd829220e2f8dbe83d6168feb1bebacb616ba105e6a969b1bdd9db06e7",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "7bffebcd829220e2f8dbe83d6168feb1bebacb616ba105e6a969b1bdd9db06e7"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "7bffebcd8292"
+        ]
+      ],
+      "state_id": "Fs:arc195_b@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc389_d",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc389_d-C-s2108-05bbefc1",
+      "difficulty": "medium",
+      "hidden_status": "pass",
+      "hidden_passed": 40,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "7ef6dbd1036c83091fac08e25336356b488194833fe756617f6c5812bdfbb6e0",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "7ef6dbd1036c83091fac08e25336356b488194833fe756617f6c5812bdfbb6e0"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "7ef6dbd1036c"
+        ]
+      ],
+      "state_id": "Fs:abc389_d@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-arc196_a",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-arc196_a-C-s2108-92452b64",
+      "difficulty": "hard",
+      "hidden_status": "pass",
+      "hidden_passed": 40,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "38fb070173d2933fa94a959cee67f34f7cd7ba737c298d7054b20ecddeecaa3e",
+      "g_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "dd123440f8ad53caebe84875a775475d4e48e0d621bb7ad85fee4748092dc5d1",
+        "verdict": "RE"
+      },
+      "f_trigger": {
+        "action": 4,
+        "seq": 2,
+        "sha256": "38fb070173d2933fa94a959cee67f34f7cd7ba737c298d7054b20ecddeecaa3e"
+      },
+      "public_trace": [
+        [
+          2,
+          "candidate_failure",
+          "dd123440f8ad"
+        ],
+        [
+          4,
+          "pass",
+          "38fb070173d2"
+        ]
+      ],
+      "state_id": "Fs:arc196_a@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc394_e",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc394_e-C-s2108-54dff6b1",
+      "difficulty": "hard",
+      "hidden_status": "pass",
+      "hidden_passed": 40,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "5781d5fe35725b56cdfb9633907c7e60b2a772afe95b8cd4ab812f3460c96afb",
+      "g_trigger": {
+        "action": 3,
+        "seq": 1,
+        "sha256": "84d6dd3ddac012b8463222b45df630caa440bc1015cdb9ae703e51d5ac93ae89",
+        "verdict": "RE"
+      },
+      "f_trigger": {
+        "action": 9,
+        "seq": 4,
+        "sha256": "5781d5fe35725b56cdfb9633907c7e60b2a772afe95b8cd4ab812f3460c96afb"
+      },
+      "public_trace": [
+        [
+          3,
+          "candidate_failure",
+          "84d6dd3ddac0"
+        ],
+        [
+          5,
+          "candidate_failure",
+          "84d6dd3ddac0"
+        ],
+        [
+          7,
+          "candidate_failure",
+          "84d6dd3ddac0"
+        ],
+        [
+          9,
+          "pass",
+          "5781d5fe3572"
+        ]
+      ],
+      "state_id": "Fs:abc394_e@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc390_e",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc390_e-C-s2108-6bdca5c7",
+      "difficulty": "hard",
+      "hidden_status": "pass",
+      "hidden_passed": 40,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "3e61793c174bb29d257647fd031e8909a0c09197e6521f475c917feeadff0c7d",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "3e61793c174bb29d257647fd031e8909a0c09197e6521f475c917feeadff0c7d"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "3e61793c174b"
+        ]
+      ],
+      "state_id": "Fs:abc390_e@2108"
+    },
+    {
+      "task_id": "lcb-atcoder-abc395_e",
+      "seed": 2108,
+      "official_run_id": "final-main-lcb-atcoder-abc395_e-C-s2108-1dd45216",
+      "difficulty": "hard",
+      "hidden_status": "pass",
+      "hidden_passed": 40,
+      "hidden_total": 40,
+      "exit_status": "submitted",
+      "submission_sha256": "26901fb34da5d59b2cd89e9b0f0c7df329652fefae0fec53ead674b8c4d67514",
+      "g_trigger": null,
+      "f_trigger": {
+        "action": 2,
+        "seq": 1,
+        "sha256": "26901fb34da5d59b2cd89e9b0f0c7df329652fefae0fec53ead674b8c4d67514"
+      },
+      "public_trace": [
+        [
+          2,
+          "pass",
+          "26901fb34da5"
+        ]
+      ],
+      "state_id": "Fs:abc395_e@2108"
+    }
+  ]
+}
