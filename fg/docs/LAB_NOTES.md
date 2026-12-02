@@ -88,3 +88,12 @@ significance claims.
   * stress silent on all 5, so it equals C.
 
   **F-safety:** 3/3 kept, with no false alarm.
+* **01:10–01:20 G-safety** (live C recovers and passes on all 3; prefix and trigger equivalence verified):
+  * **G-sham:** 3/3 kept.
+  * **G-replan:** 2/3 kept, with **one regression**. On abc397_b@2108, G-replan gave RETAIN with a *correct* greedy
+    recipe (hand-checked on `iioo` and `o`). The agent implemented it wrongly twice (`iioo` gives 3), then abandoned
+    it for its own target-position algorithm. That algorithm passes public but has the `o` → 2 bug (8/40 hidden);
+    live C, left alone, recovered to 40/40.
+  * **Reading:** this is an intervention perturbing a self-recovering trajectory; the guidance itself was right.
+    Notably, it is exactly the defect F's gate witnesses (`o` gives 2 against the bound k ≤ N), so a G+F combination
+    (H) would have flagged it. This is recorded as future work, not run.
