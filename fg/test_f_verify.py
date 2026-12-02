@@ -806,6 +806,8 @@ class DockerIntegrationTests(unittest.TestCase):
 
             def check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:
                 n = int(inp.split()[0])
+                seen = bytearray(min(n + 1, 16))
+                seen[0] = 1
                 try:
                     val = int(out.strip())
                 except ValueError:

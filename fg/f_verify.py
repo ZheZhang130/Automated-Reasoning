@@ -45,6 +45,10 @@ from guided_agent.common import read_json, sha256_bytes, sha256_text
 
 F_MODES = ('property', 'stress', 'sham', 'oracle')
 
+# Extend D2's safe builtins with pure value types/converters permitted by _check_module
+# (notably `bytearray`, whose omission from d2._SAFE_BUILTINS broke arc191_d's API bank).
+_F_SAFE_BUILTINS = d2._SAFE_BUILTINS + ' bytearray bin hex oct ascii complex hash'
+
 _SUPPORTED_BANK_SCHEMAS = frozenset({'csc2108-d2-bank-v1', 'csc2108-f-bank-v1'})
 _DEFAULT_STRESS_INPUT_CAP_BYTES = 32 << 20   # 32 MiB inside sandbox
 _DEFAULT_MAX_WORKSPACE_FILE_BYTES = 12 << 20  # 12 MiB cap for /workspace/.verify/*.in
@@ -290,7 +294,7 @@ json.dump(response, sys.stdout)
 '''
 
 _F_STRESS_GEN_WORKER = (
-    f'SAFE_IMPORTS = {d2._SAFE_IMPORTS!r}\nSAFE_BUILTINS = {d2._SAFE_BUILTINS!r}\n' + r'''
+    f'SAFE_IMPORTS = {d2._SAFE_IMPORTS!r}\nSAFE_BUILTINS = {_F_SAFE_BUILTINS!r}\n' + r'''
 import __future__
 import builtins
 import hashlib
@@ -390,7 +394,7 @@ except BaseException as error:
 )
 
 _F_STRESS_POST_WORKER = (
-    f'SAFE_IMPORTS = {d2._SAFE_IMPORTS!r}\nSAFE_BUILTINS = {d2._SAFE_BUILTINS!r}\n' + r'''
+    f'SAFE_IMPORTS = {d2._SAFE_IMPORTS!r}\nSAFE_BUILTINS = {_F_SAFE_BUILTINS!r}\n' + r'''
 import __future__
 import builtins
 import importlib
@@ -589,9 +593,38 @@ with tempfile.TemporaryDirectory(dir='/tmp') as stress_dir:
 '''
 )
 
+_F_MODULE_WORKER = (
+    f'SAFE_IMPORTS = {d2._SAFE_IMPORTS!r}\nSAFE_BUILTINS = {_F_SAFE_BUILTINS!r}\n'
+    + d2._MODULE_WORKER.split("'\n", 2)[-1]
+)
+
+_F_PROPERTIES_DISPATCHER = (
+    d2._CONTAINER_SUPPORT
+    + f'\nWORKER = {_F_MODULE_WORKER!r}\n'
+    + r'''
+req = json.load(sys.stdin)
+out = []
+for case in req['cases']:
+    payload = json.dumps({
+        'code': req['module_code'],
+        'function': 'check_postconditions',
+        'args': [case['input'], case['output']],
+    }).encode()
+    status, raw, _ = capture([sys.executable, '-I', '-c', WORKER], payload, req['per_case_timeout'])
+    if status != 'ok':
+        out.append({'status': status})
+    else:
+        try:
+            out.append(json.loads(raw))
+        except (UnicodeError, ValueError):
+            out.append({'status': 'error'})
+json.dump(out, sys.stdout)
+'''
+)
+
 _F_VALIDATE_DISPATCHER = (
     d2._CONTAINER_SUPPORT
-    + f'\nWORKER = {d2._MODULE_WORKER!r}\n'
+    + f'\nWORKER = {_F_MODULE_WORKER!r}\n'
     + r'''
 req = json.load(sys.stdin)
 out = []
@@ -1081,7 +1114,7 @@ def evaluate_candidate(
                     'per_case_timeout': prop_timeout,
                 }
                 outcomes = d2._outcome_batch(
-                    _dispatch(docker_runner, d2._MODULE_DISPATCHER, payload,
+                    _dispatch(docker_runner, _F_PROPERTIES_DISPATCHER, payload,
                               timeout=d2._budget(len(prop_cases), prop_timeout)),
                     len(prop_cases),
                 )
@@ -1453,7 +1486,7 @@ def _try_shrink_witness(*, source_bytes: bytes, bank: dict, failure: dict, raw_i
                 'per_case_timeout': min(timeout, 1.5),
             }
             outcomes = d2._outcome_batch(
-                _dispatch(docker_runner, d2._MODULE_DISPATCHER, prop_payload,
+                _dispatch(docker_runner, _F_PROPERTIES_DISPATCHER, prop_payload,
                           timeout=d2._budget(len(ok_cases), min(timeout, 1.5))),
                 len(ok_cases),
             )
