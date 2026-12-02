@@ -69,7 +69,10 @@ def live_c_index():
             g = next((a.get('source_sha256') for a in atts if a['result'].get('status') == 'candidate_failure'
                       and (a['result'].get('first_failure') or {}).get('verdict') in ('WA', 'RE', 'TLE', 'CE')), None)
             f = next((a.get('source_sha256') for a in atts if a['result'].get('status') == 'pass'), None)
+            ev_path = rp.parent.parent / 'eval' / f"{rec['run_id']}.json"
+            ev = json.loads(ev_path.read_text(encoding='utf-8')) if ev_path.exists() else {}
             idx[(rec['task_id'], rec['seed'])] = {'dir': rp.parent, 'g_hash': g, 'f_hash': f,
+                                                  'hidden': ev.get('status'), 'hidden_passed': ev.get('passed'),
                                                   'responses': _responses(rp.parent), 'run_id': rec['run_id']}
     return idx
 
@@ -129,6 +132,8 @@ def collect(batches):
                 'format_errors': rec.get('format_errors'),
             }
             c = live.get((rec['task_id'], rec['seed']))
+            if c:
+                row |= {'live_C_hidden': c['hidden'], 'live_C_passed': c['hidden_passed']}
             if c and rec.get('arm') != 'C':
                 mine = _responses(rp.parent)
                 diverge = next((i for i, (a, b) in enumerate(zip(mine, c['responses'])) if a != b),
@@ -137,8 +142,10 @@ def collect(batches):
                 gate_first = (rec.get('public_trace') or [{}])
                 f_hash = next((t['sha'] for t in rec.get('public_trace') or [] if t['status'] == 'pass'), None)
                 row |= {'live_C_run': c['run_id'],
-                        'g_trigger_equals_live_C': None if not trig_hash else trig_hash == c['g_hash'],
-                        'f_trigger_equals_live_C': None if not f_hash else bool(c['f_hash']) and c['f_hash'].startswith(f_hash),
+                        'g_trigger_equals_live_C': (None if not rec['arm'].startswith('G-') or not trig_hash
+                                                    else trig_hash == c['g_hash']),
+                        'f_trigger_equals_live_C': (None if not rec['arm'].startswith('F-') or not f_hash
+                                                    else bool(c['f_hash']) and c['f_hash'].startswith(f_hash)),
                         'responses_diverge_at': diverge, 'trigger_calls': calls,
                         'prefix_identical_to_live_C': None if calls is None else diverge >= calls}
             agent_dirs = list(rp.parent.glob('agent-*'))

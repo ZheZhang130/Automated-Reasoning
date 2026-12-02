@@ -24,7 +24,7 @@ def cell(r):
         extra.append(r['g_decision'][:3])
     if r.get('g_delivered') is False and r.get('g_triggered'):
         extra.append('undelivered')
-    if r.get('trigger_matches_official') is False:
+    if r.get('g_trigger_equals_live_C') is False or r.get('f_trigger_equals_live_C') is False             or r.get('prefix_identical_to_live_C') is False:
         extra.append('state≠')
     return mark + (f" ({','.join(extra)})" if extra else '')
 
@@ -34,14 +34,13 @@ def build(rows):
     for r in rows:
         by_state[r['state_id']][r['arm']] = r
     arms = [a for a in ARM_ORDER if any(a in v for v in by_state.values())]
-    lines = ['| State | official C | ' + ' | '.join(arms) + ' |', '|' + ' --- |' * (len(arms) + 2)]
+    lines = ['| State | live C | ' + ' | '.join(arms) + ' |', '|' + ' --- |' * (len(arms) + 2)]
     summary = defaultdict(lambda: defaultdict(list))
     for sid in sorted(by_state, key=lambda s: (s.split(':')[0], s)):
         arms_here = by_state[sid]
         any_row = next(iter(arms_here.values()))
-        c_live = arms_here.get('C')
-        c_pass = (c_live['hidden'] == 'pass') if c_live else (any_row['official_C_hidden'] == 'pass')
-        off = 'PASS' if any_row['official_C_hidden'] == 'pass' else f"{any_row['official_C_passed']}/40"
+        c_pass = any_row.get('live_C_hidden') == 'pass'
+        off = 'PASS' if c_pass else f"{any_row.get('live_C_passed')}/40"
         lines.append(f'| {sid} | {off} | ' + ' | '.join(cell(arms_here.get(a)) for a in arms) + ' |')
         safety = sid.split(':')[0] in ('Gs', 'Fs')
         for a, r in arms_here.items():
