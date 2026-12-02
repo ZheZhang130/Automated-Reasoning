@@ -97,3 +97,15 @@ significance claims.
   * **Reading:** this is an intervention perturbing a self-recovering trajectory; the guidance itself was right.
     Notably, it is exactly the defect F's gate witnesses (`o` gives 2 against the bound k ≤ N), so a G+F combination
     (H) would have flagged it. This is recorded as future work, not run.
+* **01:35 Gemini's independent F process analysis (merged as `0b66cda`) corrects my notes.**
+  * **abc391_d@2109:** only **2** distinct candidates were checked. The third delivery was a cached same-hash reminder
+    that consumed the cap, so the third distinct candidate escaped.
+  * **abc394_f@2110:** the failure was not mainly the late trigger, because F-oracle rescued from the same a12
+    trigger. F-property's agent misread "cached result" as a stale verifier and submitted.
+  * **Post-cap re-test loops** also occur under F-oracle.
+  * **3/4 F-property non-conversions still fail the gate's own witness at the end.** Only abc394_f@2108 fixed its
+    witnessed bug; its residual bug needs N ≥ 21, beyond `reference_small`.
+  * **No wholesale rewrites** followed any of the 24 delivered notes.
+  * **Gemini's recommendation:** do not put upfront F-property in the next formal benchmark on cost grounds
+    (cold $0.0397 vs B $0.0103 per attempt). If verification stays, use a lazy, lean F-oracle; otherwise prioritize G.
+  * These findings lead to plan amendment A9.

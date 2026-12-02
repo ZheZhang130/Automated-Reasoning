@@ -202,3 +202,19 @@ consistent with the mechanism.
   pass, run F-property only (as F-safety), up to 5.
 * **Reporting.** Results are reported as "F extension (extra seeds)", alongside, not pooled into, the primary F table.
   G is not extended this way, because G-replan needs a per-attempt API call and the remaining budget is 2 requests.
+
+### A9, 01:40: F delivery policy v2 (declared before implementation results; evaluated only on A8 extra-seed states)
+
+* **Motivation.** Gemini's independent F process analysis
+  (`agent_reports/2026-12-02_gemini_F_live_process_analysis.md`) found three gate-delivery defects:
+  * cached reminders consumed `max_deliveries` (abc391_d@2109);
+  * the word "cached" was misread as a stale verifier (abc394_f@2110);
+  * a silent cap that mimics a pass caused re-test loops (abc398_g@2110, abc391_d@2109 oracle).
+* **`delivery_policy='v2'`.**
+  * The cap counts distinct failing candidates only.
+  * There is at most one neutral reminder per unchanged hash.
+  * One explicit notice is given when checks end.
+  * Sham v2 stays matched.
+* **Arms.** `F-property-v2` and `F-sham-v2` (plus `F-oracle-v2` if time permits) run on the **A8 extra-seed** F-fail
+  states only, next to the v1 arms on the same states. v2 is never run on, or tuned against, the 5 primary F states;
+  the v1 primary results stay as they are.
