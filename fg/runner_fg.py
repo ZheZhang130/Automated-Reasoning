@@ -28,12 +28,14 @@ from guided_agent.runner import coding_usage, exit_status
 from guided_agent.tasks import load_statement
 
 ARMS = {
-    # arm: (gate mode or None, g mode or None)
-    'C': (None, None),
-    'F-property': ('property', None), 'F-stress': ('stress', None), 'F-sham': ('sham', None),
-    'F-oracle': ('oracle', None),
-    'G-replan': (None, 'replan'), 'G-refresh': (None, 'refresh'), 'G-diagnosis': (None, 'diagnosis'),
-    'G-sham': (None, 'sham'),
+    # arm: (gate mode or None, g mode or None, loop breaker bool)
+    'C': (None, None, False),
+    'C+LB': (None, None, True),
+    'F-property': ('property', None, False), 'F-stress': ('stress', None, False), 'F-sham': ('sham', None, False),
+    'F-oracle': ('oracle', None, False),
+    'G-replan': (None, 'replan', False), 'G-refresh': (None, 'refresh', False), 'G-diagnosis': (None, 'diagnosis', False),
+    'G-sham': (None, 'sham', False),
+    'G-sham+LB': (None, 'sham', True),
 }
 VERIFY_DIR = '/workspace/.verify'
 
@@ -67,7 +69,8 @@ def write_workspace_files(container_id, files, timeout=20):
     return written
 
 
-def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, gate=None, controller=None):
+def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, gate=None, controller=None,
+                 loop_breaker=None):
     v3 = runtime.v3
 
     class FGAgent(runtime.Agent):
@@ -84,9 +87,18 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
             return super().run(task, **kwargs)
 
         def execute_actions(self, message):
+            before_ev = len(self.env.evidence) if loop_breaker is not None else 0
             observations = super().execute_actions(message)
+            g_added = None
             if controller is not None and controller.pending is not None:
-                observations = observations + (controller.deliver(self) or [])
+                g_added = controller.deliver(self) or []
+                observations = observations + g_added
+            if loop_breaker is not None:
+                ev = self.env.evidence[-1] if len(self.env.evidence) > before_ev else None
+                lb_added = loop_breaker.after_step(self, message, attempts=attempts, evidence_event=ev,
+                                                   suppress_delivery=bool(g_added))
+                if lb_added:
+                    observations = observations + lb_added
             return observations
 
     class FGEnvironment(runtime.Environment):
@@ -188,8 +200,8 @@ def _load_plan(spec, statement, task_id):
 
 
 def _build_hooks(spec, study, out, statement, plan_text, task_id):
-    gate_mode, g_mode = ARMS[spec['arm']]
-    gate = controller = None
+    gate_mode, g_mode, lb_enabled = ARMS[spec['arm']]
+    gate = controller = loop_breaker = None
     if gate_mode:
         from . import f_verify
         fspec = spec.get('f') or {}
@@ -201,7 +213,11 @@ def _build_hooks(spec, study, out, statement, plan_text, task_id):
         provider = None if g_mode == 'sham' else g_replan.make_provider(gspec.get('provider') or {}, study, mode=g_mode)
         controller = g_replan.GController(mode=g_mode, provider=provider, statement=statement, plan_text=plan_text,
                                           task_id=task_id, out_dir=out / 'g', max_wait_seconds=gspec.get('timeout', 300))
-    return gate, controller
+    if lb_enabled:
+        from . import interface_lb
+        lbspec = spec.get('lb') or {}
+        loop_breaker = interface_lb.LoopBreaker(**lbspec)
+    return gate, controller, loop_breaker
 
 
 def run_attempt(spec):
@@ -222,7 +238,9 @@ def run_attempt(spec):
               'usage': {'coding': [], 'guidance': []}, 'host_identity': host_identity(), 'host_backend': host.backend,
               'started_utc': utc_now(), 'source': source_state(), 'injection': 'inject-v1'}
     attempts = []
-    gate = controller = None
+    gate = controller = loop_breaker = None
+    if ARMS[arm][2]:
+        record['interface'] = 'lb-v1'
     started = time.monotonic()
     agent_dir = out / ('agent-' + spec['run_id'])
     try:
@@ -231,7 +249,7 @@ def run_attempt(spec):
                                          if k in ('frozen_files_verified', 'model_digest', 'selection_sha256',
                                                   'system_prompt_sha256', 'packages', 'ollama', 'image_ids')}
         plan_text, template, record['plan_provenance'] = _load_plan(spec, statement, task_id)
-        gate, controller = _build_hooks(spec, study, out, statement, plan_text, task_id)
+        gate, controller, loop_breaker = _build_hooks(spec, study, out, statement, plan_text, task_id)
         runtime = backend.frozen_runtime(host)
         base, adapter = backend.host_base_function(runtime, host)
         judge = backend.judge_client(study, 'public')
@@ -240,7 +258,8 @@ def run_attempt(spec):
             raise RuntimeError('judge-public does not hold this task')
         record['judge_public'] = {k: info.get(k) for k in ('judge_version', 'suite', 'tests_sha256', 'fingerprint')}
         agent_cls, env_cls = make_classes(runtime, judge=judge, task_id=task_id, attempts=attempts,
-                                          guidance_text=plan_text, template=template, gate=gate, controller=controller)
+                                          guidance_text=plan_text, template=template, gate=gate, controller=controller,
+                                          loop_breaker=loop_breaker)
         extra, model_name, lock = {}, MODEL, True
         if spec.get('coder'):
             # Labelled TEST DEVICE only: a scripted coder replaces the local model (no GPU) to exercise the hooks
@@ -289,6 +308,9 @@ def run_attempt(spec):
                 record['usage']['guidance'] = [{'usage': resp.get('usage'), 'cost_usd': resp.get('cost_usd'),
                                                 'latency_seconds': resp.get('latency_seconds'),
                                                 'provider': resp.get('provider')}]
+        if loop_breaker is not None:
+            record['interface'] = loop_breaker.interface
+            record['lb'] = loop_breaker.summary()
         record['local_coding_seconds_net'] = round(record['local_coding_seconds'] - excluded, 2)
         record['frozen_result'] = str(agent_dir / 'result.json')
         record['raw_exit_status'] = frozen.get('status')
