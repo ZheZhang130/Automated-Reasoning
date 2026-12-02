@@ -96,3 +96,19 @@ New (names provisional; owners design the details):
   7 unused eligible medium tasks in test5). plan-v1 for each was authored through the fg2 ledger with the official
   prompt and settings (`fg.author_plans`; 10 requests, $0.097). Live C census `pc`: 10 tasks × seeds 2108–2110.
   Pilot arms will be fixed in a later amendment before any pilot intervention runs.
+* **A3 (2026-12-02 ~13:30 local). Pilot C census result; Codex pre-audit; dev stage started.**
+  * `pc` (live C, 10 pilot tasks × seeds 2108–2110): 25/30 hidden pass. C failures: abc376_c@2110, abc379_c@2108,
+    abc379_c@2109, abc380_f@2108, abc380_g@2110. **No run passed public and failed hidden (0/30)**, so F's natural
+    trigger reaches no failing pilot state; pilot F is therefore a false-alarm/cost test plus matched-state arms.
+  * Codex pre-spend audit (`agent_reports/2026-12-02_codex_preaudit.md`). Applied now by the lead: the ledger's input
+    bound is a byte-based upper bound rounded up, only `completed` rows release their reservation, and the API model
+    is pinned to `gpt-6.2-sol`. Delegated to Gemini: G2 cache binding to full messages + response digest, defer/multi2
+    invariants, in-sample tuning disclosure and refresh/replan framing statement; F2 v2 prompt parity with G2 (in
+    progress), then F-side fixes (legacy dispatcher for frozen F arms, pilot plan path, public-pass byte binding,
+    full-message cache binding).
+  * Development batch `g2a` (dev states: 8 C-failing + 3 C-self-recovering; arms G2-replan, G2-refresh, G2-sham,
+    C2-direct, C2-refined; strict trigger only) started before the G2 cache fix: it makes fresh requests only
+    (G2-refresh may replay its own per-task artifact across the two abc399_b seeds, which is the intended reuse).
+    Results on these states are **in-sample** for G2's prompt design (rules were written after studying them).
+  * Pilot intervention arms, eligibility, safety denominators and thresholds will be frozen in A4 **before** any
+    pilot intervention run.
