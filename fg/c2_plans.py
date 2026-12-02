@@ -403,6 +403,35 @@ def load_c2_plan(path, statement, task_id, *, expected_mode, plan_v1_text=None, 
             raise ValueError('C2-refined requires plan_v1_text to verify binding')
         if art.get('plan_v1_sha256') != sha256_text(plan_v1_text):
             raise ValueError('C2-refined artifact plan_v1_sha256 mismatch')
+    binding = art.get('binding')
+    if isinstance(binding, dict) and 'schema' not in binding:
+        # Legacy (pre-audit, 2026-12-02 g2a dev stage) artifact: authored with a random DATA nonce, so its full
+        # messages cannot be recomputed. Accepted only with every content hash that WAS bound (prompt, statement,
+        # parent plan, text) plus a completed fg2 ledger row with the same request id; labelled in provenance.
+        if (binding.get('prompt_sha256') != sha256_text(PROMPTS[prompt_id])
+                or binding.get('statement_sha256') != sha256_text(statement)
+                or (expected_mode == 'refined' and binding.get('plan_v1_sha256') != sha256_text(plan_v1_text))
+                or art.get('text_sha256') != sha256_text(text)):
+            raise ValueError('legacy C2 artifact binding mismatch')
+        from . import ledger_fg
+        rows = read_json(ledger_fg.CANONICAL_LEDGER)['requests']
+        idx = art.get('ledger_index')
+        if (not isinstance(idx, int) or idx >= len(rows) or rows[idx].get('state') != 'completed'
+                or rows[idx].get('request_id') != art.get('request_id') or rows[idx].get('task_id') != task_id):
+            raise ValueError('legacy C2 artifact has no matching completed ledger row')
+        problems = validate(prompt_id, text)
+        if problems:
+            raise ValueError('C2 artifact failed validation: ' + '; '.join(problems))
+        provenance = {k: art.get(k) for k in ('provider', 'requested_model', 'api_model', 'observed_model',
+                                              'reasoning_effort', 'statement_sha256', 'text_sha256', 'word_count',
+                                              'latency_seconds', 'cost_usd', 'ledger_index', 'request_id')}
+        provenance |= {'kind': 'c2-' + expected_mode, 'mode': expected_mode, 'prompt_id': prompt_id,
+                       'prompt_sha256': art.get('prompt_sha256'), 'binding_schema': 'legacy-v1',
+                       'cache_hit': True, 'new_spend_usd': 0.0, 'historical_cost_usd': art.get('cost_usd'),
+                       'artifact': str(path), 'artifact_sha256': sha256_file(path)}
+        if expected_mode == 'refined':
+            provenance |= {'plan_v1_sha256': art.get('plan_v1_sha256'), 'plan_v1_artifact': str(plan_v1_path)}
+        return text, guidance.INJECTION['inject-v1']['plan'], provenance
     expected_packet = build_packet(mode=expected_mode, statement=statement, task_id=task_id, plan_v1_text=plan_v1_text)
     expected_msg_sha = expected_packet['messages_sha256']
     expected_user_sha = expected_packet['user_message_sha256']
