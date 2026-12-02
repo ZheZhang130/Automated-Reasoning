@@ -140,3 +140,14 @@ significance claims.
     sham and 0/8 for C). Grounding (replan vs refresh, 5 vs 5) and explicit plan revision (replan vs diagnosis, 5 vs
     6) show **no separable advantage** at n=8. The states rescued differ between arms, which is consistent with
     single-draw noise around a common effect of "a concrete second dose of frontier reasoning at the failure point".
+* **02:13–02:38 C+LB probe** (interface `lb-v1`, content-free loop-breaker; the 8 frozen G-fail states; live C 0/8).
+  * Notes fired on 7/8 states (arc192_e had no loop, so it is silent and equals C). Prefix identity with live C held
+    until the first note.
+  * **Outcomes:**
+    * **1/8 rescued:** arc196_a 40/40 (C 0; G-sham reached 25 there);
+    * abc398_g 39/40 (C 31);
+    * abc394_e 0/40 (C 14);
+    * the rest unchanged.
+  * **Reading:** breaking identical-rewrite loops without content recovers about 1/8, against 5–6/8 for the
+    frontier-content arms. Loop-breaking alone does not explain G's effect, consistent with Gemini's arc192_e argument
+    (zero loops there, yet all frontier arms passed).
