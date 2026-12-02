@@ -14,6 +14,7 @@ from unittest.mock import patch
 from enhanced_de import d2_contract as d2
 from guided_agent.common import sha256_bytes, sha256_text, write_json
 
+from fg import f_offline as fo
 from fg import f_verify as fv
 
 
@@ -667,6 +668,101 @@ class ModeBoundsAndCachingTests(unittest.TestCase):
         self.assertFalse(e['fired'])
         self.assertTrue(e['suppressed_by_cap'])
         self.assertEqual((t, f, runner.calls), ('', {}, []))
+
+
+class OfflineEvaluationHarnessTests(unittest.TestCase):
+    def test_gpu_lock_blocks_real_docker_offline_run_and_mock_run_produces_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            banks_dir = root / 'banks'
+            bundles_dir = root / 'bundles'
+            final_dir = root / 'final-main'
+            eval_dir = final_dir / 'eval'
+            out_dir = root / 'out'
+            lock_file = root / 'GPU_BATCH_ACTIVE'
+            lock_file.write_text('active', encoding='utf-8')
+
+            tid = 'lcb-atcoder-sum_fixture'
+            write_json(banks_dir / f'{tid}.bank.json', make_bank())
+            write_json(bundles_dir / tid / 'task.json', {'task_id': tid, 'statement': STATEMENT})
+
+            # Create 1 PPHF run (banked) and 1 hidden_pass run (banked) + 1 bankless PPHF run.
+            def make_run(dir_name, task_id, src_bytes, hidden_status, passed, verdicts):
+                rdir = final_dir / dir_name
+                rdir.mkdir(parents=True, exist_ok=True)
+                (rdir / 'submission.py').write_bytes(src_bytes)
+                sha = sha256_bytes(src_bytes)
+                rid = f'final-main-{dir_name}-aaaa'
+                write_json(rdir / 'result.json', {
+                    'run_id': rid, 'task_id': task_id, 'seed': 2108, 'submission_sha256': sha,
+                })
+                (rdir / 'attempts.jsonl').write_text(
+                    json.dumps({'source_sha256': sha, 'result': {'status': 'pass', 'time_limit_s': 6.0}}) + '\n',
+                    encoding='utf-8',
+                )
+                write_json(eval_dir / f'{rid}.json', {
+                    'status': hidden_status, 'passed': passed, 'total': 40, 'verdict_counts': verdicts,
+                })
+
+            bad_src = b'print(-1)\n'
+            good_src = b'print(sum)\n'
+            make_run(f'{tid}-C-s2108', tid, bad_src, 'candidate_failure', 30, {'AC': 30, 'WA': 10})
+            make_run(f'{tid}-C-s2109', tid, good_src, 'pass', 40, {'AC': 40})
+            make_run('lcb-atcoder-nobank-C-s2108', 'lcb-atcoder-nobank', bad_src, 'candidate_failure', 38, {'AC': 38, 'WA': 2})
+
+            # Real-docker path (docker_runner=None) must refuse while GPU_BATCH_ACTIVE exists.
+            with self.assertRaisesRegex(RuntimeError, 'GPU_BATCH_ACTIVE'):
+                fo.run_offline_evaluation(
+                    banks_dir=banks_dir, bundles_dir=bundles_dir, final_main_dir=final_dir,
+                    out_dir=out_dir, docker_runner=None, gpu_lock_path=lock_file, verbose=False,
+                )
+
+            # Fake runner exercises both old D2GateChecker and fixed FGate cleanly.
+            def dual_fake_runner(script, payload, *, timeout):
+                op = payload['operation']
+                if op == 'candidate':
+                    src = base64.b64decode(payload['source_b64'])
+                    is_bad = (src == bad_src)
+                    out_map = {'1\n1\n': '-1\n' if is_bad else '1\n', '2\n1 2\n': '3\n',
+                               '2\n2 1\n': '3\n', '3\n4 5 6\n': '15\n', '2\n9 9\n': '18\n'}
+                    return [{
+                        'status': 'ok', 'returncode': 0, 'elapsed_s': 0.02,
+                        'output': out_map.get(c['input'], '100\n'), 'stderr': '', 'output_overflow': False,
+                    } for c in payload['cases']]
+                if op == 'properties':
+                    return [
+                        {'status': 'ok', 'value': [['POST-1', 'negative']]} if c['output'].strip() == '-1'
+                        else {'status': 'ok', 'value': []}
+                        for c in payload['cases']
+                    ]
+                if op == 'stress':
+                    return {
+                        'generator_status': 'ok', 'generated': 1, 'accepted': 1,
+                        'dropped_too_large': 0, 'dropped_invalid': 0,
+                        'cases': [{
+                            'index': 0, 'bytes': 204, 'sha256': 's0', 'preview': '100\n1 1...',
+                            'truncated': False, 'status': 'ok', 'returncode': 0, 'elapsed_s': 0.1,
+                            'output_bytes': 4, 'output_preview': '100\n', 'stderr': '',
+                            'post_outcome': {'status': 'ok', 'value': []}, 'input_b64': None,
+                        }],
+                    }
+                raise AssertionError(op)
+
+            report = fo.run_offline_evaluation(
+                banks_dir=banks_dir, bundles_dir=bundles_dir, final_main_dir=final_dir,
+                out_dir=out_dir, docker_runner=dual_fake_runner, gpu_lock_path=lock_file, verbose=False,
+            )
+            self.assertEqual(report['census']['all_c_pphf'], 2)
+            self.assertEqual(report['census']['banked_pphf'], 1)
+            self.assertEqual(report['census']['bankless_pphf'], 1)
+            self.assertEqual(report['census']['banked_hidden_pass'], 1)
+            self.assertEqual(report['summary']['fixed_gate']['property']['pphf']['fired'], 1)
+            self.assertEqual(report['summary']['fixed_gate']['property']['hidden_pass']['fired'], 0)
+            self.assertEqual(report['summary']['fixed_gate']['stress']['pphf']['fired'], 0)
+            self.assertTrue(report['summary']['sham_parity']['exact_match'])
+            self.assertTrue((out_dir / 'report.md').is_file())
+            self.assertTrue((out_dir / 'offline_results.json').is_file())
+            self.assertTrue((out_dir / 'delivered_notes' / f'{tid}-C-s2108.property.txt').is_file())
 
 
 @unittest.skipUnless(_docker_available(), f'Docker or image {d2._IMAGE} unavailable')
