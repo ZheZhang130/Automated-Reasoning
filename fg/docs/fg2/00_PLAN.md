@@ -112,3 +112,13 @@ New (names provisional; owners design the details):
     Results on these states are **in-sample** for G2's prompt design (rules were written after studying them).
   * Pilot intervention arms, eligibility, safety denominators and thresholds will be frozen in A4 **before** any
     pilot intervention run.
+* **A4 (2026-12-02 12:55 local). Code-version incident in `g2a`; runner worktree policy.** `fg batch` starts a fresh
+  process per run, so merges into the live `ar-fg2` worktree took effect mid-batch. Runs started before 12:22:47 used
+  commit `8234729`-era G2/C2 code; later runs used the pre-audit-fix code (`df737a1`, then `0cb0891`+). The frozen v1
+  G2/C2 prompts and delivery templates are byte-identical across these versions (verified by their sha256 tests);
+  what changed is the DATA-boundary nonce (random → content-derived), cache binding and record fields. Two runs
+  (`arc196_a@2110` C2-direct and C2-refined) started inside the 25 s window between `df737a1` and the legacy-artifact
+  fix `0cb0891` and failed at setup (`infra_error`, no agent action, no API call); they are moved to
+  `runs/g2a/_infra_failed/` and re-run with identical specs. **From now on every batch runs from the pinned, detached
+  worktree `ar-fg2-run`, updated only between batches; the commit is logged per batch.** Fresh analysis tooling
+  (`fg.analyze_fg2`, `fg.report_fg2`, `fg.economics_fg2`, `fg.export_fg2`) merged at `3169c29`.
