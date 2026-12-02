@@ -8,7 +8,44 @@ response prefix. It was verified more strictly by the independent Codex audit (�
 primary G runs match live C on the full judged hash and on the request and model-message bytes through the trigger
 call, and all 8 silent F runs match live C's full message sequence and final submission.
 
-<!-- G_HEADLINE -->
+## Headline (one page)
+
+**G, feedback-conditioned replanning: promising, but its active ingredient is probably the recipe, not the feedback.**
+
+* On 8 selected C-failure states (7 hard; live C 0/8), one frontier message at C's first qualifying public failure
+  passed **5/8 (G-replan)**, **5/8 (G-refresh, no feedback)** and **6/8 (G-diagnosis)**, against **1/8** for a
+  matched content-free checkpoint.
+* A content-free loop-breaker probe passed 1/8.
+* G-replan failed 1 of 3 states that live C recovered by itself (the sham failed none).
+* All 19 recipe reviews chose RETAIN.
+* **Recipe upfront.** Delivering the refresh recipe at turn 0 instead (probe C-R0) passed 4/8, on the first program.
+  So on these states most of the effect looks attributable to a *more concrete, transcribable recipe*, which can be
+  given upfront, rather than to failure feedback.
+* **Cost:** about $0.013 per triggered call. Projected at about $0.006 per attempt amortized, that is roughly 60% of
+  official B's API cost (a hypothetical estimate).
+
+**F, contract-guided verification: a real but narrow mechanism, not cost-competitive as specified.**
+
+* The fixed gate detected 8/13 of official C's solvable public-pass/hidden-fail candidates offline (the labelled
+  oracle 11/13), with zero alerts on 32 hidden-passing candidates.
+* Live, on 5 host states where it fires: F-property passed 1/5 (plus one partial gain), F-oracle 2/6, and sham and
+  stress 0. There were no regressions and no live false alarms on 3 safety states.
+* The agent did reproduce witnesses; conversion is rare except for local defects.
+* An upfront bank costs about 3× a C plan, which makes F dearer per attempt than B even when amortized.
+* A delivery-policy v2 fix (Gemini) is evaluated on extra seeds in §2.4.
+
+**Methodological findings.**
+
+* **Official C does not reproduce on this host** (Ollama 0.40.17 → 0.40.19; same model digest; self-determinism
+  holds). Every arm is therefore paired with live host C.
+* **Two official tasks are judge artifacts**, and they account for all 6 of B's official failures.
+
+**Recommendation.**
+
+* Take the G family **and an upfront "C2" (plan + recipe refinement)** into a fresh, multi-seed formal benchmark,
+  with sham, regression and cost reporting.
+* Drop upfront F-property as a primary arm. If verification stays, use a lazy, labelled F-oracle or a G+F safety
+  net (H, future work).
 
 ## 1. What changed from the brief, and why it matters
 
