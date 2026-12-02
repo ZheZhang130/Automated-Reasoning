@@ -259,51 +259,155 @@ class TestG2Replan(unittest.TestCase):
         bad_long = GOOD_G2_REPLAN + (' word' * 900)
         self.assertTrue(any('too long' in p for p in g2_replan.validate('G2-replan-v1', bad_long)))
 
+    def test_prompts_are_task_generic(self):
+        import re
+        task_id_re = re.compile(r'\b(?:abc|arc|agc)\d{3}_[a-z]\b|lcb-atcoder', re.I)
+        for name, text in list(g2_replan.PROMPTS.items()) + list(g2_replan.DELIVERY.items()) + list(c2_plans.PROMPTS.items()):
+            self.assertIsNone(task_id_re.search(text), f'task-specific ID found in {name}')
+
     def test_cached_provider_binding_and_tamper_detection(self):
         with tempfile.TemporaryDirectory() as td:
             cache_dir = Path(td) / 'cache'
-            inner = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN)
+            inner = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN, model='gpt-6.2-sol', cost_usd=0.015)
             cp = g2_replan.CachedProvider2(inner, cache_dir)
             src = b'print(0)\n'
-            res = make_result(source=src)
+            res = make_result(source=src, time_s=0.04)
             budget = {'actions_used': 2, 'action_limit': 20, 'repairs_used': 0, 'repair_limit': 3, 'seconds_left': 500}
+            tel = {'length_stops': 0, 'format_errors': 0, 'approx_prompt_tokens': 3000}
             pkt1 = g2_replan.build_packet(mode='replan', statement='S', plan_text='P', task_id='t1',
-                                          source=src, result=res, budget_state=budget)
-            pkt2 = g2_replan.build_packet(mode='replan', statement='S', plan_text='P', task_id='t1',
-                                          source=src, result=res, budget_state=budget | {'seconds_left': 100})
+                                          source=src, result=res, budget_state=budget, telemetry=tel)
+            pkt1_same = g2_replan.build_packet(mode='replan', statement='S', plan_text='P', task_id='t1',
+                                               source=src, result=res, budget_state=budget, telemetry=tel)
+            # Identical model-visible content produces byte-identical messages and hits cache
+            self.assertEqual(pkt1['user_message'], pkt1_same['user_message'])
+            self.assertEqual(pkt1['messages_sha256'], pkt1_same['messages_sha256'])
             out1 = cp('G2-replan-v1', pkt1, Path(td) / 'ev1')
-            out2 = cp('G2-replan-v1', pkt2, Path(td) / 'ev2')
-            self.assertEqual(inner.calls, 1)  # replayed despite different nonce & seconds_left
+            out2 = cp('G2-replan-v1', pkt1_same, Path(td) / 'ev2')
+            self.assertEqual(inner.calls, 1)
+            self.assertFalse(out1['cache_hit'])
+            self.assertTrue(out1['fresh_request'])
+            self.assertAlmostEqual(out1['new_spend_usd'], 0.015)
+            self.assertIsNone(out1['original_cost_usd'])
             self.assertTrue(out2['provider'].startswith('replay:'))
+            self.assertTrue(out2['cache_hit'])
+            self.assertFalse(out2['fresh_request'])
             self.assertEqual(out2['cost_usd'], 0.0)
+            self.assertEqual(out2['new_spend_usd'], 0.0)
+            self.assertAlmostEqual(out2['original_cost_usd'], 0.015)
+            self.assertEqual(len(out2['replayed_response_sha256']), 64)
 
-            # Different candidate hash misses cache
-            src2 = b'print(99)\n'
-            pkt3 = g2_replan.build_packet(mode='replan', statement='S', plan_text='P', task_id='t1',
-                                          source=src2, result=make_result(source=src2), budget_state=budget)
+            # ANY model-visible difference MUST miss cache (seconds_left, telemetry, repair_limit, structured fields, model)
             cp_ro = g2_replan.CachedProvider2(inner, cache_dir, allow_new=False)
-            with self.assertRaises(g2_replan.G2Failure) as ctx:
-                cp_ro('G2-replan-v1', pkt3, Path(td) / 'ev3')
-            self.assertEqual(ctx.exception.category, 'artifact_missing')
+            variants = [
+                g2_replan.build_packet(mode='replan', statement='S', plan_text='P', task_id='t1',
+                                       source=src, result=res, budget_state=budget | {'seconds_left': 100}, telemetry=tel),
+                g2_replan.build_packet(mode='replan', statement='S', plan_text='P', task_id='t1',
+                                       source=src, result=res, budget_state=budget | {'repair_limit': 5}, telemetry=tel),
+                g2_replan.build_packet(mode='replan', statement='S', plan_text='P', task_id='t1',
+                                       source=src, result=res, budget_state=budget,
+                                       telemetry=tel | {'length_stops': 1}),
+                g2_replan.build_packet(mode='replan', statement='S', plan_text='P', task_id='t1',
+                                       source=src, result=res, budget_state=budget,
+                                       telemetry=tel | {'approx_prompt_tokens': 12000}),
+                g2_replan.build_packet(mode='replan', statement='S', plan_text='P', task_id='t1',
+                                       source=src, result=make_result(source=src, time_s=1.25),
+                                       budget_state=budget, telemetry=tel),
+                g2_replan.build_packet(mode='replan', statement='S', plan_text='P', task_id='t1',
+                                       source=b'print(99)\n', result=make_result(source=b'print(99)\n'),
+                                       budget_state=budget, telemetry=tel),
+            ]
+            for idx, v_pkt in enumerate(variants):
+                with self.assertRaises(g2_replan.G2Failure, msg=f'variant {idx} should miss cache') as ctx:
+                    cp_ro('G2-replan-v1', v_pkt, Path(td) / f'ev_miss_{idx}')
+                self.assertEqual(ctx.exception.category, 'artifact_missing')
 
-            # Refresh binds ONLY statement + plan, so replays across different candidates
-            inner_ref = g2_replan.FixedProvider2(text=GOOD_G2_REVISE)
+            # Different resolved model in provider config MUST miss cache
+            other_model_cp = g2_replan.CachedProvider2(
+                g2_replan.FixedProvider2(text=GOOD_G2_REPLAN, model='gpt-6.2-other'),
+                cache_dir, allow_new=False,
+            )
+            with self.assertRaises(g2_replan.G2Failure) as ctx_m:
+                other_model_cp('G2-replan-v1', pkt1, Path(td) / 'ev_model_miss')
+            self.assertEqual(ctx_m.exception.category, 'artifact_missing')
+
+            # Refresh packet is statement+plan ONLY, so its full-message hash is stable across seeds/candidates/budgets
+            inner_ref = g2_replan.FixedProvider2(text=GOOD_G2_REVISE, model='gpt-6.2-sol', cost_usd=0.012)
             cp_ref = g2_replan.CachedProvider2(inner_ref, cache_dir)
-            rp1 = g2_replan.build_packet(mode='refresh', statement='S', plan_text='P', task_id='t1', source=src)
-            rp2 = g2_replan.build_packet(mode='refresh', statement='S', plan_text='P', task_id='t1', source=src2)
+            src2 = b'print(99)\n'
+            rp1 = g2_replan.build_packet(mode='refresh', statement='S', plan_text='P', task_id='t1',
+                                         source=src, result=res, budget_state=budget, telemetry=tel)
+            rp2 = g2_replan.build_packet(mode='refresh', statement='S', plan_text='P', task_id='t1',
+                                         source=src2, result=make_result(source=src2),
+                                         budget_state=budget | {'seconds_left': 50},
+                                         telemetry={'length_stops': 3, 'format_errors': 2})
+            self.assertEqual(rp1['user_message'], rp2['user_message'])
+            self.assertEqual(rp1['messages_sha256'], rp2['messages_sha256'])
             cp_ref('G2-refresh-v1', rp1, Path(td) / 'evr1')
             r2 = cp_ref('G2-refresh-v1', rp2, Path(td) / 'evr2')
             self.assertEqual(inner_ref.calls, 1)
-            self.assertTrue(r2['provider'].startswith('replay:'))
+            self.assertTrue(r2['cache_hit'])
+            self.assertEqual(r2['new_spend_usd'], 0.0)
+            self.assertAlmostEqual(r2['original_cost_usd'], 0.012)
 
-            # Tampered cache file fails with replay_mismatch
+            # Tamper checks: text, non-text response field (cost_usd), user_message_sha256, messages_sha256, response_sha256
             cached_path = next(cache_dir.glob('G2-replan-v1-*.json'))
-            raw = json.loads(cached_path.read_text(encoding='utf-8'))
-            raw['response']['text'] = raw['response']['text'] + ' tampered'
-            write_json(cached_path, raw)
-            with self.assertRaises(g2_replan.G2Failure) as ctx2:
-                cp('G2-replan-v1', pkt1, Path(td) / 'ev4')
-            self.assertEqual(ctx2.exception.category, 'replay_mismatch')
+            original_raw = json.loads(cached_path.read_text(encoding='utf-8'))
+            tamper_cases = [
+                lambda d: d['response'].__setitem__('text', d['response']['text'] + ' tampered'),
+                lambda d: d['response'].__setitem__('cost_usd', 9.99),
+                lambda d: d.__setitem__('packet_user_message_sha256', '0' * 64),
+                lambda d: d.__setitem__('messages_sha256', '0' * 64),
+                lambda d: d.__setitem__('response_sha256', '0' * 64),
+                lambda d: d.__setitem__('schema', 'old-v1'),
+            ]
+            for idx, mutate in enumerate(tamper_cases):
+                copy_raw = json.loads(json.dumps(original_raw))
+                mutate(copy_raw)
+                write_json(cached_path, copy_raw)
+                with self.assertRaises(g2_replan.G2Failure, msg=f'tamper case {idx}') as ctx_t:
+                    cp('G2-replan-v1', pkt1, Path(td) / f'ev_tamper_{idx}')
+                self.assertEqual(ctx_t.exception.category, 'replay_mismatch')
+
+    def test_controller_records_cache_hits_fresh_requests_and_spend_separation(self):
+        with tempfile.TemporaryDirectory() as td:
+            cache_dir = Path(td) / 'cache'
+            inner = g2_replan.FixedProvider2(text=GOOD_G2_REVISE, model='gpt-6.2-sol', cost_usd=0.014)
+            cp = g2_replan.CachedProvider2(inner, cache_dir)
+            src = b'print(0)\n'
+
+            # Run 1: fresh request
+            c1 = g2_replan.GController2(mode='refresh', provider=cp, statement='S', plan_text='P',
+                                        task_id='t1', out_dir=Path(td) / 'run1', trigger_policy='strict')
+            b1 = FakeBudget(actions=2)
+            e1 = FakeEnv(b1, source=src)
+            a1 = FakeAgent(e1)
+            self.assertTrue(c1.on_public_result(result=make_result(source=src), source=src,
+                                                digest=sha256_bytes(src), budget=b1, deadline=e1.deadline))
+            self.assertEqual(len(c1.deliver(a1)), 1)
+            self.assertEqual(c1.record['fresh_requests'], 1)
+            self.assertEqual(c1.record['cache_hits'], 0)
+            self.assertAlmostEqual(c1.record['new_spend_usd'], 0.014)
+            self.assertEqual(c1.record['replayed_historical_cost_usd'], 0.0)
+            self.assertTrue(c1.record['interventions'][0]['fresh_request'])
+            self.assertFalse(c1.record['interventions'][0]['cache_hit'])
+
+            # Run 2 (different seed/candidate): cache hit!
+            src2 = b'print(42)\n'
+            c2 = g2_replan.GController2(mode='refresh', provider=cp, statement='S', plan_text='P',
+                                        task_id='t1', out_dir=Path(td) / 'run2', trigger_policy='strict')
+            b2 = FakeBudget(actions=3)
+            e2 = FakeEnv(b2, source=src2)
+            a2 = FakeAgent(e2)
+            self.assertTrue(c2.on_public_result(result=make_result(source=src2), source=src2,
+                                                digest=sha256_bytes(src2), budget=b2, deadline=e2.deadline))
+            self.assertEqual(len(c2.deliver(a2)), 1)
+            self.assertEqual(inner.calls, 1)
+            self.assertEqual(c2.record['fresh_requests'], 0)
+            self.assertEqual(c2.record['cache_hits'], 1)
+            self.assertEqual(c2.record['new_spend_usd'], 0.0)
+            self.assertAlmostEqual(c2.record['replayed_historical_cost_usd'], 0.014)
+            self.assertTrue(c2.record['interventions'][0]['cache_hit'])
+            self.assertFalse(c2.record['interventions'][0]['fresh_request'])
 
     def test_api_provider_ledger_enforcement(self):
         with tempfile.TemporaryDirectory() as td:
@@ -312,6 +416,9 @@ class TestG2Replan(unittest.TestCase):
             transport, calls = make_fake_transport(GOOD_G2_REPLAN)
             prov = g2_replan.ApiProvider2(purpose='test-g2', ledger_path=lp, transport=transport,
                                           allow_noncanonical=True)
+            self.assertEqual(prov.model, 'test-model')
+            live_prov = g2_replan.ApiProvider2(purpose='test-g2', ledger_path=lp, allow_noncanonical=True)
+            self.assertEqual(live_prov.model, ledger_fg.PINNED_API_MODEL)
             src = b'print(0)\n'
             pkt = g2_replan.build_packet(mode='replan', statement='S', plan_text='P', task_id='t1',
                                          source=src, result=make_result(source=src),
@@ -320,6 +427,7 @@ class TestG2Replan(unittest.TestCase):
             res = prov('G2-replan-v1', pkt, Path(td) / 'ev1')
             self.assertEqual(len(calls), 1)
             self.assertEqual(res['provider'], 'openai-api')
+            self.assertEqual(res['model'], 'test-model')
             self.assertEqual(res['ledger_index'], 0)
 
             # Second request must refuse with budget_exhausted (max_requests=1)
@@ -415,6 +523,8 @@ class TestG2Replan(unittest.TestCase):
                                                  source=src2, digest=sha256_bytes(src2), budget=b1, deadline=e1.deadline))
             self.assertFalse(c1.record['trigger_observed'])
             self.assertEqual(prov1.calls, 0)
+            c1.finalize([], [])
+            self.assertTrue(c1.record['deferred_passed_without_trigger'])
 
             # 2) Second failure fires!
             prov2 = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN)
@@ -432,7 +542,7 @@ class TestG2Replan(unittest.TestCase):
             self.assertEqual(len(c2.deliver(a2)), 1)
             self.assertEqual(prov2.calls, 1)
 
-            # 3) Identical rewrite stall after failure #1 fires stall guard!
+            # 3) Identical rewrite stall after failure #1 fires stall guard (and tags both hashes)!
             prov3 = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN)
             c3 = g2_replan.GController2(mode='replan', provider=prov3, statement='S', plan_text='P',
                                         task_id='t1', out_dir=Path(td) / 'd3', trigger_policy='defer')
@@ -442,10 +552,257 @@ class TestG2Replan(unittest.TestCase):
             self.assertFalse(c3.on_public_result(result=make_result(source=src1), source=src1,
                                                  digest=sha256_bytes(src1), budget=b3, deadline=e3.deadline))
             b3.actions = 3
-            e3.evidence.append({'command': 'cat > /workspace/solution.py', 'recognized_public_test': False})
+            e3.evidence.append({'action': 3, 'command': 'cat > /workspace/solution.py', 'recognized_public_test': False})
             self.assertTrue(c3.observe_non_test_step(a3))
             self.assertEqual(c3.record['trigger_reason'], 'deferred_identical_rewrite_stall')
             self.assertEqual(len(c3.deliver(a3)), 1)
+            iv3 = c3.record['interventions'][0]
+            self.assertEqual(iv3['last_judged_sha256'], sha256_bytes(src1))
+            self.assertEqual(iv3['current_sha256'], sha256_bytes(src1))
+
+    def test_defer_read_only_solution_commands_and_untested_edit_skip(self):
+        with tempfile.TemporaryDirectory() as td:
+            src1, src2 = b'print(0)\n', b'print(1)\n'
+            # Read-only command mentioning solution.py MUST NOT count as an identical rewrite;
+            # editing to src2 and then running a non-test command MUST NOT deliver stale src1!
+            prov = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN)
+            ctrl = g2_replan.GController2(mode='replan', provider=prov, statement='S', plan_text='P',
+                                          task_id='t1', out_dir=Path(td) / 'ro', trigger_policy='defer')
+            b = FakeBudget(actions=2)
+            e = FakeEnv(b, source=src1)
+            a = FakeAgent(e)
+            e.evidence.append({'action': 2, 'command': 'python -I /public/check.py', 'recognized_public_test': True})
+            self.assertFalse(ctrl.on_public_result(result=make_result(source=src1), source=src1,
+                                                   digest=sha256_bytes(src1), budget=b, deadline=e.deadline))
+
+            # Step 3: read-only cat of solution.py -> NOT a write, NOT a stall
+            b.actions = 3
+            e.evidence.append({'action': 3, 'command': 'cat /workspace/solution.py', 'recognized_public_test': False})
+            self.assertFalse(ctrl.observe_non_test_step(a))
+            self.assertIsNone(ctrl.pending)
+
+            # Step 4: edit solution.py to untested src2 -> 2nd non-test action, but hash differs -> SKIP stale stall!
+            b.actions = 4
+            e.source = src2
+            e.evidence.append({'action': 4, 'command': 'cat > /workspace/solution.py', 'recognized_public_test': False})
+            self.assertFalse(ctrl.observe_non_test_step(a))
+            self.assertIsNone(ctrl.pending)
+            self.assertEqual(len(ctrl.record['deferred_stall_skips']), 1)
+            skip = ctrl.record['deferred_stall_skips'][0]
+            self.assertEqual(skip['reason'], 'untested_edit_hash_mismatch')
+            self.assertEqual(skip['last_judged_sha256'], sha256_bytes(src1))
+            self.assertEqual(skip['current_sha256'], sha256_bytes(src2))
+
+            # Step 5: public pass on src2 -> zero frontier calls!
+            b.actions = 5
+            self.assertFalse(ctrl.on_public_result(result=make_result(status='pass', source=src2, passed=2, total=2),
+                                                   source=src2, digest=sha256_bytes(src2), budget=b, deadline=e.deadline))
+            self.assertEqual(prov.calls, 0)
+            self.assertFalse(ctrl.record['trigger_observed'])
+
+            # Also verify defense-in-depth inside deliver(): if file mutates after arming, refuse stale delivery
+            prov2 = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN)
+            c2 = g2_replan.GController2(mode='replan', provider=prov2, statement='S', plan_text='P',
+                                        task_id='t1', out_dir=Path(td) / 'ro2', trigger_policy='defer')
+            b2 = FakeBudget(actions=2)
+            e2 = FakeEnv(b2, source=src1)
+            a2 = FakeAgent(e2)
+            c2.on_public_result(result=make_result(source=src1), source=src1,
+                                digest=sha256_bytes(src1), budget=b2, deadline=e2.deadline)
+            b2.actions = 3
+            e2.evidence.append({'action': 3, 'command': 'cat > /workspace/solution.py', 'recognized_public_test': False})
+            self.assertTrue(c2.observe_non_test_step(a2))
+            e2.source = src2  # mutated before deliver!
+            self.assertIsNone(c2.deliver(a2))
+            self.assertEqual(prov2.calls, 0)
+            self.assertFalse(c2.record['trigger_observed'])
+            self.assertEqual(c2.record['deferred_stall_skips'][-1]['reason'], 'deliver_stale_snapshot_mismatch')
+
+    def test_defer_no_action_exits_and_repeated_identical_commands(self):
+        with tempfile.TemporaryDirectory() as td:
+            src1 = b'print(0)\n'
+            # 1) Real no-action steps / exit: stale env.evidence[-1] MUST NOT be re-read or trigger a stall!
+            prov1 = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN)
+            c1 = g2_replan.GController2(mode='replan', provider=prov1, statement='S', plan_text='P',
+                                        task_id='t1', out_dir=Path(td) / 'na1', trigger_policy='defer')
+            b1 = FakeBudget(actions=1)
+            e1 = FakeEnv(b1, source=src1)
+            a1 = FakeAgent(e1)
+            # Action 1 (pre-failure): write solution.py
+            e1.evidence.append({'action': 1, 'command': 'cat > /workspace/solution.py', 'recognized_public_test': False})
+            self.assertFalse(c1.observe_non_test_step(a1))
+            # Action 2: public failure #1
+            b1.actions = 2
+            e1.evidence.append({'action': 2, 'command': 'python -I /public/check.py', 'recognized_public_test': True})
+            self.assertFalse(c1.on_public_result(result=make_result(source=src1), source=src1,
+                                                 digest=sha256_bytes(src1), budget=b1, deadline=e1.deadline))
+            # Two consecutive no-action steps (no new evidence, budget.actions stays 2) -> MUST NOT trigger!
+            self.assertFalse(c1.observe_non_test_step(a1))
+            self.assertFalse(c1.observe_non_test_step(a1))
+            self.assertIsNone(c1.pending)
+            self.assertEqual(c1._non_test_actions_since_first_failure, 0)
+            # Agent exits without triggering -> finalize cleanly records deferred_exited_without_trigger
+            rec1 = c1.finalize(a1.messages, e1.evidence)
+            self.assertTrue(rec1['deferred_exited_without_trigger'])
+            self.assertFalse(rec1['deferred_passed_without_trigger'])
+            self.assertFalse(rec1['delivered'])
+            self.assertEqual(prov1.calls, 0)
+
+            # 2) Repeated identical read/debug command after failure #1 fires deferred_repeated_command_stall on 2nd run
+            prov2 = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN)
+            c2 = g2_replan.GController2(mode='replan', provider=prov2, statement='S', plan_text='P',
+                                        task_id='t1', out_dir=Path(td) / 'rc2', trigger_policy='defer')
+            b2 = FakeBudget(actions=2)
+            e2 = FakeEnv(b2, source=src1)
+            a2 = FakeAgent(e2)
+            e2.evidence.append({'action': 2, 'command': 'python -I /public/check.py', 'recognized_public_test': True})
+            c2.on_public_result(result=make_result(source=src1), source=src1,
+                                digest=sha256_bytes(src1), budget=b2, deadline=e2.deadline)
+            b2.actions = 3
+            e2.evidence.append({'action': 3, 'command': 'python /workspace/solution.py < in.txt', 'recognized_public_test': False})
+            self.assertFalse(c2.observe_non_test_step(a2))  # 1st debug run allowed
+            b2.actions = 4
+            e2.evidence.append({'action': 4, 'command': 'python /workspace/solution.py < in.txt', 'recognized_public_test': False})
+            self.assertTrue(c2.observe_non_test_step(a2))   # 2nd identical command -> stall!
+            self.assertEqual(c2.record['trigger_reason'], 'deferred_repeated_command_stall')
+            self.assertEqual(len(c2.deliver(a2)), 1)
+
+    def test_defer_format_and_length_stop_invariants(self):
+        with tempfile.TemporaryDirectory() as td:
+            src1, src2 = b'print(0)\n', b'print(1)\n'
+            res1 = make_result(source=src1)
+
+            # 1) Pre-failure length-stop MUST NOT falsely fire after failure #1 on a normal read command
+            prov1 = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN)
+            c1 = g2_replan.GController2(mode='replan', provider=prov1, statement='S', plan_text='P',
+                                        task_id='t1', out_dir=Path(td) / 'fl1', trigger_policy='defer')
+            b1 = FakeBudget(actions=2)
+            e1 = FakeEnv(b1, source=src1)
+            a1 = FakeAgent(e1, messages=[
+                {'role': 'system', 'content': 'sys'},
+                {'role': 'user', 'content': 'task'},
+                {'role': 'assistant', 'content': 'long truncated...', 'extra': {'finish_reason': 'length'}},
+                {'role': 'user', 'content': 'FormatError: unclosed fence', 'extra': {'exception_type': 'FormatError'}},
+                {'role': 'assistant', 'content': 'check'},
+                {'role': 'user', 'content': res1['report']},
+            ])
+            e1.evidence.append({'action': 2, 'command': 'python -I /public/check.py', 'recognized_public_test': True})
+            c1.on_public_result(result=res1, source=src1, digest=sha256_bytes(src1), budget=b1, deadline=e1.deadline)
+            b1.actions = 3
+            e1.evidence.append({'action': 3, 'command': 'cat /workspace/solution.py', 'recognized_public_test': False})
+            self.assertFalse(c1.observe_non_test_step(a1))  # pre-failure length stop ignored!
+
+            # 2) Post-failure length stop caught immediately by observe_format_error when snapshot matches
+            a1.messages.append({'role': 'assistant', 'content': 'truncated again', 'extra': {'finish_reason': 'length'}})
+            a1.messages.append({'role': 'user', 'content': 'FormatError: length', 'extra': {'exception_type': 'FormatError'}})
+            self.assertTrue(c1.observe_format_error(a1))
+            self.assertEqual(c1.record['trigger_reason'], 'deferred_length_stop_stall')
+            self.assertEqual(len(c1.deliver(a1)), 1)
+
+            # 3) Post-failure FormatError (non-length) caught even on the NEXT normal command (where latest msg is 'stop')
+            prov2 = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN)
+            c2 = g2_replan.GController2(mode='replan', provider=prov2, statement='S', plan_text='P',
+                                        task_id='t1', out_dir=Path(td) / 'fl2', trigger_policy='defer')
+            b2 = FakeBudget(actions=2)
+            e2 = FakeEnv(b2, source=src1)
+            a2 = FakeAgent(e2, messages=[
+                {'role': 'system', 'content': 'sys'},
+                {'role': 'user', 'content': res1['report']},
+            ])
+            e2.evidence.append({'action': 2, 'command': 'python -I /public/check.py', 'recognized_public_test': True})
+            c2.on_public_result(result=res1, source=src1, digest=sha256_bytes(src1), budget=b2, deadline=e2.deadline)
+            a2.messages.append({'role': 'assistant', 'content': 'oops no fence', 'extra': {'finish_reason': 'stop'}})
+            a2.messages.append({'role': 'user', 'content': 'Rejected: format error', 'extra': {'exception_type': 'FormatError'}})
+            # Subsequent valid read command arrives in execute_actions -> observe_non_test_step still catches post-failure FormatError!
+            a2.messages.append({'role': 'assistant', 'content': 'cat /workspace/solution.py', 'extra': {'finish_reason': 'stop'}})
+            b2.actions = 3
+            e2.evidence.append({'action': 3, 'command': 'cat /workspace/solution.py', 'recognized_public_test': False})
+            self.assertTrue(c2.observe_non_test_step(a2))
+            self.assertEqual(c2.record['trigger_reason'], 'deferred_format_error_stall')
+            self.assertEqual(len(c2.deliver(a2)), 1)
+
+            # 4) Post-failure FormatError after an untested edit MUST NOT send stale snapshot!
+            prov3 = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN)
+            c3 = g2_replan.GController2(mode='replan', provider=prov3, statement='S', plan_text='P',
+                                        task_id='t1', out_dir=Path(td) / 'fl3', trigger_policy='defer')
+            b3 = FakeBudget(actions=2)
+            e3 = FakeEnv(b3, source=src1)
+            a3 = FakeAgent(e3, messages=[{'role': 'user', 'content': res1['report']}])
+            c3.on_public_result(result=res1, source=src1, digest=sha256_bytes(src1), budget=b3, deadline=e3.deadline)
+            e3.source = src2  # untested edit on disk
+            a3.messages.append({'role': 'user', 'content': 'FormatError', 'extra': {'exception_type': 'FormatError'}})
+            self.assertFalse(c3.observe_format_error(a3))
+            self.assertEqual(c3.record['deferred_stall_skips'][-1]['reason'], 'untested_edit_hash_mismatch')
+            self.assertEqual(prov3.calls, 0)
+
+    def test_unqualified_verdicts_never_trigger_or_increment_multi2_counter(self):
+        with tempfile.TemporaryDirectory() as td:
+            src1, src2, src3 = b'print(1)\n', b'print(2)\n', b'print(3)\n'
+
+            # 1) Unqualified results never trigger strict or defer
+            for policy in ('strict', 'defer', 'multi2'):
+                prov = g2_replan.FixedProvider2(text=GOOD_G2_REPLAN)
+                ctrl = g2_replan.GController2(mode='replan', provider=prov, statement='S', plan_text='P',
+                                              task_id='t1', out_dir=Path(td) / f'unq_{policy}', trigger_policy=policy)
+                b = FakeBudget(actions=2)
+                e = FakeEnv(b, source=src1)
+                bad_results = [
+                    (make_result(verdict='MLE', source=src1), src1),
+                    (make_result(verdict='IE', source=src1), src1),
+                    (make_result(verdict=None, source=src1), src1),
+                    (make_result(verdict='WA', source=src1) | {'code_sha256': None}, src1),
+                    (make_result(verdict='WA', source=src1) | {'code_sha256': '0' * 64}, src1),
+                    (make_result(verdict='WA', source=src1) | {'suite': 'hidden'}, src1),
+                    (make_result(verdict='WA', source=b''), b''),
+                ]
+                for res, src in bad_results:
+                    b.actions += 1
+                    self.assertFalse(ctrl.on_public_result(result=res, source=src,
+                                                           digest=sha256_bytes(src) if src else None,
+                                                           budget=b, deadline=e.deadline))
+                self.assertFalse(ctrl.record['trigger_observed'])
+                self.assertEqual(ctrl.record['later_public_failures'], 0)
+                self.assertEqual(ctrl._post_review_failures, 0)
+
+            # 2) Multi2: unqualified post-review failures & unchanged candidate failures MUST NOT advance counter!
+            prov_m = g2_replan.FixedProvider2(texts=[GOOD_G2_REPLAN, GOOD_G2_REVISE])
+            ctrl_m = g2_replan.GController2(mode='replan', provider=prov_m, statement='S', plan_text='P',
+                                            task_id='t1', out_dir=Path(td) / 'm2_unq', trigger_policy='multi2')
+            b = FakeBudget(actions=2, action_limit=20)
+            e = FakeEnv(b, source=src1)
+            a = FakeAgent(e)
+            # Review #1 on WA (src1)
+            self.assertTrue(ctrl_m.on_public_result(result=make_result(verdict='WA', source=src1), source=src1,
+                                                    digest=sha256_bytes(src1), budget=b, deadline=e.deadline))
+            self.assertEqual(len(ctrl_m.deliver(a)), 1)
+
+            # Feed 2 unqualified post-review failures + 1 unchanged-candidate WA failure
+            b.actions = 4
+            self.assertFalse(ctrl_m.on_public_result(result=make_result(verdict='MLE', source=src2), source=src2,
+                                                     digest=sha256_bytes(src2), budget=b, deadline=e.deadline))
+            b.actions = 5
+            self.assertFalse(ctrl_m.on_public_result(result=make_result(verdict='WA', source=src2) | {'code_sha256': None},
+                                                     source=src2, digest=sha256_bytes(src2), budget=b, deadline=e.deadline))
+            b.actions = 6
+            self.assertFalse(ctrl_m.on_public_result(result=make_result(verdict='WA', source=src1), source=src1,
+                                                     digest=sha256_bytes(src1), budget=b, deadline=e.deadline))
+            # later_public_failures counted only the 1 qualifying failure (src1), and _post_review_failures is STILL 0!
+            self.assertEqual(ctrl_m.record['later_public_failures'], 1)
+            self.assertEqual(ctrl_m._post_review_failures, 0)
+
+            # 1st qualifying same-verdict WA on changed src2 -> _post_review_failures == 1 (< 2) -> does NOT fire yet!
+            b.actions = 8
+            self.assertFalse(ctrl_m.on_public_result(result=make_result(verdict='WA', source=src2), source=src2,
+                                                     digest=sha256_bytes(src2), budget=b, deadline=e.deadline))
+            self.assertEqual(ctrl_m._post_review_failures, 1)
+
+            # 2nd qualifying same-verdict WA on changed src3 -> _post_review_failures == 2 -> fires multi2_repeat_failure!
+            b.actions = 10
+            self.assertTrue(ctrl_m.on_public_result(result=make_result(verdict='WA', source=src3), source=src3,
+                                                    digest=sha256_bytes(src3), budget=b, deadline=e.deadline))
+            self.assertIn('multi2_repeat_failure', ctrl_m.pending['trigger_reason'])
+            self.assertEqual(len(ctrl_m.deliver(a)), 1)
+            self.assertEqual(ctrl_m.record['delivered_count'], 2)
 
     def test_controller_multi2_bounded_second_review(self):
         with tempfile.TemporaryDirectory() as td:
@@ -525,6 +882,10 @@ class TestC2PlansAndRunnerIntegration(unittest.TestCase):
             self.assertFalse(cached)
             self.assertEqual(len(calls), 1)
             self.assertTrue(out_path.is_file())
+            self.assertEqual(len(rec['messages_sha256']), 64)
+            self.assertEqual(len(rec['user_message_sha256']), 64)
+            self.assertEqual(len(rec['response_sha256']), 64)
+            self.assertEqual(rec['binding']['provider_config']['model'], 'test-model')
 
             # Second call hits cache with zero new API calls
             _, _, cached2 = c2_plans.author_c2_plan(
@@ -535,7 +896,7 @@ class TestC2PlansAndRunnerIntegration(unittest.TestCase):
             self.assertTrue(cached2)
             self.assertEqual(len(calls), 1)
 
-            # Strict loading succeeds and records combined upfront cost
+            # Strict loading succeeds and records combined upfront cost + spend separation
             text, tmpl, prov = c2_plans.load_c2_plan(
                 out_path, stmt, 'lcb-atcoder-t1', expected_mode='refined',
                 plan_v1_text=plan_v1, plan_v1_raw={'cost_usd': 0.01, 'usage': {'prompt_tokens': 100}},
@@ -544,6 +905,11 @@ class TestC2PlansAndRunnerIntegration(unittest.TestCase):
             self.assertEqual(text, GOOD_C2_PLAN.strip())
             self.assertEqual(tmpl, guidance.INJECTION['inject-v1']['plan'])
             self.assertGreater(prov['total_upfront_cost_usd'], 0.01)
+            self.assertEqual(prov['messages_sha256'], rec['messages_sha256'])
+            self.assertEqual(prov['response_sha256'], rec['response_sha256'])
+            self.assertTrue(prov['cache_hit'])
+            self.assertEqual(prov['new_spend_usd'], 0.0)
+            self.assertEqual(prov['historical_cost_usd'], rec['cost_usd'])
 
             # Statement or plan_v1 mismatch fails loudly
             with self.assertRaises(ValueError):
@@ -553,8 +919,26 @@ class TestC2PlansAndRunnerIntegration(unittest.TestCase):
                 c2_plans.load_c2_plan(out_path, stmt, 'lcb-atcoder-t1',
                                       expected_mode='refined', plan_v1_text='DIFFERENT PLAN')
 
+            # Tampering with messages_sha256, response_sha256, cost_usd, api_model, or stripping v2 binding fails loudly
+            orig = json.loads(out_path.read_text(encoding='utf-8'))
+            for idx, mutate in enumerate([
+                lambda d: d.__setitem__('messages_sha256', '0' * 64),
+                lambda d: d.__setitem__('user_message_sha256', '0' * 64),
+                lambda d: d.__setitem__('response_sha256', '0' * 64),
+                lambda d: d.__setitem__('cost_usd', 99.0),
+                lambda d: d.__setitem__('api_model', 'other-model'),
+                lambda d: d['binding'].pop('schema', None),
+            ]):
+                tampered_path = td / f'tampered_{idx}.json'
+                copy_d = json.loads(json.dumps(orig))
+                mutate(copy_d)
+                write_json(tampered_path, copy_d)
+                with self.assertRaises(ValueError, msg=f'C2 tamper case {idx}'):
+                    c2_plans.load_c2_plan(tampered_path, stmt, 'lcb-atcoder-t1',
+                                          expected_mode='refined', plan_v1_text=plan_v1)
+
             # Author C2-direct (no plan_v1 required)
-            d_path, _, d_cached = c2_plans.author_c2_plan(
+            d_path, d_rec, d_cached = c2_plans.author_c2_plan(
                 mode='direct', task_id='lcb-atcoder-t1', statement=stmt, out_dir=td / 'c2',
                 ledger_path=lp, transport=transport, allow_noncanonical=True,
             )
@@ -563,6 +947,7 @@ class TestC2PlansAndRunnerIntegration(unittest.TestCase):
             d_text, _, d_prov = c2_plans.load_c2_plan(d_path, stmt, 'lcb-atcoder-t1', expected_mode='direct')
             self.assertEqual(d_text, GOOD_C2_PLAN.strip())
             self.assertEqual(d_prov['mode'], 'direct')
+            self.assertEqual(d_prov['messages_sha256'], d_rec['messages_sha256'])
 
     def test_runner_hooks_and_plan_g2_specs(self):
         # Frozen arms preserved + G2/C2 arms registered

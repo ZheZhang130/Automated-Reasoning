@@ -16,13 +16,14 @@ import argparse
 import json
 import os
 import re
-import secrets
 from pathlib import Path
 
 from guided_agent import guidance
 from guided_agent.common import read_json, sha256_file, sha256_text, utc_now, write_json
 from guided_agent.diagnosis import SUBMISSION_CONTRACT
 from guided_agent.tasks import load_statement
+
+BINDING_SCHEMA = 'c2-binding-v2'
 
 MAX_WORDS_VALID = 850
 MODES = ('refined', 'direct')
@@ -141,13 +142,71 @@ def validate(prompt_id, text):
     return problems
 
 
+def build_messages(mode, packet):
+    """Return the exact system + user chat messages sent for C2 authoring."""
+    prompt_id = MODE_PROMPT[mode]
+    return [
+        {'role': 'system', 'content': PROMPTS[prompt_id]},
+        {'role': 'user', 'content': packet['user_message']},
+    ]
+
+
+def messages_sha256(messages):
+    """Canonical SHA-256 of the exact messages list sent to the provider."""
+    return sha256_text(json.dumps(messages, sort_keys=True))
+
+
+def response_sha256(*, text, provider, requested_model, api_model, observed_model,
+                    reasoning_effort, usage, cost_usd, request_id, ledger_index):
+    """Canonical SHA-256 of the stored C2 response fields."""
+    payload = {
+        'text': text,
+        'provider': provider,
+        'requested_model': requested_model,
+        'api_model': api_model,
+        'observed_model': observed_model,
+        'reasoning_effort': reasoning_effort,
+        'usage': usage,
+        'cost_usd': cost_usd,
+        'request_id': request_id,
+        'ledger_index': ledger_index,
+    }
+    return sha256_text(json.dumps(payload, sort_keys=True))
+
+
+def _record_response_sha256(record):
+    return response_sha256(
+        text=record.get('text'),
+        provider=record.get('provider'),
+        requested_model=record.get('requested_model'),
+        api_model=record.get('api_model'),
+        observed_model=record.get('observed_model'),
+        reasoning_effort=record.get('reasoning_effort'),
+        usage=record.get('usage'),
+        cost_usd=record.get('cost_usd'),
+        request_id=record.get('request_id'),
+        ledger_index=record.get('ledger_index'),
+    )
+
+
 def build_packet(*, mode, statement, task_id, plan_v1_text=None):
-    """Build untrusted-data user message for C2 authoring."""
+    """Build untrusted-data user message for C2 authoring.
+
+    The 12-hex-char boundary nonce is derived deterministically from the exact content so that
+    identical inputs produce byte-identical full messages verifiable on load.
+    """
     if mode not in MODES:
         raise ValueError(f'Unknown C2 mode {mode!r}')
     if mode == 'refined' and not plan_v1_text:
         raise ValueError('C2-refined requires plan_v1_text')
-    nonce = secrets.token_hex(6)
+    nonce_basis = {
+        'mode': mode,
+        'statement': statement.rstrip(),
+        'contract': SUBMISSION_CONTRACT,
+    }
+    if mode == 'refined':
+        nonce_basis['plan_v1'] = plan_v1_text.rstrip()
+    nonce = sha256_text(json.dumps(nonce_basis, sort_keys=True))[:12]
 
     def block(name, body):
         return f'<<<DATA-{nonce} {name}>>>\n{body.rstrip()}\n<<<END-DATA-{nonce}>>>'
@@ -167,17 +226,24 @@ def build_packet(*, mode, statement, task_id, plan_v1_text=None):
         packet['plan_v1_sha256'] = sha256_text(plan_v1_text)
     user = '\n\n'.join(parts)
     packet.update(user_message=user, user_message_sha256=sha256_text(user))
+    packet['messages_sha256'] = messages_sha256(build_messages(mode, packet))
     return packet
 
 
-def binding_key(*, mode, statement_sha256, plan_v1_sha256=None, provider_config=None):
+def binding_key(*, mode, statement_sha256, plan_v1_sha256=None, provider_config=None,
+                messages_sha256_val=None, user_message_sha256=None):
     prompt_id = MODE_PROMPT[mode]
     key = {
+        'schema': BINDING_SCHEMA,
         'prompt_id': prompt_id,
         'prompt_sha256': sha256_text(PROMPTS[prompt_id]),
-        'provider_config': provider_config or {},
+        'provider_config': dict(provider_config or {}),
         'statement_sha256': statement_sha256,
     }
+    if messages_sha256_val is not None:
+        key['messages_sha256'] = messages_sha256_val
+    if user_message_sha256 is not None:
+        key['user_message_sha256'] = user_message_sha256
     if mode == 'refined':
         key['plan_v1_sha256'] = plan_v1_sha256
     return key
@@ -207,35 +273,47 @@ def author_c2_plan(*, mode, task_id, statement, out_dir, plan_v1_text=None, plan
     prompt_id = MODE_PROMPT[mode]
     out_dir = Path(out_dir)
     out_path = artifact_path(out_dir, task_id, mode)
+    packet = build_packet(mode=mode, statement=statement, task_id=task_id, plan_v1_text=plan_v1_text)
+    messages = build_messages(mode, packet)
+    msg_sha = messages_sha256(messages)
+    resolved_model = 'test-model' if transport is not None else ledger_fg.PINNED_API_MODEL
     provider_config = {
         'provider': 'openai-api',
+        'model': resolved_model,
         'effort': effort,
         'max_completion_tokens': max_completion_tokens,
     }
     key = binding_key(
         mode=mode,
-        statement_sha256=sha256_text(statement),
-        plan_v1_sha256=sha256_text(plan_v1_text) if mode == 'refined' else None,
+        statement_sha256=packet['statement_sha256'],
+        plan_v1_sha256=packet.get('plan_v1_sha256'),
         provider_config=provider_config,
+        messages_sha256_val=msg_sha,
+        user_message_sha256=packet['user_message_sha256'],
     )
     if out_path.is_file() and not overwrite:
         existing = read_json(out_path)
         text = existing.get('text') or ''
-        if (existing.get('binding') == key and existing.get('task_id') == task_id
-                and existing.get('text_sha256') == sha256_text(text) and not validate(prompt_id, text)):
+        if (existing.get('binding') == key
+                and existing.get('task_id') == task_id
+                and existing.get('messages_sha256') == msg_sha
+                and existing.get('user_message_sha256') == packet['user_message_sha256']
+                and existing.get('api_model') == resolved_model
+                and existing.get('text_sha256') == sha256_text(text)
+                and existing.get('response_sha256') == _record_response_sha256(existing)
+                and not validate(prompt_id, text)):
             return out_path, existing, True
-        raise ValueError(f'Existing C2 artifact at {out_path} does not match current binding/prompt; refusing overwrite')
+        raise ValueError(f'Existing C2 artifact at {out_path} does not match current binding/messages/response; refusing overwrite')
 
-    packet = build_packet(mode=mode, statement=statement, task_id=task_id, plan_v1_text=plan_v1_text)
     result = ledger_fg.api_chat(
-        messages=[{'role': 'system', 'content': PROMPTS[prompt_id]},
-                  {'role': 'user', 'content': packet['user_message']}],
+        messages=messages,
         entry={
             'kind': 'c2-' + mode,
             'prompt_id': prompt_id,
             'purpose': purpose or f'fg2-c2-{mode}',
             'task_id': task_id,
             'arm': 'C2-' + mode,
+            'messages_sha256': msg_sha,
         },
         ledger_path=ledger_path or ledger_fg.CANONICAL_LEDGER,
         max_completion_tokens=max_completion_tokens,
@@ -246,11 +324,26 @@ def author_c2_plan(*, mode, task_id, statement, out_dir, plan_v1_text=None, plan
     )
     if result['finish_reason'] != 'stop':
         raise RuntimeError(f"C2 authoring incomplete: finish_reason={result['finish_reason']}")
+    if result.get('api_model') != resolved_model:
+        raise RuntimeError(f"C2 api_model mismatch: expected {resolved_model!r}, got {result.get('api_model')!r}")
     text = (result['text'] or '').strip()
     problems = validate(prompt_id, text)
     if problems:
         raise ValueError('C2 plan failed validation: ' + '; '.join(problems))
 
+    observed_model = (result.get('payload') or {}).get('model')
+    resp_sha = response_sha256(
+        text=text,
+        provider='openai-api',
+        requested_model=result['configured_model'],
+        api_model=result['api_model'],
+        observed_model=observed_model,
+        reasoning_effort=effort,
+        usage=result['usage'],
+        cost_usd=result['cost_usd'],
+        request_id=result['request_id'],
+        ledger_index=result['ledger_index'],
+    )
     record = {
         'schema': 'csc2108-c2-plan-v1',
         'kind': 'c2-plan',
@@ -261,15 +354,18 @@ def author_c2_plan(*, mode, task_id, statement, out_dir, plan_v1_text=None, plan
         'provider': 'openai-api',
         'requested_model': result['configured_model'],
         'api_model': result['api_model'],
-        'observed_model': (result.get('payload') or {}).get('model'),
+        'observed_model': observed_model,
         'reasoning_effort': effort,
         'statement_sha256': packet['statement_sha256'],
         'plan_v1_sha256': packet.get('plan_v1_sha256'),
         'plan_v1_artifact': str(plan_v1_path) if plan_v1_path else None,
         'plan_v1_artifact_sha256': sha256_file(plan_v1_path) if plan_v1_path and Path(plan_v1_path).is_file() else None,
+        'messages_sha256': msg_sha,
+        'user_message_sha256': packet['user_message_sha256'],
         'binding': key,
         'text': text,
         'text_sha256': sha256_text(text),
+        'response_sha256': resp_sha,
         'word_count': len(text.split()),
         'soft_code_flags': guidance.soft_flags(text),
         'usage': result['usage'],
@@ -307,8 +403,31 @@ def load_c2_plan(path, statement, task_id, *, expected_mode, plan_v1_text=None, 
             raise ValueError('C2-refined requires plan_v1_text to verify binding')
         if art.get('plan_v1_sha256') != sha256_text(plan_v1_text):
             raise ValueError('C2-refined artifact plan_v1_sha256 mismatch')
+    expected_packet = build_packet(mode=expected_mode, statement=statement, task_id=task_id, plan_v1_text=plan_v1_text)
+    expected_msg_sha = expected_packet['messages_sha256']
+    expected_user_sha = expected_packet['user_message_sha256']
+    if art.get('messages_sha256') != expected_msg_sha:
+        raise ValueError('C2 artifact messages_sha256 mismatch (full messages not bound or altered)')
+    if art.get('user_message_sha256') != expected_user_sha:
+        raise ValueError('C2 artifact user_message_sha256 mismatch')
+    binding = art.get('binding')
+    if not isinstance(binding, dict) or binding.get('schema') != BINDING_SCHEMA:
+        raise ValueError('C2 artifact missing valid v2 binding')
+    if (binding.get('prompt_id') != prompt_id
+            or binding.get('prompt_sha256') != sha256_text(PROMPTS[prompt_id])
+            or binding.get('statement_sha256') != sha256_text(statement)
+            or binding.get('messages_sha256') != expected_msg_sha
+            or binding.get('user_message_sha256') != expected_user_sha):
+        raise ValueError('C2 artifact binding mismatch')
+    if expected_mode == 'refined' and binding.get('plan_v1_sha256') != sha256_text(plan_v1_text):
+        raise ValueError('C2-refined binding plan_v1_sha256 mismatch')
+    bound_model = (binding.get('provider_config') or {}).get('model')
+    if not bound_model or art.get('api_model') != bound_model:
+        raise ValueError('C2 artifact resolved api_model missing or mismatched')
     if art.get('text_sha256') != sha256_text(text):
         raise ValueError('C2 artifact text_sha256 mismatch')
+    if art.get('response_sha256') != _record_response_sha256(art):
+        raise ValueError('C2 artifact response_sha256 mismatch')
     problems = validate(prompt_id, text)
     if problems:
         raise ValueError('C2 artifact failed validation: ' + '; '.join(problems))
@@ -320,13 +439,21 @@ def load_c2_plan(path, statement, task_id, *, expected_mode, plan_v1_text=None, 
         'prompt_id': prompt_id,
         'prompt_sha256': art.get('prompt_sha256'),
         'requested_model': art.get('requested_model'),
+        'api_model': art.get('api_model'),
         'observed_model': art.get('observed_model'),
         'reasoning_effort': art.get('reasoning_effort'),
         'statement_sha256': art.get('statement_sha256'),
+        'messages_sha256': art.get('messages_sha256'),
+        'user_message_sha256': art.get('user_message_sha256'),
         'text_sha256': art.get('text_sha256'),
+        'response_sha256': art.get('response_sha256'),
         'word_count': art.get('word_count'),
         'latency_seconds': art.get('latency_seconds'),
         'cost_usd': art.get('cost_usd'),
+        'cache_hit': True,
+        'fresh_request': False,
+        'new_spend_usd': 0.0,
+        'historical_cost_usd': art.get('cost_usd'),
         'usage': art.get('usage'),
         'created_utc': art.get('created_utc'),
         'artifact': str(path),
