@@ -377,3 +377,47 @@ frequencies on `final-main`.
   * F delivery policy v2 (A9);
   * longer sandbox lifetimes for armed runs (container only);
   * an outer timeout of 1,100 s.
+
+## 8. Independent audits (Codex `gpt-6.2-sol`, two checkpoints)
+
+* **Design audit (23:15, before any F or G result).**
+  * It found the host-determinism blocker independently.
+  * It also found a ledger NaN path, a pairing rule ("trigger hash anywhere in official C"), unchecked resume and
+    verdict reuse, a container-lifetime asymmetry and a missing judged-hash requirement.
+  * It recommended delivering one recipe instead of five sections.
+  * All of these were fixed or disclosed (A1, A2, ledger and runner commits) before the first G call.
+* **Final audit (02:15–02:25, after the primary results).**
+  * It independently verified all 62 primary F/G runs against live C: full judged trigger hash, plus request and
+    model-message bytes through the trigger call; silent F runs matched C's full message sequence and submission.
+  * It reproduced the table values from the eval JSONs and reconciled the ledger request by request.
+  * It confirmed both judge-artifact exclusions, found no leakage in the inspected packets, notes and cache, and
+    confirmed that the clock suspension works as intended.
+  * Its corrections were applied:
+    * the spend wording;
+    * F pairing on the full hash;
+    * net-of-wait wall times;
+    * the A5 timestamp;
+    * a qualified bank-agreement claim;
+    * a documented integrity-hash method;
+    * claim wording throughout.
+  * Its verdict: the results "establish observed repairs and a safety failure. Feedback grounding, timing, plan
+    revision, and population-level benefit remain unresolved."
+
+## 9. Open issues, incomplete phases and restart notes
+
+* **No fresh outcome-blind pilot.** The API budget (40 requests) could not cover new plans, banks and G calls for new
+  tasks. Every live result here comes from development states selected on host-C outcomes.
+* **Single draws.** Each (state, arm) is one local trajectory and one frontier draw. The only repeat draw was on an
+  easy state, which is uninformative about variance on hard states.
+* **Untested parts of G.** REVISE and REPLACE (all 19 reviews chose RETAIN); expanded triggers; a second revision.
+* **Untested safety.** C-R0's safety on C-passing tasks is unmeasured. The F-v2 delivery policy has only the small
+  A9 comparison in §2.4.
+* **Missing matched arms.** A was not run on this host, so the interface probe (C+LB) has no matched A arm. B was not
+  rerun, so B figures are historical context only.
+* **Known code limitations.**
+  * The analyzer's F trigger-call count uses the first `[Verification check` user message. Codex recommends
+    recording the model-call index at each trigger in the runner; the stricter Codex check passed on all runs.
+  * The `property` gate spawns one worker per case (about 8 s per fresh check). Gemini notes that batching would cut
+    this to about 2.5 s.
+  * `enhanced_de/d2_contract.py` still lacks `bytearray`; `fg/compile_bank.py` is the aligned compiler.
+* **Restart:** see `fg/README.md`, "Restart checklist".
