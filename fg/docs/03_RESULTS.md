@@ -124,7 +124,7 @@ live C.
 * **Not detected:** abc388_d and abc392_f (judge artifacts; excluded).
 * **Gate wall time** (excluded from the local clock): median 11 s for property.
 
-### 2.4 F extension on extra local seeds (A8) and delivery policy v2 (A9)
+### 2.3 F extension on extra local seeds (A8) and delivery policy v2 (A9)
 
 This is reported separately and not pooled. It uses the same API banks (one per task, reused across seeds as F
 specifies) and live C at seeds 2111–2113. The property screen fired on 3 of the 4 new PPHF states; abc394_f@2113
@@ -155,7 +155,7 @@ specifies) and live C at seeds 2111–2113. The property screen fired on 3 of th
 
   **F-safety:** 5/5 kept, with no live alert.
 
-### 2.3 F process (Gemini's independent analysis, `agent_reports/2026-12-02_gemini_F_live_process_analysis.md`)
+### 2.4 F process (Gemini's independent analysis, `agent_reports/2026-12-02_gemini_F_live_process_analysis.md`)
 
 * **Uptake was observed.** No delivered note was followed by a wholesale rewrite. In the 5 runs with a real logic
   change, the agent reproduced the witness (via `/workspace/.verify/caseN.in` or inline) and traced it in prose
@@ -446,7 +446,7 @@ frequencies on `final-main`.
   easy state, which is uninformative about variance on hard states.
 * **Untested parts of G.** REVISE and REPLACE (all 19 reviews chose RETAIN); expanded triggers; a second revision.
 * **Untested safety.** C-R0's safety on C-passing tasks is unmeasured. The F-v2 delivery policy has only the small
-  A9 comparison in §2.4.
+  A9 comparison in §2.3.
 * **Missing matched arms.** A was not run on this host, so the interface probe (C+LB) has no matched A arm. B was not
   rerun, so B figures are historical context only.
 * **Known code limitations.**
