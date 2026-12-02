@@ -34,10 +34,12 @@ ARMS = {
     'C-R0': (None, None, False),  # labelled exploratory: plan-v1 + cached G-refresh-v2 recipe at turn 0
     'F-property': ('property', None, False), 'F-stress': ('stress', None, False), 'F-sham': ('sham', None, False),
     'F-oracle': ('oracle', None, False),
+    'F-property-v2': ('property', None, False), 'F-sham-v2': ('sham', None, False), 'F-oracle-v2': ('oracle', None, False),
     'G-replan': (None, 'replan', False), 'G-refresh': (None, 'refresh', False), 'G-diagnosis': (None, 'diagnosis', False),
     'G-sham': (None, 'sham', False),
     'G-sham+LB': (None, 'sham', True),
 }
+F_DELIVERY_POLICY = {'F-property-v2': 'v2', 'F-sham-v2': 'v2', 'F-oracle-v2': 'v2'}
 VERIFY_DIR = '/workspace/.verify'
 
 
@@ -239,7 +241,13 @@ def _build_hooks(spec, study, out, statement, plan_text, task_id):
         from . import f_verify
         fspec = spec.get('f') or {}
         bank = f_verify.load_bank(fspec['bank_path'], statement)
-        gate = f_verify.FGate(bank, mode=gate_mode, **(fspec.get('options') or {}))
+        fopts = dict(fspec.get('options') or {})
+        arm_policy = F_DELIVERY_POLICY.get(spec['arm'])
+        if arm_policy is not None:
+            if 'delivery_policy' in fopts and fopts['delivery_policy'] != arm_policy:
+                raise ValueError(f"arm {spec['arm']!r} requires delivery_policy={arm_policy!r}")
+            fopts['delivery_policy'] = arm_policy
+        gate = f_verify.FGate(bank, mode=gate_mode, **fopts)
     if g_mode:
         from . import g_replan
         gspec = spec.get('g') or {}

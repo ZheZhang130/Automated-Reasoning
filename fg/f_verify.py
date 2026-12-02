@@ -44,6 +44,11 @@ from guided_agent.checkers import outputs_match
 from guided_agent.common import read_json, sha256_bytes, sha256_text
 
 F_MODES = ('property', 'stress', 'sham', 'oracle')
+F_DELIVERY_POLICIES = ('v1', 'v2')
+V2_CAP_EXHAUSTED_NOTE = (
+    '[Verification check] No further checks will be run in this attempt; '
+    'the public tests remain authoritative.'
+)
 
 # Extend D2's safe builtins with pure value types/converters permitted by _check_module
 # (notably `bytearray`, whose omission from d2._SAFE_BUILTINS broke arc191_d's API bank).
@@ -1689,6 +1694,69 @@ def _render_cached_note(failure: dict, digest: str, saved_files: list[str], *, m
     )
 
 
+def _failure_one_liner(failure: dict) -> str:
+    """Compact one-line summary of a prior failure for v2 unchanged-hash reminders."""
+    reason = failure['reason']
+    suite = failure.get('suite', 'small')
+    if reason == 'postcondition':
+        post_id = failure.get('post_id') or 'POST'
+        detail = ' '.join((failure.get('detail') or '').split())
+        return f'{post_id} failed on {suite} input' + (f' ({detail[:140]})' if detail else '')
+    if reason == 'metamorphic':
+        post_id = failure.get('post_id') or 'POST'
+        rel = failure.get('relation') or 'equal'
+        return f'{post_id} metamorphic relation "{rel}" failed'
+    if reason == 'oracle_mismatch':
+        return f'bounded small-input oracle mismatch on {suite} input'
+    if reason == 'RE':
+        rc = failure.get('returncode')
+        sig_note = failure.get('signal_note') or ''
+        rc_desc = f'exit code {rc}' if rc is not None else 'non-zero exit'
+        if sig_note:
+            rc_desc = f'{rc_desc}, {sig_note}'
+        return f'runtime error on {suite} input ({rc_desc})'
+    if reason == 'TLE':
+        t_lim = failure.get('timeout') or failure.get('judge_time_limit_s', 6.0)
+        return f'time limit exceeded on {suite} input (> {t_lim:g}s)'
+    if reason == 'TLE_NEAR_LIMIT':
+        elapsed = failure.get('elapsed_s')
+        return f'near time limit on {suite} input ({elapsed:g}s)'
+    return reason
+
+
+def _render_v2_reminder_note(failure: dict, digest: str, saved_files: list[str], *,
+                             mode: str, same_as_last: bool = True) -> str:
+    """Neutral single reminder for an unchanged failing candidate under delivery_policy='v2'."""
+    short_sha = (digest or 'unknown')[:12]
+    ref_phrase = 'the last check' if same_as_last else 'an earlier check'
+    if mode == 'sham':
+        return (
+            '[Verification check] '
+            f'This is the same program as {ref_phrase} (sha {short_sha}); '
+            'the earlier review reminder still applies: check boundary cases, indexing, and worst-case complexity '
+            'against the problem statement. Edit /workspace/solution.py before retesting with '
+            'python -I /public/check.py as a separate command, or submit if confident.'
+        )
+    summary = _failure_one_liner(failure)
+    if failure['reason'] == 'metamorphic' and len(saved_files) >= 2:
+        repro = (
+            f'Reproduce: python -I /workspace/solution.py < /workspace/.verify/{saved_files[0]} '
+            f'and python -I /workspace/solution.py < /workspace/.verify/{saved_files[1]}'
+        )
+    elif saved_files:
+        repro = f'Reproduce: python -I /workspace/solution.py < /workspace/.verify/{saved_files[0]}'
+    else:
+        repro = 'Reproduce with a locally generated input of similar scale'
+    return (
+        '[Verification check] '
+        f'This is the same program as {ref_phrase} (sha {short_sha}); '
+        f'the earlier finding still applies: {summary}. '
+        f'{repro}. '
+        'Edit /workspace/solution.py before retesting with python -I /public/check.py as a separate command, '
+        'or submit if you verify your solution is correct.'
+    )
+
+
 def _render_sham_note(digest: str, judge_time_limit_s: float) -> str:
     """Neutral, content-free review note of length comparable to a property-gate note."""
     short_sha = (digest or 'unknown')[:12]
@@ -1719,19 +1787,36 @@ class FGate:
         mode: str,
         judge_time_limit_s: float = 6.0,
         max_deliveries: int = 3,
+        delivery_policy: str = 'v1',
+        max_fresh_deliveries: int | None = None,
         docker_runner=None,
         **options,
     ):
         if mode not in F_MODES:
             raise ValueError(f'Unknown Condition F mode: {mode!r} (expected one of {F_MODES})')
+        if delivery_policy not in F_DELIVERY_POLICIES:
+            raise ValueError(
+                f'Unknown Condition F delivery_policy: {delivery_policy!r} '
+                f'(expected one of {F_DELIVERY_POLICIES})'
+            )
         d2._positive_timeout(judge_time_limit_s)
-        if not isinstance(max_deliveries, int) or max_deliveries < 0:
+        if not isinstance(max_deliveries, int) or isinstance(max_deliveries, bool) or max_deliveries < 0:
             raise ValueError('max_deliveries must be a non-negative integer')
+        if max_fresh_deliveries is not None and (
+            not isinstance(max_fresh_deliveries, int)
+            or isinstance(max_fresh_deliveries, bool)
+            or max_fresh_deliveries < 0
+        ):
+            raise ValueError('max_fresh_deliveries must be a non-negative integer')
 
         self.bank = bank
         self.mode = mode
+        self.delivery_policy = delivery_policy
         self.judge_time_limit_s = float(judge_time_limit_s)
         self.max_deliveries = int(max_deliveries)
+        self.max_fresh_deliveries = (
+            int(max_fresh_deliveries) if max_fresh_deliveries is not None else int(max_deliveries)
+        )
         self.docker_runner = docker_runner
         self.options = dict(options)
 
@@ -1739,6 +1824,11 @@ class FGate:
             options.get('max_workspace_file_bytes', _DEFAULT_MAX_WORKSPACE_FILE_BYTES)
         )
         self._deliveries = 0
+        self._fresh_deliveries = 0
+        self._reminder_deliveries = 0
+        self._reminded_hashes: set[str] = set()
+        self._cap_notice_sent = False
+        self._last_checked_digest: str | None = None
         self._cache: dict[str, dict] = {}
         self._runs: list[dict] = []
 
@@ -1750,12 +1840,25 @@ class FGate:
         """
         seq = len(self._runs) + 1
         actual_digest = digest if isinstance(digest, str) and digest else sha256_bytes(source_bytes)
+        is_v2 = self.delivery_policy == 'v2'
 
-        # 1. Enforce max_deliveries bound without launching containers.
-        if self._deliveries >= self.max_deliveries:
+        # 1. Enforce delivery cap without launching containers.
+        cap_reached = (
+            self._fresh_deliveries >= self.max_fresh_deliveries
+            if is_v2
+            else self._deliveries >= self.max_deliveries
+        )
+        if cap_reached:
+            text = ''
+            cap_notice = False
+            if is_v2 and not self._cap_notice_sent and self.max_fresh_deliveries > 0:
+                text = V2_CAP_EXHAUSTED_NOTE
+                self._cap_notice_sent = True
+                cap_notice = True
             entry = {
                 'seq': seq,
                 'mode': self.mode,
+                'delivery_policy': self.delivery_policy,
                 'source_sha256': actual_digest,
                 'fired': False,
                 'reason': 'delivery_cap_reached',
@@ -1763,30 +1866,38 @@ class FGate:
                 'passed': None,
                 'cached': False,
                 'suppressed_by_cap': True,
+                'cap_notice': cap_notice,
+                'delivery_kind': 'cap_notice' if cap_notice else 'silent_cap',
                 'delivery_index': None,
                 'delivery_count': self._deliveries,
                 'max_deliveries': self.max_deliveries,
+                'fresh_delivery_index': None,
+                'fresh_deliveries': self._fresh_deliveries,
+                'max_fresh_deliveries': self.max_fresh_deliveries,
                 'judge_time_limit_s': self.judge_time_limit_s,
                 'counts': None,
                 'max_elapsed_s': None,
                 'first_failure': None,
                 'near_limit_cases': [],
                 'workspace_files_written': [],
-                'delivered_text_chars': 0,
+                'delivered_text_chars': len(text),
                 'seconds': 0.0,
                 'sandbox_error': None,
             }
             self._runs.append(entry)
-            return entry, '', {}
+            return entry, text, {}
 
         # 2. Same-hash re-gate uses cached evaluation result.
         if actual_digest in self._cache:
             cached = self._cache[actual_digest]
             failure = cached['first_failure']
+            same_as_last = actual_digest == self._last_checked_digest
+            self._last_checked_digest = actual_digest
             if failure is None:
                 entry = {
                     'seq': seq,
                     'mode': self.mode,
+                    'delivery_policy': self.delivery_policy,
                     'source_sha256': actual_digest,
                     'fired': False,
                     'reason': 'passed',
@@ -1797,6 +1908,9 @@ class FGate:
                     'delivery_index': None,
                     'delivery_count': self._deliveries,
                     'max_deliveries': self.max_deliveries,
+                    'fresh_delivery_index': None,
+                    'fresh_deliveries': self._fresh_deliveries,
+                    'max_fresh_deliveries': self.max_fresh_deliveries,
                     'judge_time_limit_s': self.judge_time_limit_s,
                     'counts': cached['counts'],
                     'max_elapsed_s': cached['max_elapsed_s'],
@@ -1810,12 +1924,91 @@ class FGate:
                 self._runs.append(entry)
                 return entry, '', {}
 
+            if is_v2:
+                if actual_digest in self._reminded_hashes:
+                    entry = {
+                        'seq': seq,
+                        'mode': self.mode,
+                        'delivery_policy': self.delivery_policy,
+                        'source_sha256': actual_digest,
+                        'fired': False,
+                        'reason': 'unchanged_hash_silent',
+                        'violation_kind': None,
+                        'passed': False,
+                        'cached': True,
+                        'suppressed_by_cap': False,
+                        'suppressed_reminder': True,
+                        'delivery_kind': 'silent_repeat',
+                        'delivery_index': None,
+                        'delivery_count': self._deliveries,
+                        'max_deliveries': self.max_deliveries,
+                        'fresh_delivery_index': None,
+                        'fresh_deliveries': self._fresh_deliveries,
+                        'max_fresh_deliveries': self.max_fresh_deliveries,
+                        'judge_time_limit_s': self.judge_time_limit_s,
+                        'counts': cached['counts'],
+                        'max_elapsed_s': cached['max_elapsed_s'],
+                        'first_failure': failure,
+                        'near_limit_cases': cached['near_limit_cases'],
+                        'workspace_files_written': [],
+                        'delivered_text_chars': 0,
+                        'seconds': 0.0,
+                        'sandbox_error': None,
+                    }
+                    if self.mode == 'sham':
+                        entry['underlying_reason'] = failure['reason']
+                    self._runs.append(entry)
+                    return entry, '', {}
+
+                self._reminded_hashes.add(actual_digest)
+                self._reminder_deliveries += 1
+                self._deliveries += 1
+                saved_files = list(cached.get('saved_files') or [])
+                text = _render_v2_reminder_note(
+                    failure, actual_digest, saved_files, mode=self.mode, same_as_last=same_as_last,
+                )
+                entry = {
+                    'seq': seq,
+                    'mode': self.mode,
+                    'delivery_policy': self.delivery_policy,
+                    'source_sha256': actual_digest,
+                    'fired': True,
+                    'reason': 'sham' if self.mode == 'sham' else failure['reason'],
+                    'violation_kind': 'sham' if self.mode == 'sham' else failure['violation_kind'],
+                    'passed': False,
+                    'cached': True,
+                    'suppressed_by_cap': False,
+                    'suppressed_reminder': False,
+                    'delivery_kind': 'reminder',
+                    'delivery_index': self._deliveries,
+                    'delivery_count': self._deliveries,
+                    'max_deliveries': self.max_deliveries,
+                    'fresh_delivery_index': None,
+                    'fresh_deliveries': self._fresh_deliveries,
+                    'max_fresh_deliveries': self.max_fresh_deliveries,
+                    'judge_time_limit_s': self.judge_time_limit_s,
+                    'counts': cached['counts'],
+                    'max_elapsed_s': cached['max_elapsed_s'],
+                    'first_failure': failure,
+                    'near_limit_cases': cached['near_limit_cases'],
+                    'workspace_files_written': [],
+                    'delivered_text_chars': len(text),
+                    'seconds': 0.0,
+                    'sandbox_error': None,
+                }
+                if self.mode == 'sham':
+                    entry['underlying_reason'] = failure['reason']
+                self._runs.append(entry)
+                return entry, text, {}
+
+            self._reminder_deliveries += 1
             self._deliveries += 1
             saved_files = list(cached.get('saved_files') or [])
             text = _render_cached_note(failure, actual_digest, saved_files, mode=self.mode)
             entry = {
                 'seq': seq,
                 'mode': self.mode,
+                'delivery_policy': self.delivery_policy,
                 'source_sha256': actual_digest,
                 'fired': True,
                 'reason': 'sham' if self.mode == 'sham' else failure['reason'],
@@ -1826,6 +2019,9 @@ class FGate:
                 'delivery_index': self._deliveries,
                 'delivery_count': self._deliveries,
                 'max_deliveries': self.max_deliveries,
+                'fresh_delivery_index': None,
+                'fresh_deliveries': self._fresh_deliveries,
+                'max_fresh_deliveries': self.max_fresh_deliveries,
                 'judge_time_limit_s': self.judge_time_limit_s,
                 'counts': cached['counts'],
                 'max_elapsed_s': cached['max_elapsed_s'],
@@ -1868,6 +2064,7 @@ class FGate:
             entry = {
                 'seq': seq,
                 'mode': self.mode,
+                'delivery_policy': self.delivery_policy,
                 'source_sha256': actual_digest,
                 'fired': False,
                 'reason': 'sandbox_error',
@@ -1878,6 +2075,9 @@ class FGate:
                 'delivery_index': None,
                 'delivery_count': self._deliveries,
                 'max_deliveries': self.max_deliveries,
+                'fresh_delivery_index': None,
+                'fresh_deliveries': self._fresh_deliveries,
+                'max_fresh_deliveries': self.max_fresh_deliveries,
                 'judge_time_limit_s': self.judge_time_limit_s,
                 'counts': None,
                 'max_elapsed_s': None,
@@ -1891,6 +2091,7 @@ class FGate:
             self._runs.append(entry)
             return entry, '', {}
 
+        self._last_checked_digest = actual_digest
         failure = result['first_failure']
         raw_pair = result['first_failure_raw']
         if failure is None:
@@ -1904,6 +2105,7 @@ class FGate:
             entry = {
                 'seq': seq,
                 'mode': self.mode,
+                'delivery_policy': self.delivery_policy,
                 'source_sha256': actual_digest,
                 'fired': False,
                 'reason': 'passed',
@@ -1914,6 +2116,9 @@ class FGate:
                 'delivery_index': None,
                 'delivery_count': self._deliveries,
                 'max_deliveries': self.max_deliveries,
+                'fresh_delivery_index': None,
+                'fresh_deliveries': self._fresh_deliveries,
+                'max_fresh_deliveries': self.max_fresh_deliveries,
                 'judge_time_limit_s': self.judge_time_limit_s,
                 'counts': result['counts'],
                 'max_elapsed_s': result['max_elapsed_s'],
@@ -1928,14 +2133,16 @@ class FGate:
             return entry, '', {}
 
         # Failure detected -> deliver note and (except in sham) workspace input files.
+        self._fresh_deliveries += 1
         self._deliveries += 1
+        file_idx = self._fresh_deliveries if is_v2 else self._deliveries
         if self.mode == 'sham':
             workspace_files: dict[str, bytes] = {}
             saved_files: list[str] = []
             text = _render_sham_note(actual_digest, self.judge_time_limit_s)
         else:
             workspace_files = _build_workspace_files(
-                failure, raw_pair, self._deliveries, self._max_workspace_file_bytes
+                failure, raw_pair, file_idx, self._max_workspace_file_bytes
             )
             saved_files = sorted(workspace_files.keys())
             failure = dict(failure) | {'saved_files': saved_files}
@@ -1952,6 +2159,7 @@ class FGate:
         entry = {
             'seq': seq,
             'mode': self.mode,
+            'delivery_policy': self.delivery_policy,
             'source_sha256': actual_digest,
             'fired': True,
             'reason': 'sham' if self.mode == 'sham' else failure['reason'],
@@ -1959,9 +2167,13 @@ class FGate:
             'passed': False,
             'cached': False,
             'suppressed_by_cap': False,
+            'delivery_kind': 'fresh',
             'delivery_index': self._deliveries,
             'delivery_count': self._deliveries,
             'max_deliveries': self.max_deliveries,
+            'fresh_delivery_index': self._fresh_deliveries,
+            'fresh_deliveries': self._fresh_deliveries,
+            'max_fresh_deliveries': self.max_fresh_deliveries,
             'judge_time_limit_s': self.judge_time_limit_s,
             'counts': result['counts'],
             'max_elapsed_s': result['max_elapsed_s'],
@@ -1983,6 +2195,7 @@ class FGate:
         failed = sum(1 for r in self._runs if r['passed'] is False)
         unavailable = sum(1 for r in self._runs if r['sandbox_error'] is not None)
         suppressed = sum(1 for r in self._runs if r.get('suppressed_by_cap'))
+        suppressed_reminders = sum(1 for r in self._runs if r.get('suppressed_reminder'))
         cached = sum(1 for r in self._runs if r.get('cached'))
         fresh = sum(1 for r in self._runs if not r.get('cached') and not r.get('suppressed_by_cap'))
         near_limit = sum(1 for r in self._runs if r.get('near_limit_cases'))
@@ -1993,14 +2206,20 @@ class FGate:
                 by_kind[kind] += 1
         return {
             'mode': self.mode,
+            'delivery_policy': self.delivery_policy,
             'task_id': self.bank.get('task_id'),
             'judge_time_limit_s': self.judge_time_limit_s,
             'max_deliveries': self.max_deliveries,
+            'max_fresh_deliveries': self.max_fresh_deliveries,
             'checks': len(self._runs),
             'fresh_checks': fresh,
             'cached_checks': cached,
             'suppressed_by_cap': suppressed,
+            'suppressed_reminders': suppressed_reminders,
             'deliveries': self._deliveries,
+            'fresh_deliveries': self._fresh_deliveries,
+            'reminder_deliveries': self._reminder_deliveries,
+            'cap_notice_delivered': self._cap_notice_sent,
             'passed': passed,
             'failed': failed,
             'unavailable': unavailable,

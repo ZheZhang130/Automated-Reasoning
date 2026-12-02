@@ -111,6 +111,74 @@ class RunnerIntegration(unittest.TestCase):
         ls_obs = next(c for c in users if 'case' in c and '.in' in c and 'PUBLIC' not in c)
         self.assertIn('.in', ls_obs)
 
+    def test_f_property_v2_reminder_cap_and_notice(self):
+        """F-property-v2 counts only distinct failing hashes toward max_fresh_deliveries=3, gives one neutral
+        non-'cached' reminder per hash, and appends the explicit cap-exhausted notice once."""
+        from fg import f_verify
+        from fg.runner_fg import run_attempt
+        task = 'lcb-atcoder-abc397_b'
+        cand_path = STUDY / 'runs' / 'census' / 'census-abc397_b-C-s2109' / 'submission.py'
+        bank = STUDY / 'banks' / 'd2-api' / f'{task}.bank.json'
+        if not cand_path.exists() or not bank.exists():
+            self.skipTest('needs the census candidate and the API bank')
+        cand = cand_path.read_text(encoding='utf-8')
+        plan = str(STUDY / 'guidance' / 'final-plans' / f'{task}.plan-v1.api.json')
+        rid = f'int-F-property-v2-{len(list(self.root.iterdir()))}'
+        spec = {
+            'run_id': rid, 'task_id': task, 'arm': 'F-property-v2', 'seed': 2109, 'study': str(STUDY), 'plan': plan,
+            'output': str(self.root / rid), 'f': {'bank_path': str(bank), 'options': {}},
+            'coder': {'provider': 'scripted', 'responses': [
+                write(cand),
+                fence('python -I /public/check.py'),  # 1: fresh #1 (case1.in)
+                fence('python -I /public/check.py'),  # 2: 1st repeat of h1 -> neutral reminder
+                fence('python -I /public/check.py'),  # 3: 2nd repeat of h1 -> silent
+                write(cand.rstrip() + '\n# v2\n'),
+                fence('python -I /public/check.py'),  # 4: fresh #2 (case2.in)
+                write(cand.rstrip() + '\n# v3\n'),
+                fence('python -I /public/check.py'),  # 5: fresh #3 (case3.in)
+                fence('python -I /public/check.py'),  # 6: post-cap #1 -> explicit cap notice
+                fence('python -I /public/check.py'),  # 7: post-cap #2 -> silent
+                fence('ls /workspace/.verify'),
+                fence('echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'),
+            ]},
+        }
+        rec = run_attempt(spec)
+        self.assertIsNone(rec.get('setup_error'), rec.get('setup_error'))
+        self.assertEqual(rec['exit_status'], 'submitted')
+        self.assertEqual(rec['n_actions'], 12)
+        fg_sum = rec['f_gate']
+        self.assertEqual(fg_sum['delivery_policy'], 'v2')
+        self.assertEqual(fg_sum['fresh_deliveries'], 3)
+        self.assertEqual(fg_sum['reminder_deliveries'], 1)
+        self.assertEqual(fg_sum['suppressed_reminders'], 1)
+        self.assertEqual(fg_sum['suppressed_by_cap'], 2)
+        self.assertTrue(fg_sum['cap_notice_delivered'])
+
+        traj = json.loads((Path(rec['frozen_result']).parent / 'trajectory.json').read_text(encoding='utf-8'))
+        users = [m['content'] for m in traj['messages'] if m['role'] == 'user']
+        pub_obs = [c for c in users if 'PUBLIC TESTS' in c]
+        self.assertEqual(len(pub_obs), 7)
+        # 1: fresh #1
+        self.assertIn('[Verification check: potential defect detected', pub_obs[0])
+        self.assertIn('/workspace/.verify/case1.in', pub_obs[0])
+        # 2: neutral reminder without "cached"
+        self.assertIn('This is the same program as the last check', pub_obs[1])
+        self.assertIn('/workspace/.verify/case1.in', pub_obs[1])
+        self.assertNotIn('cached', pub_obs[1].lower())
+        # 3: 2nd repeat silent
+        self.assertNotIn('[Verification check', pub_obs[2])
+        # 4 & 5: fresh #2 and #3 (reminder did not consume cap!)
+        self.assertIn('/workspace/.verify/case2.in', pub_obs[3])
+        self.assertIn('/workspace/.verify/case3.in', pub_obs[4])
+        # 6: explicit cap notice once
+        self.assertIn(f_verify.V2_CAP_EXHAUSTED_NOTE, pub_obs[5])
+        # 7: silent after notice
+        self.assertNotIn('[Verification check', pub_obs[6])
+        # Workspace has case1.in, case2.in, case3.in
+        ls_obs = next(c for c in users if 'case1.in' in c and 'PUBLIC' not in c)
+        for fname in ('case1.in', 'case2.in', 'case3.in'):
+            self.assertIn(fname, ls_obs)
+
     def test_c_plus_lb_failed_hash_rewrite_and_submit(self):
         from fg import interface_lb
         from fg.runner_fg import run_attempt
