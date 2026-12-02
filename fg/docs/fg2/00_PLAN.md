@@ -83,3 +83,16 @@ New (names provisional; owners design the details):
 ## 6. Amendments
 
 (timestamped, appended below)
+
+* **A1 (2026-12-02 11:18 local).** Host unchanged: project Ollama 0.40.19, `qwen3.5:9b` digest `56671c2a…3c90`.
+  `det3` (the overnight `det2` states, abc399_b@2108 and abc391_d@2108, live C) reproduces `det2` exactly: 20/20 and
+  4/4 Ollama responses identical, submissions byte-identical. Overnight live-host-C runs are therefore valid matched
+  baselines for this session; they are reused rather than re-run.
+* **A2 (2026-12-02 11:40 local). Fresh pilot cohort** (`fg.pilot_fg2`, `fg2-study/plans/pilot-cohort.json`), selected
+  before any outcome was seen: test5 eligible pool minus the 16 val16 tasks and their 8 listed replacements; order
+  sha256(2108:'fg2-pilot':difficulty:task_id); first 2 easy / 3 medium / 5 hard; pre-screen on hidden-output size
+  only (none skipped). Tasks: abc384_b, abc376_a (easy); abc383_d, abc379_c, abc376_c (medium); abc380_g, abc385_e,
+  arc186_a, abc380_f, abc382_f (hard). These are consumed: exclude them from any later formal benchmark (this leaves
+  7 unused eligible medium tasks in test5). plan-v1 for each was authored through the fg2 ledger with the official
+  prompt and settings (`fg.author_plans`; 10 requests, $0.097). Live C census `pc`: 10 tasks × seeds 2108–2110.
+  Pilot arms will be fixed in a later amendment before any pilot intervention runs.
