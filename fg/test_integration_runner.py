@@ -82,5 +82,35 @@ class RunnerIntegration(unittest.TestCase):
         self.assertEqual(rec2['exit_status'], 'submitted')
 
 
+    def test_f_property_note_and_workspace_file(self):
+        """F gate fires on a known host-C public-pass/hidden-fail candidate; note follows the public report; the
+        reproduction input is written to /workspace/.verify/ without spending an agent action."""
+        from fg.runner_fg import run_attempt
+        task = 'lcb-atcoder-abc397_b'
+        cand_path = STUDY / 'runs' / 'census' / 'census-abc397_b-C-s2109' / 'submission.py'
+        bank = STUDY / 'banks' / 'd2-api' / f'{task}.bank.json'
+        if not cand_path.exists() or not bank.exists():
+            self.skipTest('needs the census candidate and the API bank')
+        cand = cand_path.read_text(encoding='utf-8')
+        plan = str(STUDY / 'guidance' / 'final-plans' / f'{task}.plan-v1.api.json')
+        rid = f'int-F-property-{len(list(self.root.iterdir()))}'
+        spec = {'run_id': rid, 'task_id': task, 'arm': 'F-property', 'seed': 2109, 'study': str(STUDY), 'plan': plan,
+                'output': str(self.root / rid), 'f': {'bank_path': str(bank), 'options': {}},
+                'coder': {'provider': 'scripted', 'responses': [
+                    write(cand), fence('python -I /public/check.py'), fence('ls /workspace/.verify'),
+                    fence('echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT')]}}
+        rec = run_attempt(spec)
+        self.assertIsNone(rec.get('setup_error'), rec.get('setup_error'))
+        self.assertTrue(rec['guidance']['delivered'], rec.get('f_gate'))
+        self.assertGreater(rec['verification_seconds'], 0)
+        self.assertEqual(rec['n_actions'], 4)  # the gate and its file write spend no agent action
+        traj = json.loads((Path(rec['frozen_result']).parent / 'trajectory.json').read_text(encoding='utf-8'))
+        users = [m['content'] for m in traj['messages'] if m['role'] == 'user']
+        obs = next(c for c in users if 'PUBLIC TESTS' in c)
+        self.assertLess(obs.index('PUBLIC TESTS'), obs.index('[Verification check'))
+        ls_obs = next(c for c in users if 'case' in c and '.in' in c and 'PUBLIC' not in c)
+        self.assertIn('.in', ls_obs)
+
+
 if __name__ == '__main__':
     unittest.main()
