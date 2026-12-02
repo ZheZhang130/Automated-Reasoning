@@ -123,3 +123,20 @@ significance claims.
     re-derivation, 4,096-token truncations, then RepeatedFormatError. As in prior E2 evidence, local capacity binds on
     algorithmic repairs.
   * **arc196_a@2110:** replan, refresh and diagnosis all PASS; sham reached 25/40 (C 0/40).
+* **02:13 G round 1 complete.** 38 runs. All are state-equivalent to live C (trigger hash and response prefix), all
+  were delivered, and there were no provider errors.
+
+  | Arm | G-fail rescues (live C 0/8) | Not rescued | G-safety | Notes |
+  | --- | --- | --- | --- | --- |
+  | G-replan | **5/8** | abc389_g 9/40, abc394_e 14 (= C), arc194_c 24 (= C) | 2/3 | 1 regression (abc397_b@2108) |
+  | G-refresh | **5/8** | different set: gets abc394_e, misses abc398_g (38/40) | – | |
+  | G-diagnosis | **6/8** | | – | arc194_c dropped 24 → 12 |
+  | G-sham | **1/8** | | 3/3 | its one pass is abc394_e |
+
+  * Every G-replan and G-refresh decision was RETAIN.
+  * **Residual differences:** median body length was replan 339, refresh 340 and diagnosis 216 words; median frontier
+    wait was 10, 15 and 8 s; the sham has no frontier content.
+  * **Reading:** frontier content at the failure point rescues most of these C failures (5–6/8 against 1/8 for the
+    sham and 0/8 for C). Grounding (replan vs refresh, 5 vs 5) and explicit plan revision (replan vs diagnosis, 5 vs
+    6) show **no separable advantage** at n=8. The states rescued differ between arms, which is consistent with
+    single-draw noise around a common effect of "a concrete second dose of frontier reasoning at the failure point".
