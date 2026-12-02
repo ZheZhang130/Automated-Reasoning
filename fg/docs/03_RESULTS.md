@@ -212,7 +212,73 @@ frequencies on `final-main`.
   * Official C passed 129/180.
   * Tonight's F and G numbers come from selected states and are not comparable population rates.
 
-<!-- ASSESSMENT -->
+## 6. Assessment and recommendations
+
+### 6.1 G: the stronger candidate
+
+**Observed.**
+
+* On 8 selected C-failure states (7 hard), the frontier arms passed 5–6/8, live C 0/8 and the sham 1/8.
+* On 3 states where C self-recovers, G-replan failed 1.
+* The cost is about $0.013 per triggered attempt. Frontier waits were about 8–15 s, excluded from the local clock.
+
+**Mechanism.**
+
+* What these data support is "a concrete frontier recipe or diagnosis at the moment of failure".
+* Grounding and explicit replanning are not separated from a plan refresh at n=8, and all 19 recipe reviews chose
+  RETAIN.
+* The bottlenecks are: local implementation capacity for algorithmic repairs (abc389_g, arc194_c); derailing a run
+  that would have self-recovered (abc397_b@2108); and identical-rewrite loops in the non-content arms.
+
+**Versus C and B.**
+
+* G keeps C's upfront plan and adds a per-failure call only on the roughly 22% of C attempts that fail public. The
+  hypothetical projection is about $0.006 per attempt amortized, against official B's $0.0103.
+* Whether G's rescue rate holds outside a selected, hard-dominated failure cohort is unknown. So is its net effect
+  after regressions on C's self-recovering runs.
+* **A formal benchmark is warranted.**
+
+### 6.2 F: a real but narrow mechanism; not cost-competitive as specified
+
+**Observed.**
+
+* Detection is good offline (8/13 property, 11/13 oracle; 0/32 false alarms).
+* Uptake was observed live: the agent reproduces witnesses. Conversion is rare: property rescued 1/5 states, all
+  others 0.
+* There were no regressions or false alarms.
+
+**Structural limits.**
+
+* F can act only on public-pass/hidden-fail states (13/180 solvable in official C).
+* One bank per task costs about 3.2× a C plan, which makes upfront F dearer than B per attempt, even amortized.
+* The oracle variant converts better, but it is a bounded brute-force solver for small inputs and must be labelled.
+
+**Recommendation.**
+
+* Do not run upfront F-property as a primary arm in the next formal benchmark.
+* If verification is kept, use a lazy, labelled F-oracle on medium and hard tasks only, with the v2 delivery policy
+  and the sham control. Or use it as a safety net inside a combined G+F policy ("H", future work). Notably, the one
+  G-replan regression (abc397_b@2108) is exactly the defect F's gate witnesses.
+
+### 6.3 Next formal benchmark (proposal)
+
+* **Tasks.** Fresh test5 tasks: about 40, stratified 13 easy, 13 medium, 14 hard. Exclude the val16 tasks and every
+  consumed task. Use exact-output tasks only, and pre-screen against judge artifacts (output size against the 1 MiB
+  cap; input validity).
+* **Host.** Pin the Ollama build, run a determinism check first, and run every arm live (no imputation).
+* **Arms:**
+  * A;
+  * C (`plan-v1`);
+  * G-replan, G-diagnosis and G-refresh (all API, strict trigger);
+  * G-sham;
+  * B as the matched reference.
+  * Optional: C-R0 (if §4 is promising), and F-oracle-lazy (labelled).
+* **Analysis.** Paired by (task, seed) against C, with Holm correction over the G arms. Report rescues **and
+  regressions** (C-passing attempts that trigger), trigger rates, costs (cold and amortized) and latency.
+* **Budget.** About 40 plans, about 3 × 26 G calls (assuming 22% of 120 C attempts trigger) and B at about 3.2 calls
+  per attempt. That is roughly 450 requests and about $6–8 token-derived.
+
+<!-- ASSESSMENT_PROBES -->
 
 ## 7. Provenance, integrity and incidents
 
