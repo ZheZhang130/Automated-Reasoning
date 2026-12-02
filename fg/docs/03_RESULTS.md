@@ -162,7 +162,22 @@ artifacts.
   C-R0 (§4) delivers a refresh recipe upfront instead. It changes both timing and message composition, so it is a
   probe rather than a clean decomposition.
 
-<!-- PROBES -->
+## 4. Exploratory probes (labelled; zero or minimal API; not F or G conditions)
+
+All probes ran on the same 8 frozen G-fail states, with live C as the reference (0/8).
+
+| Probe | What it changes | Rescues | Other movements |
+| --- | --- | --- | --- |
+| **C+LB** (`lb-v1`, Gemini) | content-free loop-breaker note after an identical response or a rewrite to an already-failed program (≤3 notes; prefix = C until the first) | **1/8** (arc196_a) | abc398_g 31 → 39; abc394_e 14 → 0; silent on arc192_e (no loop) |
+| **C-R0** (recipe upfront) | plan-v1 plus the cached, statement- and plan-bound G-refresh-v2 recipe at turn 0 (a changed trajectory from the start) | <!-- R0_RESCUES --> | <!-- R0_NOTES --> |
+| **Repeat draw** (A4, pre-declared on abc399_b@2108) | a fresh API draw for G-replan and G-refresh | both PASS again | consistent with the first draws on this easy state; it says nothing about harder states |
+
+**Reading.**
+
+* **C+LB.** Breaking identical-rewrite loops without content recovers about 1/8 states, against 5–6/8 for the
+  frontier-content arms. So loop-breaking alone does not account for G. On arc192_e there were no loops, yet every
+  frontier arm passed.
+* **C-R0.** <!-- R0_READING -->
 
 ## 5. Economics (token-derived USD; not invoices)
 
