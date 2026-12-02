@@ -46,3 +46,22 @@ significance claims.
     and 3/40 (repair limit).
   * **Reading so far:** concrete frontier content at the failure point rescues, and a content-free checkpoint does not.
     Feedback grounding has shown no advantage over refresh yet (2/2 each).
+* **00:35 Gemini reports F done** (`a289338`, merged as `89037cf`). It delivered the 4 D2 fixes and regression tests
+  (19/19), in-sandbox stress (it recovered abc375_c's dropped 3000×3000 cases), witness ranking and shrinking, the
+  delivery cap and cache, an offline harness, the `F-lean` prompt and design notes.
+  * **Offline on official C public-pass candidates (Codex-prior banks):**
+    * fixed F-property 8/13 solvable PPHF detected, 0/32 false alarms;
+    * F-oracle 11/13, 0/32;
+    * stress-only 4/13;
+    * sham firing parity 45/45.
+  * **Forensics (verified by the lead against `final-main/eval` and `judge.py:56`).** abc388_d and abc392_f are judge
+    artifacts. The 1 MiB stdout cap turns abc388_d's valid N=5e5 output into WA, and abc392_f gives 2 RE in 15/15
+    official runs across A–E, including B. **All 6 of B's official failures are these two tasks.** They are excluded
+    from F/G rescue denominators and reported separately.
+  * The arc191_d API bank failure was `bytearray` missing from the compile-time builtins. It was recompiled with
+    gate-aligned builtins (`fg/compile_bank.py`, $0): the bank is now valid, property is silent on host
+    arc191_d@2109, and the oracle fires.
+* **census2 (00:22–00:55).** New host PPHF states: abc391_d@2109 (10 WA), abc394_f@2110 (first pass at a12 after
+  WA/RE; 4 WA), abc398_g@2110 (10 WA); plus judge-artifact seeds of abc388_d and abc392_f. The API-bank screen fires
+  property on all three new solvable states. F2 is queued with all four F arms on these, plus F-oracle on
+  arc191_d@2109.
