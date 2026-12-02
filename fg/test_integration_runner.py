@@ -111,6 +111,64 @@ class RunnerIntegration(unittest.TestCase):
         ls_obs = next(c for c in users if 'case' in c and '.in' in c and 'PUBLIC' not in c)
         self.assertIn('.in', ls_obs)
 
+    def test_c_plus_lb_failed_hash_rewrite_and_submit(self):
+        from fg import interface_lb
+        from fg.runner_fg import run_attempt
+        rec = run_attempt(self.spec('C+LB', [
+            write(self.bad),
+            fence('python -I /public/check.py'),
+            'Trying a different approach.\n' + write(self.bad),
+            write(self.good),
+            fence('python -I /public/check.py'),
+            fence('echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'),
+        ]))
+        self.assertIsNone(rec.get('setup_error'), rec.get('setup_error'))
+        self.assertEqual(rec['exit_status'], 'submitted')
+        self.assertEqual(rec['interface'], 'lb-v1')
+        self.assertEqual(rec['n_actions'], 6)  # harness note spends no agent action
+        self.assertEqual(rec['format_errors'], 0)
+        lb = rec['lb']
+        self.assertEqual(lb['interface'], 'lb-v1')
+        self.assertEqual(lb['events_detected'], 1)
+        self.assertEqual(lb['deliveries_count'], 1)
+        self.assertTrue(lb['delivered'])
+        self.assertEqual(lb['first_event_kind'], 'failed_hash_rewrite')
+        self.assertEqual(lb['first_delivery_action'], 3)
+        traj = json.loads((Path(rec['frozen_result']).parent / 'trajectory.json').read_text(encoding='utf-8'))
+        msgs = traj['messages']
+        idx = lb['first_delivery_message_index']
+        self.assertIsNotNone(idx)
+        self.assertEqual(msgs[idx]['role'], 'user')
+        self.assertEqual(msgs[idx]['content'], interface_lb.NOTE_TEXT)
+        self.assertEqual(msgs[idx]['extra']['interrupt_type'], 'FG-lb')
+        # Delivered right after action 3's observation, before action 4's assistant message.
+        self.assertEqual(msgs[idx - 1]['role'], 'user')
+        self.assertIn('<returncode>0</returncode>', msgs[idx - 1]['content'])
+        self.assertEqual(msgs[idx - 2]['role'], 'assistant')
+        self.assertIn('Trying a different approach.', msgs[idx - 2]['content'])
+        self.assertEqual(msgs[idx + 1]['role'], 'assistant')
+        # Nothing injected before the first loop event.
+        self.assertFalse(any('[Harness note]' in str(m.get('content')) for m in msgs[:idx]))
+
+    def test_g_sham_plus_lb_both_deliver(self):
+        from fg.runner_fg import run_attempt
+        rec = run_attempt(self.spec('G-sham+LB', [
+            write(self.bad),
+            fence('python -I /public/check.py'),
+            'Retrying.\n' + write(self.bad),
+            write(self.good),
+            fence('python -I /public/check.py'),
+            fence('echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT'),
+        ]))
+        self.assertIsNone(rec.get('setup_error'), rec.get('setup_error'))
+        self.assertEqual(rec['exit_status'], 'submitted')
+        self.assertEqual(rec['interface'], 'lb-v1')
+        self.assertEqual(rec['n_actions'], 6)
+        self.assertTrue(rec['g']['delivered'])
+        self.assertTrue(rec['lb']['delivered'])
+        self.assertEqual(rec['lb']['deliveries_count'], 1)
+        self.assertEqual(rec['lb']['first_delivery_action'], 3)
+
 
 if __name__ == '__main__':
     unittest.main()
