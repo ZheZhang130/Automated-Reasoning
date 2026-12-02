@@ -155,3 +155,20 @@ New (names provisional; owners design the details):
       without more regressions. C2-direct "safe" if ≤1 regression among 25. F2 "safe" if 0 false alarms; F2 cannot
       rescue on this pilot (0 PPHF states), so pilot F2 measures reach, false alarms and cost only.
     * Order: `f2af`, `f2bp`, then `pg`, `pc2`, `pf`, sequential on the GPU from the pinned worktree.
+* **A6 (2026-12-02 ~17:05 local). Pause/resume; F2-at-fail bank defect.**
+  * The user paused all GPU work at ~16:30 (chain2 killed during `f2af`, 7/22 done; the interrupted run is in
+    `runs/f2af/_interrupted/` and is re-run). Project Ollama was stopped and restarted (same 0.40.19 build, same
+    `qwen3.5:9b` digest); the pinned runner commit is unchanged (`503f115`).
+  * **Defect found:** the `f2af` builder reused only existing D2 banks with lazy authoring off. 6 of its 10 tasks
+    (abc389_g, abc394_e, abc399_b, arc192_e, arc196_a, abc393_f) have no bank, so their F2-at-fail runs had
+    `bank_telemetry.status = missing_bank`, no gate run and no spec evidence — i.e. they are F2-at-fail-public runs
+    under another label. Those F2-at-fail runs are **invalid as a contrast** and excluded (2 had already run:
+    abc399_b@2108, arc192_e@2108). `f2af` continues with only its F2-at-fail-public runs plus the F2-at-fail runs on
+    the 3 banked tasks (`plans/f2af-rest.specs.json`).
+  * **New batch `f2afl`:** F2-at-fail on all 11 G dev states with the lean statement-only property spec
+    (`F2-spec-prop-v1`, low effort) authored lazily at the trigger and reused across seeds — the same spec recipe as
+    the pilot. The primary matched contrast is `f2afl` F2-at-fail vs `f2af` F2-at-fail-public vs `g2a` G2-replan; the
+    D2-bank F2-at-fail runs are a secondary reference.
+  * Note: `f2af`'s states are the host-cohort `g_fail` list (incl. abc391_d@2110, abc394_f@2110), which differs from
+    the `g2a` states on 2 of 8 failing states (g2a has arc190_d@2108, arc194_c@2108). F-vs-G comparisons use the
+    9 overlapping states (6 failing + 3 safety); the rest are reported separately.
