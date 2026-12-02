@@ -614,6 +614,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--final-main-dir', type=Path, default=DEFAULT_FINAL_MAIN_DIR)
     parser.add_argument('--out-dir', type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument('--gpu-lock', type=Path, default=DEFAULT_GPU_LOCK)
+    parser.add_argument('--allow-during-gpu-batch', action='store_true',
+                        help='Allow sequential single-container offline checks while GPU_BATCH_ACTIVE exists.')
     parser.add_argument('--include-never-public-pass', action='store_true')
     parser.add_argument('--quiet', action='store_true')
     args = parser.parse_args(argv)
@@ -625,7 +627,7 @@ def main(argv: list[str] | None = None) -> int:
             final_main_dir=args.final_main_dir,
             out_dir=args.out_dir,
             include_never_public_pass=args.include_never_public_pass,
-            gpu_lock_path=args.gpu_lock,
+            gpu_lock_path=None if args.allow_during_gpu_batch else args.gpu_lock,
             verbose=not args.quiet,
         )
     except RuntimeError as exc:
