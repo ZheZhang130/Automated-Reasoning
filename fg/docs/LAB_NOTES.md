@@ -171,3 +171,11 @@ significance claims.
   * **New F-safety states:** abc391_d@2113 and abc397_b@2112.
   * **F extension:** 20 runs, with v1 arms (property, sham, stress, oracle) and v2 arms (property-v2, sham-v2) paired
     on the 3 firing states, plus F-property on the 2 safety states. Started at 03:28.
+* **03:28–03:52 F extension (A8/A9):**
+  * **abc391_d@2111** (C 30): property 30, v2 30, sham 30, stress 30, oracle 25.
+  * **abc394_f@2111** (C 34): property 37, v2 37, oracle 38, sham 34.
+  * **abc397_b@2113** (C 8): property 8, v2 8, **oracle PASS**, sham 8.
+  * **Safety:** 2/2 kept.
+  * **v2 = v1 on outcomes.**
+  * **Cumulative F-property:** 1/8 rescues and 2 partial gains; the oracle 3/9 with 1 partial loss; sham and stress
+    0/8; safety 5/5.
