@@ -23,10 +23,10 @@ from guided_agent.common import read_json, sha256_text, utc_now, write_json
 
 # Ledger profiles. 'fg' is the closed overnight ledger (40 requests / $10, exhausted). 'fg2' is the follow-up
 # plan-augmentation session (user-approved 2026-12-02: more API credits allowed, "just don't go crazy"):
-# 150 requests / $15 conservative. Select with CSC2108_LEDGER_PROFILE (default 'fg', so old paths are unchanged).
+# 150 requests / $15 conservative, raised to 250 / $25 (user-approved 2026-12-02 ~13:40). Select with CSC2108_LEDGER_PROFILE (default 'fg', so old paths are unchanged).
 PROFILES = {
     'fg': (40, 10.0, Path(r'E:\CSC2108Local\fg-study\api-ledger-fg.json')),
-    'fg2': (150, 15.0, Path(r'E:\CSC2108Local\fg2-study\api-ledger-fg2.json')),
+    'fg2': (250, 25.0, Path(r'E:\CSC2108Local\fg2-study\api-ledger-fg2.json')),
 }
 PROFILE = os.environ.get('CSC2108_LEDGER_PROFILE', 'fg')
 if PROFILE not in PROFILES:
