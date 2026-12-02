@@ -85,6 +85,7 @@ F2_ARMS = {
     'F2-blind': 'blind',
     'F2-sham': 'sham',
     'F2-at-fail': 'at-fail',
+    'F2-at-fail-public': 'at-fail-public',
 }
 ARMS |= {arm: (None, None, False) for arm in F2_ARMS}
 # --- end F2 arms ---
@@ -520,6 +521,9 @@ def run_attempt(spec):
                 'requested': record['f2']['frontier_requested'],
                 'delivered': record['f2']['delivered'],
                 'decision': record['f2']['decision'],
+                'defect_class': record['f2'].get('defect_class'),
+                'cache_hits': record['f2'].get('cache_hits', 0),
+                'fresh_requests': record['f2'].get('fresh_requests', 0),
                 'error': record['f2']['error_category'],
             }
             if f2_controller.usage_guidance:
