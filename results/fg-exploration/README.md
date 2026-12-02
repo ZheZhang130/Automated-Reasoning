@@ -12,7 +12,7 @@ interpretation is in `fg/docs/03_RESULTS.md`, and the code and specs are in `fg/
 | `d2_api_bundles/` | The statement-only `D2_BUNDLE_V1` API authorings (contract plus verification module) |
 | `plans/` | Spec lists, the official-C candidate cohort (`cohort-v1.json`) and the host-C cohort (`host-cohort.json`) |
 | `reports/` | Matched tables, and Gemini's offline F evaluation report |
-| `api-ledger-fg.sanitized.json` | The fail-closed ledger: 38 requests, all completed |
+| `api-ledger-fg.sanitized.json` | The fail-closed ledger: 40/40 requests, all completed |
 | `MANIFEST.json` | sha256 of every exported file |
 
 **Not exported** (kept in the study root `E:\CSC2108Local\fg-study`):

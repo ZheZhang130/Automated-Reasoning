@@ -152,7 +152,7 @@ significance claims.
     frontier-content arms. Loop-breaking alone does not explain G's effect, consistent with Gemini's arc192_e argument
     (zero loops there, yet all frontier arms passed).
 * **02:39 repeat draws (A4, abc399_b@2108):** fresh API draws of G-replan and G-refresh both PASS again. The ledger
-  is final at **38 requests, $0.634 standard and $3.80 conservative**; 2 requests are left unused as margin.
+  stood at **38 requests, $0.634 standard and $3.80 conservative**; the last 2 were later used by A10.
 * **02:39–02:50 C-R0 probe** (plan-v1 plus the cached G-refresh-v2 recipe at turn 0; the 8 G-fail states; live C
   0/8): **4/8 PASS** (abc399_b, arc190_d, arc192_e, arc196_a), each on the *first* program (3 actions, 12–24 s).
   * Partial credit moved: abc398_g 31 → 37; abc394_e 14 → 4; arc194_c 24 → 5; abc389_g 0 → 0.
