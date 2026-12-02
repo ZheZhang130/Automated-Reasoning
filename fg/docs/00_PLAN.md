@@ -1,0 +1,107 @@
+# F/G overnight study: frozen development plan (Stage 0)
+
+Written by the lead (Claude Opus 5.5) on 2026-12-01 at about 23:30 local, **before any F/G run**. Changes after this
+point are listed under *Amendments* at the end, with their time and reason.
+
+## Environment as found
+
+* Repository at `origin/feat/csc2108-enhanced-d-e-v2` = `7a86e53` (as briefed); `final-evaluation` = `b4d944c`. The new
+  branch `feat/csc2108-fg-exploration` (worktree `ar-fg`) and Gemini's branch `feat/csc2108-fg-f-gemini` (worktree
+  `ar-fg-f`) both start from `7a86e53`.
+* Study root `E:\CSC2108Local\fg-study`. Bundles, judge data and the 120 official guidance artifacts were copied from
+  `final-study` (the tree sha256 of the copy equals the source, `5fcc214d…`). Hashes of the original artifacts are
+  recorded in `ops-logs/integrity-before.sha256`.
+* **Host change:** the project Ollama is now **0.40.19**; the official study and the enhanced D/E study used 0.40.17.
+  The model digest is unchanged (`56671c2a…3c90`, Q4_K_M), and so are Docker 29.4.1 and the RTX 4080 SUPER. The
+  determinism of C must therefore be re-checked before official C trajectories are used as the C arm (see below).
+* T3 is connected, with Antigravity (Gemini 4 Neon) and Codex (`gpt-6.2-sol`) available as delegates. Codex CLI is
+  0.172.0.
+
+## Hypotheses (development-level; no significance claims)
+
+| ID | Hypothesis | Primary evidence |
+| --- | --- | --- |
+| H-F1 | A fixed statement-only D2-property gate detects residual defects in C's public-pass/hidden-fail (PPHF) candidates, with no semantic false alarms on C's hidden-passing candidates | Offline screen of all C public-pass candidates on tasks with banks; live detection at F states |
+| H-F2 | Once a viable plan exists, actionable, reproducible contract feedback is repaired more often than a matched sham gate or a stress-only gate | Live F-property vs F-sham vs F-stress vs C on the fired F states: rescues and regressions |
+| H-G1 | At C's first qualifying public failure, G-replan rescues more failing states than C continuation or a neutral checkpoint | G-replan vs C vs G-sham on G-fail |
+| H-G2 | Feedback grounding adds value beyond another dose of planning | G-replan vs G-refresh (statement + plan only, same format) |
+| H-G3 | Explicit plan revision adds value beyond evidence-grounded diagnosis | G-replan vs G-diagnosis (same packet, diagnosis headings) |
+| H-S | Neither F nor G loses C-passing states | G-safety and F-safety |
+
+## Arms
+
+All arms are the official C run (frozen `plan-v1` artifact, `inject-v1` template, `frozen-v6` agent, official seeds and
+budgets) with hooks that stay dormant until their trigger fires.
+
+| Arm | Trigger | Content | Frontier |
+| --- | --- | --- | --- |
+| C | – | none (ordinary continuation) | – |
+| F-property (primary F) | every authoritative public pass of a changed candidate, at most 3 deliveries | postcondition, metamorphic and in-sandbox stress checks; neutral provenance, violated POST text, witness, stderr, reproduction file in `/workspace/.verify/` | statement-only D2 bank (one upfront call per task, reused across seeds) |
+| F-stress (control) | same | crash/timeout checks only, no contract semantics | same bank |
+| F-sham (control) | fires exactly when F-property fires | neutral, content-free note | same bank (used only to decide firing) |
+| F-oracle (optional) | same | bounded differential oracle, labelled | same bank |
+| G-replan (primary G) | first qualifying public failure (official E trigger) | Diagnosis, Decision RETAIN/REVISE/REPLACE, self-contained Current plan, Implementation changes, Verification targets | one call per attempt (`G-replan-v1`) |
+| G-refresh (control) | same | same headings; sees statement + plan only, with no candidate or feedback | one call per task, reused across seeds (labelled) |
+| G-diagnosis (control) | same | same packet as G-replan; diagnosis headings; must not revise the plan | one call per attempt |
+| G-sham (control) | same | fixed neutral review checkpoint | none |
+
+Every G message ends with the same procedural tail (a write-only command, then a separate test command). The G
+frontier wait and the F gate time are both excluded from the local clocks, and the excluded time is recorded. No
+counter is reset and no budget is granted.
+
+## Cohort (pre-registered rules in `fg/cohort.py`; selection in `plans/cohort-v1.json`)
+
+* **G-fail (8):** arc191_a@2108, abc387_c@2108, arc191_d@2109, arc192_e@2108, abc394_f@2109, abc389_g@2108,
+  arc196_a@2110, abc394_e@2109. These are one state per task, taken at the lowest seed; both medium tasks come first,
+  then the hard tasks in sha256(task_id) order. The reserve, in order, is abc387_f@2108, abc390_g@2108,
+  abc395_e@2109, arc190_d@2108, arc194_c@2108, abc391_g@2108.
+* **G-safety (3):** abc399_b@2108, arc196_a@2108, abc394_e@2108. In each, C hit a public failure and then recovered
+  to a hidden pass on its own.
+* **F-fail:** all 19 C PPHF states. An offline screen with the fixed gate decides which states fire; silent states
+  equal C by determinism, and the 2–3 seeds of a task often share one candidate.
+* **F-safety (6):** arc195_b@2108, abc389_d@2108, arc196_a@2108, abc394_e@2108, abc390_e@2108, abc395_e@2108. These
+  are C hidden passes on tasks that have a bank. The offline screen covers every C hidden pass on such tasks.
+
+## Determinism and state equivalence
+
+* Before relying on official C trajectories, rerun at least 4 C states live and compare the trigger candidate hash and
+  the final submission hash with the official records.
+* Every F/G run records its trigger candidate sha256, which must equal the official C hash at that state; a mismatch is
+  reported and the run is analysed as a different state.
+* If C does not reproduce on Ollama 0.40.19, the C arm is run live on every selected state, and official outcomes are
+  used only for selection.
+
+## Frontier budget (fail-closed ledger `api-ledger-fg.json`: hard caps 40 requests and $10 conservative)
+
+Target is at most 32 requests:
+
+* G-replan: 11 (8 fail + 3 safety)
+* G-refresh: 8 (one per task)
+* G-diagnosis: 8
+* F API banks for the fired F tasks: about 5
+
+Spare requests are for one G variant round or for the smoke test. Codex replay (isolated) is used only where it is
+useful and is labelled; it is never pooled with API results. Development F runs use the existing statement-only
+Codex-authored D2 banks (`banks/d2-codex-prior`, 33 of 35 relevant tasks). They are labelled `codex-bank`.
+
+## Order of work and stopping rules
+
+1. Implement and test with mocks and the scripted coder (Docker, no GPU) the runner, the ledger and G (lead), and the F
+   gate (Gemini).
+2. Run the C determinism check (4 states) and a G smoke on one state with the API.
+3. Run G round 1 (all arms) and the F live runs on the fired states, interleaved, so neither mechanism is starved.
+4. Analyse; do at most one bounded variant round per mechanism if evidence motivates it, on reserve states where
+   possible.
+5. If time and budget remain, run a small fresh test5 pilot. Otherwise stop at a documented development result.
+
+Time box: GPU work stops by 07:30 local; the documentation and push follow. An avenue that is unproductive for more
+than 45 minutes of engineering is parked and documented. Neither mechanism is dropped before its round-1 matched
+comparison.
+
+**What would count as promising** (descriptive, single samples): the primary arm rescues at least 2 more failing
+states than the best of its controls, with no safety losses, and its process evidence (uptake, adherence) is
+consistent with the mechanism.
+
+## Amendments
+
+(none yet)

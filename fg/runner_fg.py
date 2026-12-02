@@ -1,0 +1,406 @@
+"""One F/G-study attempt on the frozen runtime: official C plan injection plus dormant F gate / G controller hooks.
+
+Invariants (tested in ``fg.test_runner_fg``):
+
+* With no gate and no controller the classes behave exactly like ``guided_agent.backend.make_classes`` for C: the same
+  ``inject-v1`` plan template, the same judge-public interception, no extra snapshots, no container-time change.
+  Live C reruns through this runner are compared with the official C submissions (determinism check).
+* The F gate runs only after an authoritative public PASS of a non-empty candidate, in its own throwaway sandbox. Its
+  wall time is excluded from the local clocks (deadline and agent start time move forward together) and recorded as
+  ``verification_seconds``; the public returncode stays 0 and the public report is unchanged above the note.
+* The G controller arms at the first qualifying public failure and delivers one message after that observation, before
+  the next model query. The frontier wait is excluded from the local clocks (as for official E).
+* Nothing resets action, repair or format-error counters; no budget is granted.
+"""
+import base64
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from guided_agent import backend, guidance
+from guided_agent.common import (ACTIONS, MODEL, PROFILE, REPAIRS, REPO, SECONDS, SEED, host_identity, read_json,
+                                 sha256_bytes, sha256_file, settings, study_root, utc_now, write_json)
+from guided_agent.runner import coding_usage, exit_status
+from guided_agent.tasks import load_statement
+
+ARMS = {
+    # arm: (gate mode or None, g mode or None)
+    'C': (None, None),
+    'F-property': ('property', None), 'F-stress': ('stress', None), 'F-sham': ('sham', None),
+    'F-oracle': ('oracle', None),
+    'G-replan': (None, 'replan'), 'G-refresh': (None, 'refresh'), 'G-diagnosis': (None, 'diagnosis'),
+    'G-sham': (None, 'sham'),
+}
+VERIFY_DIR = '/workspace/.verify'
+
+
+def source_state():
+    try:
+        head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=REPO, capture_output=True, text=True).stdout.strip()
+        dirty = subprocess.run(['git', 'status', '--porcelain', '--', 'fg', 'guided_agent', 'enhanced_de', 'local_eval_v2',
+                                'local_baseline', 'local_agent', 'judge', 'planning_frontier'],
+                               cwd=REPO, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return {'commit': None, 'dirty': None}
+    files = {p.name: sha256_file(p) for p in sorted((REPO / 'fg').glob('*.py'))}
+    return {'commit': head, 'dirty': bool(dirty), 'dirty_paths': dirty.splitlines()[:20], 'fg_sha256': files}
+
+
+def write_workspace_files(container_id, files, timeout=20):
+    """Write harness data files (never check code) into the agent container; returns the written paths."""
+    written = []
+    for name, data in (files or {}).items():
+        safe = Path(name).name
+        if not safe or safe.startswith('.') or safe != name:
+            raise ValueError(f'unsafe workspace file name {name!r}')
+        path = f'{VERIFY_DIR}/{safe}'
+        script = ("import os,sys,base64; os.makedirs('/workspace/.verify', exist_ok=True); "
+                  f"open({path!r},'wb').write(base64.b64decode(sys.stdin.read()))")
+        subprocess.run(['docker', 'exec', '-i', container_id, 'python', '-I', '-c', script],
+                       input=base64.b64encode(data).decode('ascii'), capture_output=True, text=True,
+                       timeout=timeout, check=True)
+        written.append(path)
+    return written
+
+
+def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, gate=None, controller=None):
+    v3 = runtime.v3
+
+    class FGAgent(runtime.Agent):
+        def __init__(self, *args, instance_template, **kwargs):
+            if guidance_text is not None:
+                instance_template = template
+            super().__init__(*args, instance_template=instance_template, **kwargs)
+            self.instance_template_used = instance_template
+            self.env.fg_agent = self
+
+        def run(self, task='', **kwargs):
+            if guidance_text is not None:
+                kwargs = kwargs | {'guide': guidance_text}
+            return super().run(task, **kwargs)
+
+        def execute_actions(self, message):
+            observations = super().execute_actions(message)
+            if controller is not None and controller.pending is not None:
+                observations = observations + (controller.deliver(self) or [])
+            return observations
+
+    class FGEnvironment(runtime.Environment):
+        def __init__(self, *args, **kwargs):
+            extra = 0
+            if controller is not None:
+                extra += int(controller.max_wait_seconds) + 30
+            if gate is not None:
+                extra += 300  # gate wall time is excluded from the local clock, so the container must outlive it
+            if extra and isinstance(kwargs.get('container_timeout'), str):
+                seconds = int(kwargs['container_timeout'].rstrip('s'))
+                kwargs['container_timeout'] = f'{seconds + extra}s'
+            super().__init__(*args, **kwargs)
+            self.fg_agent = None
+            self.verification = []
+
+        def execute(self, action, cwd='', *, timeout=None):
+            command = action.get('command', '')
+            if isinstance(command, str) and runtime.TEST_PATTERN.fullmatch(command):
+                return self._public_judge(command)
+            return super().execute(action, cwd, timeout=timeout)
+
+        def _run_gate(self, source, digest):
+            started_mono, started_wall = time.monotonic(), time.time()
+            entry, text, files = {}, '', {}
+            try:
+                entry, text, files = gate.on_public_pass(source, digest)
+                if text and files:
+                    entry['workspace_files'] = write_workspace_files(self.container_id, files)
+            except Exception as error:  # the gate must never break the run: silent + logged
+                entry = dict(entry or {}) | {'runner_error': f'{type(error).__name__}: {error}'}
+                text = ''
+            finally:
+                waited = time.monotonic() - started_mono
+                self.deadline += waited
+                if self.fg_agent is not None and hasattr(self.fg_agent, '_start_time'):
+                    self.fg_agent._start_time += time.time() - started_wall
+                entry = dict(entry or {}) | {'verification_seconds': round(waited, 3), 'action': self.budget.actions,
+                                             'delivered_note': bool(text)}
+                self.verification.append(entry)
+            return entry, text
+
+        def _public_judge(self, command):
+            remaining = self.deadline - time.monotonic()
+            if remaining <= 0:
+                raise v3.limits('Deadline')
+            self.budget.before()
+            source = self.snapshot()
+            started = time.monotonic()
+            digest = hashlib.sha256(source).hexdigest() if source is not None else None
+            result = judge.run(task_id, source or b'', timeout=max(10.0, min(120.0, remaining)))
+            attempts.append({'seq': len(attempts) + 1, 'time': utc_now(), 'result': result, 'delivered': True,
+                             'action': self.budget.actions, 'source_sha256': digest})
+            self.last_candidate = source
+            if result.get('status') == 'infrastructure_error' or result.get('task_id') != task_id \
+                    or result.get('suite') != 'public':
+                attempts[-1]['delivered'] = False
+                self.evidence.append({'command': command, 'action': self.budget.actions, 'source_sha256': digest,
+                                      'judge_infrastructure_error': result.get('error') or result.get('status')})
+                if controller is not None:
+                    controller.observe_infrastructure_error(action=self.budget.actions,
+                                                            error=result.get('error') or result.get('status'))
+                raise v3.limits('InfrastructureError')
+            returncode = 0 if result['status'] == 'pass' else 1
+            report = result.get('report', '')
+            gate_entry = None
+            if gate is not None and result['status'] == 'pass' and source and source.strip():
+                gate_entry, text = self._run_gate(source, digest)
+                if text:
+                    report = report.rstrip() + '\n\n' + text.strip() + '\n'
+            output = {'output': report, 'returncode': returncode, 'exception_info': ''}
+            event = {'command': command, 'action': self.budget.actions, 'elapsed_seconds': time.monotonic() - started,
+                     'source_sha256': digest, 'recognized_public_test': True, 'public_status': result['status'],
+                     'judge': {k: result.get(k) for k in ('status', 'passed', 'total', 'verdict_counts', 'code_sha256',
+                                                          'tests_sha256', 'judge_version')}, **output}
+            if gate_entry is not None:
+                event['f_gate'] = {k: gate_entry.get(k) for k in ('fired', 'reason', 'verification_seconds',
+                                                                  'delivered_note', 'runner_error')}
+            self.evidence.append(event)
+            self.budget.tested(digest, returncode)
+            if controller is not None:
+                controller.on_public_result(result=result, source=source, digest=digest, budget=self.budget,
+                                            deadline=self.deadline)
+            return output
+
+    return FGAgent, FGEnvironment
+
+
+def _load_plan(spec, statement, task_id):
+    generated, raw = guidance.load_for_run(spec['plan'], statement)
+    if raw['kind'] != 'plan' or raw['task_id'] != task_id or raw.get('prompt_id') != 'plan-v1':
+        raise ValueError('plan artifact does not match this task / plan-v1')
+    provenance = {k: raw.get(k) for k in ('provider', 'label', 'prompt_id', 'requested_model', 'observed_model',
+                                          'reasoning_effort', 'statement_sha256', 'system_prompt_sha256',
+                                          'latency_seconds', 'cost_usd', 'word_count', 'created_utc')}
+    provenance |= {'artifact': str(spec['plan']), 'artifact_sha256': sha256_file(spec['plan']),
+                   'usage': raw.get('usage')}
+    return generated['text'], guidance.INJECTION['inject-v1']['plan'], provenance
+
+
+def _build_hooks(spec, study, out, statement, plan_text, task_id):
+    gate_mode, g_mode = ARMS[spec['arm']]
+    gate = controller = None
+    if gate_mode:
+        from . import f_verify
+        fspec = spec.get('f') or {}
+        bank = f_verify.load_bank(fspec['bank_path'], statement)
+        gate = f_verify.FGate(bank, mode=gate_mode, **(fspec.get('options') or {}))
+    if g_mode:
+        from . import g_replan
+        gspec = spec.get('g') or {}
+        provider = None if g_mode == 'sham' else g_replan.make_provider(gspec.get('provider') or {}, study, mode=g_mode)
+        controller = g_replan.GController(mode=g_mode, provider=provider, statement=statement, plan_text=plan_text,
+                                          task_id=task_id, out_dir=out / 'g', max_wait_seconds=gspec.get('timeout', 300))
+    return gate, controller
+
+
+def run_attempt(spec):
+    host = settings(spec.get('backend', 'auto'))
+    study = study_root(host, spec.get('study'))
+    task_id, arm = spec['task_id'], spec['arm']
+    if arm not in ARMS:
+        raise ValueError(f'Unknown arm {arm!r}')
+    out = Path(spec['output'])
+    out.mkdir(parents=True, exist_ok=False)
+    write_json(out / 'spec.json', spec)
+    statement = load_statement(study, task_id)
+    record = {'run_id': spec['run_id'], 'task_id': task_id, 'arm': arm, 'condition': arm.split('-')[0],
+              'state_id': spec.get('state_id'), 'cohort': spec.get('cohort'), 'batch': spec.get('batch'),
+              'coding_model': MODEL, 'exit_status': 'infra_error', 'raw_exit_status': None, 'submission_sha256': None,
+              'n_actions': 0, 'n_repairs': 0, 'seed': spec.get('seed', SEED), 'profile': PROFILE,
+              'budgets': {'actions': ACTIONS, 'repairs': REPAIRS, 'seconds': SECONDS, 'request_seconds': 180},
+              'usage': {'coding': [], 'guidance': []}, 'host_identity': host_identity(), 'host_backend': host.backend,
+              'started_utc': utc_now(), 'source': source_state(), 'injection': 'inject-v1'}
+    attempts = []
+    gate = controller = None
+    started = time.monotonic()
+    agent_dir = out / ('agent-' + spec['run_id'])
+    try:
+        from local_agent.cli import verify
+        record['frozen_verification'] = {k: v for k, v in verify(settings=host).items()
+                                         if k in ('frozen_files_verified', 'model_digest', 'selection_sha256',
+                                                  'system_prompt_sha256', 'packages', 'ollama', 'image_ids')}
+        plan_text, template, record['plan_provenance'] = _load_plan(spec, statement, task_id)
+        gate, controller = _build_hooks(spec, study, out, statement, plan_text, task_id)
+        runtime = backend.frozen_runtime(host)
+        base, adapter = backend.host_base_function(runtime, host)
+        judge = backend.judge_client(study, 'public')
+        info = judge.up()
+        if task_id not in info.get('tasks', []):
+            raise RuntimeError('judge-public does not hold this task')
+        record['judge_public'] = {k: info.get(k) for k in ('judge_version', 'suite', 'tests_sha256', 'fingerprint')}
+        agent_cls, env_cls = make_classes(runtime, judge=judge, task_id=task_id, attempts=attempts,
+                                          guidance_text=plan_text, template=template, gate=gate, controller=controller)
+        extra, model_name, lock = {}, MODEL, True
+        if spec.get('coder'):
+            # Labelled TEST DEVICE only: a scripted coder replaces the local model (no GPU) to exercise the hooks
+            # end to end in the real sandbox and judge. Never used for experimental runs.
+            if spec['coder'].get('provider') != 'scripted':
+                raise ValueError('only the scripted test coder may replace the local model in the F/G study')
+            from guided_agent import frontier_coder
+            coder = frontier_coder.make_coder(spec['coder'], study, out / 'coder')
+            extra = frontier_coder.non_ollama_globals(base.__globals__, frontier_coder.make_coder_class(runtime, coder),
+                                                      'frontier:' + coder.model_label)
+            model_name, lock = 'frontier:' + coder.model_label, False
+            record['coding_model'] = model_name
+            record['test_device'] = 'scripted-coder'
+        run = backend.bound_run(base, agent_cls, env_cls, extra)
+        record['host_adapter'] = adapter
+        from local_agent.platform_support import model_lock
+        import contextlib
+        coding_started = time.monotonic()
+        with (model_lock(host) if lock else contextlib.nullcontext()):
+            frozen = run(study / 'bundles' / task_id, agent_dir, model_name, PROFILE, seed=record['seed'],
+                         actions=ACTIONS, repairs=REPAIRS, seconds=SECONDS)
+        record['local_coding_seconds'] = round(time.monotonic() - coding_started, 2)
+        events = frozen.get('events') or []
+        excluded = 0.0
+        if gate is not None:
+            record['f_gate'] = gate.summary()
+            gate_events = [e for e in events if e.get('f_gate')]
+            record['verification_seconds'] = round(sum((e['f_gate'] or {}).get('verification_seconds') or 0
+                                                       for e in gate_events), 3)
+            excluded += record['verification_seconds']
+            record['guidance'] = {'kind': 'f:' + gate.mode, 'triggered': bool(gate_events),
+                                  'delivered': any((e['f_gate'] or {}).get('delivered_note') for e in gate_events)}
+        if controller is not None:
+            trajectory = agent_dir / 'trajectory.json'
+            messages = read_json(trajectory)['messages'] if trajectory.exists() else []
+            record['g'] = controller.finalize(messages, events)
+            record['g']['observations'] = controller.observations
+            wait = float(record['g'].get('frontier_wait_seconds') or 0.0)
+            record['frontier_wait_seconds'] = wait
+            excluded += wait
+            resp = record['g'].get('response') or {}
+            record['guidance'] = {'kind': 'g:' + controller.mode, 'triggered': record['g']['trigger_observed'],
+                                  'requested': record['g']['frontier_requested'], 'delivered': record['g']['delivered'],
+                                  'error': record['g']['error_category']}
+            if resp:
+                record['usage']['guidance'] = [{'usage': resp.get('usage'), 'cost_usd': resp.get('cost_usd'),
+                                                'latency_seconds': resp.get('latency_seconds'),
+                                                'provider': resp.get('provider')}]
+        record['local_coding_seconds_net'] = round(record['local_coding_seconds'] - excluded, 2)
+        record['frozen_result'] = str(agent_dir / 'result.json')
+        record['raw_exit_status'] = frozen.get('status')
+        record['exit_status'] = exit_status(frozen)
+        record['frozen_error'] = {k: frozen.get(k) for k in ('error_type', 'error') if frozen.get(k)}
+        record['n_actions'], record['n_repairs'] = frozen.get('actions', 0), frozen.get('repairs', 0)
+        record['usage']['coding'] = coding_usage(agent_dir)
+        for key in ('format_errors', 'model_calls', 'token_telemetry_complete', 'sampler_wire_verified', 'inference',
+                    'context_events', 'elapsed_seconds', 'profile_config'):
+            record[key] = frozen.get(key)
+        record['model_digest'] = next((m.get('digest') for m in (frozen.get('tags') or {}).get('models', [])
+                                       if m.get('name') == MODEL), None)
+        solution = agent_dir / 'solution.py'
+        if solution.exists():
+            shutil.copyfile(solution, out / 'submission.py')
+            record['submission_sha256'] = sha256_file(out / 'submission.py')
+    except Exception as error:
+        record['setup_error'] = f'{type(error).__name__}: {error}'
+    finally:
+        record['wall_seconds'] = round(time.monotonic() - started, 2)
+        record['finished_utc'] = utc_now()
+        (out / 'attempts.jsonl').write_text(''.join(json.dumps(a) + '\n' for a in attempts), encoding='utf-8')
+        record['public_attempts'] = len(attempts)
+        record['public_trace'] = [{'action': a['action'], 'status': a['result'].get('status'),
+                                   'verdict': (a['result'].get('first_failure') or {}).get('verdict'),
+                                   'passed': a['result'].get('passed'), 'total': a['result'].get('total'),
+                                   'sha': (a.get('source_sha256') or '')[:12]} for a in attempts]
+        write_json(out / 'result.json', record)
+    return record
+
+
+def run_child(spec, timeout=1100):
+    out = Path(spec['output'])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    spec_path = out.parent / (out.name + '.spec.json')
+    write_json(spec_path, spec)
+    command = [sys.executable, '-m', 'fg', 'run-one', str(spec_path)]
+    try:
+        proc = subprocess.run(command, cwd=REPO, timeout=timeout, capture_output=True, text=True, encoding='utf-8',
+                              errors='replace')
+        (out.parent / (out.name + '.log')).write_text(proc.stdout[-20000:] + '\n--- stderr ---\n' + proc.stderr[-20000:],
+                                                       encoding='utf-8')
+    except subprocess.TimeoutExpired:
+        label = 'csc2108.eval-v2.run=agent-' + spec['run_id']
+        ids = subprocess.run(['docker', 'ps', '-aq', '--filter', 'label=' + label], capture_output=True,
+                             text=True).stdout.split()
+        for cid in ids:
+            subprocess.run(['docker', 'rm', '-f', cid], capture_output=True)
+        record = read_json(out / 'result.json') if (out / 'result.json').exists() else {'run_id': spec['run_id']}
+        record.update(exit_status='infra_error', raw_exit_status='OuterTimeout', outer_timeout_seconds=timeout,
+                      removed_containers=ids)
+        write_json(out / 'result.json', record)
+    return read_json(out / 'result.json') if (out / 'result.json').exists() else {'run_id': spec['run_id'],
+                                                                                  'exit_status': 'infra_error'}
+
+
+def run_batch(specs, *, outer_timeout=1100, stop_file=None, log=print):
+    """Sequential, resumable: finished runs are skipped; an interrupted run directory is renamed aside, then rerun."""
+    results = []
+    for idx, spec in enumerate(specs, 1):
+        if stop_file and Path(stop_file).exists():
+            log(f'STOP file present ({stop_file}); stopping before {spec["run_id"]}')
+            break
+        out = Path(spec['output'])
+        if (out / 'result.json').is_file():
+            rec = read_json(out / 'result.json')
+            if rec.get('raw_exit_status') != 'OuterTimeout' or rec.get('setup_error'):
+                log(f"[{idx}/{len(specs)}] SKIP {spec['run_id']} ({rec.get('exit_status')})")
+                results.append(rec)
+                continue
+        if out.exists():
+            out.rename(out.with_name(out.name + f'.incomplete-{int(time.time())}'))
+        log(f"[{idx}/{len(specs)}] RUN  {spec['run_id']}")
+        rec = run_child(spec, timeout=outer_timeout)
+        g = rec.get('g') or {}
+        log(f"         DONE exit={rec.get('exit_status')} act={rec.get('n_actions')} wall={rec.get('wall_seconds')} "
+            f"sub={'yes' if rec.get('submission_sha256') else 'no'} guidance={rec.get('guidance')} "
+            f"decision={g.get('decision')} setup_error={rec.get('setup_error')}")
+        results.append(rec)
+    return results
+
+
+def evaluate(batch_dir, study):
+    """Hidden scoring after attempts finish; never inside an agent process; results never reach a model."""
+    judge = backend.judge_client(Path(study), 'hidden')
+    info = judge.up()
+    eval_dir = Path(batch_dir) / 'eval'
+    eval_dir.mkdir(exist_ok=True)
+    results = {}
+    for result_path in sorted(Path(batch_dir).glob('*/result.json')):
+        if '.incomplete-' in result_path.parent.name:
+            continue
+        record = read_json(result_path)
+        run_id = record['run_id']
+        ev_file = eval_dir / f'{run_id}.json'
+        if ev_file.exists():
+            results[run_id] = read_json(ev_file)
+            continue
+        submission = result_path.parent / 'submission.py'
+        if record.get('submission_sha256') is None or not submission.exists():
+            outcome = {'status': 'missing_submission', 'passed': 0, 'total': 0}
+        else:
+            code = submission.read_bytes()
+            if sha256_bytes(code) != record['submission_sha256']:
+                outcome = {'status': 'infrastructure_error', 'error': 'submission hash mismatch'}
+            else:
+                res = judge.run(record['task_id'], code)
+                outcome = {k: res.get(k) for k in ('status', 'passed', 'total', 'verdict_counts', 'judge_version',
+                                                   'tests_sha256', 'code_sha256', 'error')}
+        outcome |= {'run_id': run_id, 'task_id': record['task_id'], 'arm': record.get('arm'),
+                    'state_id': record.get('state_id'), 'seed': record.get('seed'), 'suite': 'hidden',
+                    'judge_tests_sha256': info.get('tests_sha256'), 'evaluated_utc': utc_now()}
+        write_json(ev_file, outcome)
+        results[run_id] = outcome
+    return results
