@@ -1,6 +1,6 @@
 # FG2 Matched Results Report
 
-Batches: `fg1:f1, fg1:f2, fg1:fext, fg1:g1, fg1:g1r, fg1:gext, fg1:gsafe, fg1:probe-r0, fg2:det3, fg2:f2af, fg2:f2afl, fg2:f2bp, fg2:f2s1, fg2:g2a, fg2:pc, fg2:pc2, fg2:pf, fg2:pg` | Total runs: **423** (evaluated: 423, unevaluated: 0).
+Batches: `fg1:f1, fg1:f2, fg1:fext, fg1:g1, fg1:g1r, fg1:gext, fg1:gsafe, fg1:probe-r0, fg2:det3, fg2:f2af, fg2:f2afl, fg2:f2bp, fg2:f2s1, fg2:g2a, fg2:pc, fg2:pc2, fg2:pf, fg2:pg` | Total runs: **423** (valid efficacy: 421, evaluated: 421, unevaluated: 0, excluded invalid: 2).
 
 ## Live C Baseline Census & Determinism Checks
 
@@ -143,7 +143,7 @@ Batches: `fg1:f1, fg1:f2, fg1:fext, fg1:g1, fg1:g1r, fg1:gext, fg1:gsafe, fg1:pr
 | F-sham | 9 | 8/8 | - | sham:8 | POST-2:3, POST-3:3, POST-4:2 | 9 |
 | F-property-v2 | 8 | 3/3 | - | semantic:3 | POST-2:1, POST-3:1, POST-4:1 | 6 |
 | F-sham-v2 | 3 | 3/3 | - | sham:3 | POST-2:1, POST-3:1, POST-4:1 | 3 |
-| F2-blind-pass | 0 | 0/13 | 0/5 | - | - | 13 |
+| F2-blind-pass | 0 | 0/13 | - | - | - | 13 |
 
 ### Per-State Rows
 
@@ -166,43 +166,58 @@ Batches: `fg1:f1, fg1:f2, fg1:fext, fg1:g1, fg1:g1r, fg1:gext, fg1:gsafe, fg1:pr
 
 ## Matched Cross-Source Contrast: F2-at-fail vs F2-at-fail-public vs G2-replan
 
-> Evaluated on matched G public-failure trigger states: isolates public+spec (F2-at-fail) vs public-only (F2-at-fail-public) vs diagnosis-driven G2-replan.
+> Evaluated on matched G public-failure trigger states. Batches and spec sources are kept strictly separate: public-only (`f2af` F2-at-fail-public), lean lazy property specs (`f2afl` F2-at-fail), and valid D2-banked property specs (`f2af` F2-at-fail, 3 banked tasks only), alongside G2 arms on the overlapping states.
+> Gate firings on public-failing candidates (including C-self-recovering states) are NOT safety false alarms because the tested snapshot fails public tests and differs from live C's eventual passing submission.
+> Excluded invalid runs omitted from efficacy tables (costs retained in ledger only): `f2af-abc399_b-F2-at-fail-s2108` (A6_missing_bank_defect), `f2af-arc192_e-F2-at-fail-s2108` (A6_missing_bank_defect).
 
 | Arm | Runs (eval/tot) | Trig / Not-trig | Delivered (ITT) | Rescues (trig+notrig / C-fail) | Regressions (trig+notrig / C-pass) | Unchanged (pass/fail) | Partial-credit Δ (sum, mean) | Decisions | Defect classes | Cache / Fresh | New $ / Hist $ | Median gross / net s | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F2-at-fail | 11/11 | 11 / 0 | 11/11 | 4 (4+0)/8 | 0 (0+0)/3 | 3p / 4f | +135 (+12.27) | RETAIN:11 | IMPLEMENTATION:11 | 0 / 11 | $0.2097 / $0.0000 | 74.9 / 44.1 | OK |
-| F2-at-fail-public | 11/11 | 11 / 0 | 11/11 | 6 (6+0)/8 | 0 (0+0)/3 | 3p / 2f | +190 (+17.27) | RETAIN:11 | IMPLEMENTATION:11 | 0 / 11 | $0.1423 / $0.0000 | 54.5 / 44.9 | OK |
-| G2-replan | 9/9 | 9 / 0 | 9/9 | 4 (4+0)/6 | 0 (0+0)/3 | 3p / 2f | +125 (+13.89) | RETAIN:9 | IMPLEMENTATION:9 | 0 / 9 | $0.1180 / $0.0000 | 52.3 / 42.9 | OK |
-| G2-refresh | 9/9 | 9 / 0 | 9/9 | 4 (4+0)/6 | 1 (1+0)/3 | 2p / 2f | +131 (+14.56) | RETAIN:4, REVISE:5 | IMPLEMENTATION:4, INCOMPLETE_GUIDANCE:5 | 0 / 9 | $0.0918 / $0.0000 | 58.5 / 42.3 | OK |
-| G2-sham | 9/9 | 9 / 0 | 9/9 | 0 (0+0)/6 | 1 (1+0)/3 | 2p / 6f | +6 (+0.67) | - | - | 0 / 0 | $0.0000 / $0.0000 | 92.6 / 92.6 | OK |
-| F2-at-fail [f2afl] | 5/5 | 5 / 0 | 5/5 | 4 (4+0)/5 | - | 0p / 1f | +110 (+22.00) | RETAIN:5 | IMPLEMENTATION:5 | 0 / 5 | $0.1239 / $0.0000 | 71.6 / 44.9 | OK |
+| F2-at-fail-public (f2af) | 11/11 | 11 / 0 | 11/11 | 6 (6+0)/8 | 0 (0+0)/3 | 3p / 2f | +190 (+17.27) | RETAIN:11 | IMPLEMENTATION:11 | 0 / 11 | $0.1423 / $0.0000 | 54.5 / 44.9 | OK |
+| F2-at-fail (f2afl, lean lazy) | 11/11 | 11 / 0 | 11/11 | 5 (5+0)/8 | 0 (0+0)/3 | 3p / 3f | +145 (+13.18) | RETAIN:11 | IMPLEMENTATION:11 | 0 / 11 | $0.2650 / $0.0000 | 74.9 / 44.9 | OK |
+| F2-at-fail (f2af, D2 bank) | 3/3 | 3 / 0 | 3/3 | 1 (1+0)/3 | - | 0p / 2f | +28 (+9.33) | RETAIN:3 | IMPLEMENTATION:3 | 0 / 3 | $0.0450 / $0.0000 | 83.3 / 70.3 | OK |
+| G2-replan (g2a, overlap) | 9/9 | 9 / 0 | 9/9 | 4 (4+0)/6 | 0 (0+0)/3 | 3p / 2f | +125 (+13.89) | RETAIN:9 | IMPLEMENTATION:9 | 0 / 9 | $0.1180 / $0.0000 | 52.3 / 42.9 | OK |
+| G2-refresh (g2a, overlap) | 9/9 | 9 / 0 | 9/9 | 4 (4+0)/6 | 1 (1+0)/3 | 2p / 2f | +131 (+14.56) | RETAIN:4, REVISE:5 | IMPLEMENTATION:4, INCOMPLETE_GUIDANCE:5 | 0 / 9 | $0.0918 / $0.0000 | 58.5 / 42.3 | OK |
+| G2-sham (g2a, overlap) | 9/9 | 9 / 0 | 9/9 | 0 (0+0)/6 | 1 (1+0)/3 | 2p / 6f | +6 (+0.67) | - | - | 0 / 0 | $0.0000 / $0.0000 | 92.6 / 92.6 | OK |
 
 ### Gate & Witness Summary
 
-| Arm | Gate checks | Gate fired | Safety FA (fired on C-pass) | Witness kinds | Violated POST IDs | Total interventions |
+| Arm | Gate checks | Gate fired | Safety FA (public-pass C-pass only) | Witness kinds | Violated POST IDs | Total interventions |
 | --- | --- | --- | --- | --- | --- | --- |
-| F2-at-fail | 9 | 9/11 | 3/3 | runtime_error:3, semantic:6 | POST-2:4, POST-3:4, POST-4:2 | 11 |
-| F2-at-fail-public | 0 | 0/11 | 0/3 | - | - | 11 |
-| G2-replan | 0 | 0/9 | 0/3 | - | - | 9 |
-| G2-refresh | 0 | 0/9 | 0/3 | - | - | 9 |
-| G2-sham | 0 | 0/9 | 0/3 | - | - | 9 |
-| F2-at-fail [f2afl] | 4 | 4/5 | - | semantic:4 | POST-2:4, POST-3:4 | 5 |
+| F2-at-fail-public (f2af) | 0 | 0/11 | - | - | - | 11 |
+| F2-at-fail (f2afl, lean lazy) | 10 | 10/11 | N/A (public-fail) | runtime_error:2, semantic:8 | POST-2:7, POST-3:7 | 11 |
+| F2-at-fail (f2af, D2 bank) | 3 | 3/3 | N/A (public-fail) | runtime_error:1, semantic:2 | POST-2:1, POST-3:1, POST-4:2 | 3 |
+| G2-replan (g2a, overlap) | 0 | 0/9 | - | - | - | 9 |
+| G2-refresh (g2a, overlap) | 0 | 0/9 | - | - | - | 9 |
+| G2-sham (g2a, overlap) | 0 | 0/9 | - | - | - | 9 |
+
+> Note: Gate firings on public-failing candidates (including C-self-recovering states) are **not** safety false alarms—the tested snapshot fails public tests and differs from live C's eventual passing submission.
+
+### Matched Overlap Summary (9 Overlapping States: 6 C-fail + 3 C-safe)
+
+| Series | Overlap Runs | Gate Fired | Rescues (`/C-fail`) | Regressions (`/C-safe`) | Partial-Credit Δ (sum, mean) |
+| --- | --- | --- | --- | --- | --- |
+| F2-at-fail-public (f2af) | 9 | - | 4/6 | 0/3 | +152 (+16.89) |
+| F2-at-fail (f2afl, lean lazy) | 9 | 9/9 | 4/6 | 0/3 | +116 (+12.89) |
+| F2-at-fail (f2af, D2 bank) | 1 | 1/1 | 0/1 | - | +0 (+0.00) |
+| G2-replan (g2a, overlap) | 9 | - | 4/6 | 0/3 | +125 (+13.89) |
+| G2-refresh (g2a, overlap) | 9 | - | 4/6 | 1/3 | +131 (+14.56) |
+| G2-sham (g2a, overlap) | 9 | - | 0/6 | 1/3 | +6 (+0.67) |
 
 ### Per-State Rows
 
-| State | Role | Live C | F2-at-fail | F2-at-fail-public | G2-replan | G2-refresh | G2-sham | F2-at-fail [f2afl] |
+| State | Role | Live C | F2-at-fail-public (f2af) | F2-at-fail (f2afl, lean lazy) | F2-at-fail (f2af, D2 bank) | G2-replan (g2a, overlap) | G2-refresh (g2a, overlap) | G2-sham (g2a, overlap) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| abc389_g@2108 | fail | 0/40 | 9/40 (+9) [RET,IMP,RE] | 9/40 (+9) [RET,IMP] | 9/40 (+9) [RET,IMP] | 9/40 (+9) [REV,INC] | 0/40 | · |
-| abc391_d@2110 | fail | 6/40 | 30/40 (+24) [RET,IMP,RE] | PASS [RET,IMP] | · | · | · | PASS [RET,IMP] |
-| abc394_e@2109 | fail | 14/40 | 0/40 (-14) [RET,IMP,RE] | PASS [RET,IMP] | 9/40 (-5) [RET,IMP] | PASS [REV,INC] | 24/40 (+10) | · |
-| abc394_f@2110 | fail | 36/40 | PASS [RET,IMP,POST-2] | PASS [RET,IMP] | · | · | · | 31/40 (-5) [RET,IMP,POST-2] |
-| abc398_g@2108 | fail | 31/40 | 31/40 [RET,IMP,POST-3] | 36/40 (+5) [RET,IMP] | PASS [RET,IMP] | 39/40 (+8) [REV,INC] | 30/40 (-1) | PASS [RET,IMP,POST-3] |
-| abc399_b@2108 | fail | 5/40 | PASS [RET,IMP] | PASS [RET,IMP] | PASS [RET,IMP] | PASS [RET,IMP] | 3/40 (-2) | PASS [RET,IMP,POST-2] |
-| arc192_e@2108 | fail | 3/40 | PASS [RET,IMP] | PASS [RET,IMP] | PASS [RET,IMP] | PASS [REV,INC] | 3/40 | PASS [RET,IMP,POST-3] |
-| arc196_a@2110 | fail | 0/40 | PASS [RET,IMP,POST-3] | PASS [RET,IMP] | PASS [RET,IMP] | PASS [REV,INC] | 25/40 (+25) | · |
-| abc393_f@2109 | safe | PASS | PASS [RET,IMP,POST-2] | PASS [RET,IMP] | PASS [RET,IMP] | PASS [RET,IMP] | 14/40 (-26) | · |
-| abc397_b@2108 | safe | PASS | PASS [RET,IMP,POST-2] | PASS [RET,IMP] | PASS [RET,IMP] | 16/40 (-24) [RET,IMP] | PASS | · |
-| abc399_b@2109 | safe | PASS | PASS [RET,IMP,POST-2] | PASS [RET,IMP] | PASS [RET,IMP] | PASS [RET,IMP] | PASS | · |
+| abc389_g@2108 | fail | 0/40 | 9/40 (+9) [RET,IMP] | 9/40 (+9) [RET,IMP,RE] | · | 9/40 (+9) [RET,IMP] | 9/40 (+9) [REV,INC] | 0/40 |
+| abc391_d@2110 | fail | 6/40 | PASS [RET,IMP] | PASS [RET,IMP] | 30/40 (+24) [RET,IMP,RE] | · | · | · |
+| abc394_e@2109 | fail | 14/40 | PASS [RET,IMP] | 0/40 (-14) [RET,IMP,RE] | · | 9/40 (-5) [RET,IMP] | PASS [REV,INC] | 24/40 (+10) |
+| abc394_f@2110 | fail | 36/40 | PASS [RET,IMP] | 31/40 (-5) [RET,IMP,POST-2] | PASS [RET,IMP,POST-2] | · | · | · |
+| abc398_g@2108 | fail | 31/40 | 36/40 (+5) [RET,IMP] | PASS [RET,IMP,POST-3] | 31/40 [RET,IMP,POST-3] | PASS [RET,IMP] | 39/40 (+8) [REV,INC] | 30/40 (-1) |
+| abc399_b@2108 | fail | 5/40 | PASS [RET,IMP] | PASS [RET,IMP,POST-2] | · | PASS [RET,IMP] | PASS [RET,IMP] | 3/40 (-2) |
+| arc192_e@2108 | fail | 3/40 | PASS [RET,IMP] | PASS [RET,IMP,POST-3] | · | PASS [RET,IMP] | PASS [REV,INC] | 3/40 |
+| arc196_a@2110 | fail | 0/40 | PASS [RET,IMP] | PASS [RET,IMP,POST-3] | · | PASS [RET,IMP] | PASS [REV,INC] | 25/40 (+25) |
+| abc393_f@2109 | safe | PASS | PASS [RET,IMP] | PASS [RET,IMP,POST-2] | · | PASS [RET,IMP] | PASS [RET,IMP] | 14/40 (-26) |
+| abc397_b@2108 | safe | PASS | PASS [RET,IMP] | PASS [RET,IMP,POST-2] | · | PASS [RET,IMP] | 16/40 (-24) [RET,IMP] | PASS |
+| abc399_b@2109 | safe | PASS | PASS [RET,IMP] | PASS [RET,IMP,POST-2] | · | PASS [RET,IMP] | PASS [RET,IMP] | PASS |
 
 ## Pilot Cohort Matched Results (Paired with fg2-study/runs/pc)
 
@@ -221,12 +236,12 @@ Batches: `fg1:f1, fg1:f2, fg1:fext, fg1:g1, fg1:g1r, fg1:gext, fg1:gsafe, fg1:pr
 
 | Arm | Gate checks | Gate fired | Safety FA (fired on C-pass) | Witness kinds | Violated POST IDs | Total interventions |
 | --- | --- | --- | --- | --- | --- | --- |
-| C2-direct | 0 | 0/30 | 0/25 | - | - | 0 |
-| G2-replan | 0 | 0/15 | 0/10 | - | - | 15 |
-| G2-refresh | 0 | 0/15 | 0/10 | - | - | 15 |
-| G2-sham | 0 | 0/15 | 0/10 | - | - | 15 |
+| C2-direct | 0 | 0/30 | - | - | - | 0 |
+| G2-replan | 0 | 0/15 | - | - | - | 15 |
+| G2-refresh | 0 | 0/15 | - | - | - | 15 |
+| G2-sham | 0 | 0/15 | - | - | - | 15 |
 | F2-replan | 24 | 5/25 | 5/25 | semantic:5 | POST-3:5 | 5 |
-| F2-blind-pass | 0 | 0/25 | 0/25 | - | - | 22 |
+| F2-blind-pass | 0 | 0/25 | - | - | - | 22 |
 
 ### Per-State Rows
 
@@ -263,6 +278,15 @@ Batches: `fg1:f1, fg1:f2, fg1:fext, fg1:g1, fg1:g1r, fg1:gext, fg1:gsafe, fg1:pr
 | arc186_a@2109 | pilot:pass_direct | PASS | PASS | · | · | · | PASS [notrig] | 6/40 (-34) [RET,IMP] |
 | arc186_a@2110 | pilot:self_recover | PASS | none | PASS [RET,IMP] | PASS [REV,INC,cache] | PASS | PASS [notrig] | PASS [RET,IMP] |
 
+## Excluded / Invalid Runs (Omitted from Efficacy Aggregates)
+
+> These runs are excluded from all efficacy tables above (per A6 / setup-error policy). Their paid API spend remains in canonical ledger totals (`api-ledger-fg2.json`).
+
+| Batch | Run ID | State | Arm | Spec Source | Exclusion Reason | Hidden | New $ (in ledger) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| f2af | f2af-abc399_b-F2-at-fail-s2108 | abc399_b@2108 | F2-at-fail | missing_bank | A6_missing_bank_defect | PASS | $0.0086 |
+| f2af | f2af-arc192_e-F2-at-fail-s2108 | arc192_e@2108 | F2-at-fail | missing_bank | A6_missing_bank_defect | PASS | $0.0151 |
+
 ## Pairing & Non-Triggered C-Reproduction Audit
 
-All 328 checked runs passed prefix/trigger-hash pairing and non-triggered exact-C reproduction invariants (**0 flags**).
+All 326 checked runs passed prefix/trigger-hash pairing and non-triggered exact-C reproduction invariants (**0 flags**).
