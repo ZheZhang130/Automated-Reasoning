@@ -1,0 +1,52 @@
+{
+  "schema": "g2-cache-v2",
+  "binding": {
+    "schema": "g2-cache-v2",
+    "mode": "refresh",
+    "prompt_id": "G2-refresh-v1",
+    "prompt_sha256": "50a03a9546de53f03c9090acad531d150c4cad3b9b197e069f0ddd042abe6eee",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "8decd209bfe2523ce67465cd6918f981acd6286a9d17ce0302a9111f40730037",
+    "user_message_sha256": "0ab3626638f64610111719a7aea3faab5744887efb7d10b8a5b6468ef9343ff5",
+    "statement_sha256": "8fcce3a2fbaacc142b0a1ab1596f4ce85590a0a45a5e67a5f5270e5eccc67028",
+    "plan_sha256": "eb7e45700aab997ae6323ae303d8fc9995e7d9a1abd31e364f62ff782f7a8f5e"
+  },
+  "task_id": "lcb-atcoder-abc379_c",
+  "created_utc": "2026-12-02T22:28:25Z",
+  "messages_sha256": "8decd209bfe2523ce67465cd6918f981acd6286a9d17ce0302a9111f40730037",
+  "packet_user_message_sha256": "0ab3626638f64610111719a7aea3faab5744887efb7d10b8a5b6468ef9343ff5",
+  "text_sha256": "ade7e52712e19f783fc342891b7e96ef4b6a98151ad4c1ba606f1941b3db73f3",
+  "response_sha256": "b11d52fe1ef793f4b19420adc97a58dac882f85f34399d022af3d97b1f4d5d5f",
+  "response": {
+    "text": "## Diagnosis\nStep 4 is mathematically correct, but its `/2` notation is easy to transcribe as Python’s `/`, which produces a float and can lose precision at the largest inputs. The prefix checks are sound. Confidence: high.\n\n## Defect class\nINCOMPLETE_GUIDANCE\n\n## Decision\nREVISE\n\n## Plan to implement now\n1. Read `N`, `M`, the `M` positions, and the `M` counts. Pair each position with the count at the same input index. If the counts do not sum to `N`, print `-1` and stop.\n2. Sort the pairs by position. Set `seen_stones` and `initial_weight` to zero.\n3. For each sorted pair `(pos, count)`, first check whether `seen_stones < pos - 1`. If so, print `-1` and stop. Otherwise add `count` to `seen_stones` and `pos * count` to `initial_weight`. The total-count check covers the suffix after the last occupied cell; do not scan individual cells.\n4. (FIX) Compute `target_weight = N * (N + 1) // 2` and print `target_weight - initial_weight` as an integer. Each move increases the position sum by exactly one, so no simulation is needed.\n\n## Check\nInputs below use `;` to separate lines.\n- `5 2; 4 1; 2 3` → `4`. Sorting preserves the pairs; the target sum is 15 and the initial sum is 11.\n- `4 2; 1 4; 2 2` → `-1`. The total is correct, but only two stones start in the first three cells.\n\nTarget: \\(O(M\\log M)\\) time and \\(O(M)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2090,
+      "completion_tokens": 538,
+      "total_tokens": 2628,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2087,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 145,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 10.05,
+    "cost_usd": 0.00956,
+    "request_id": "req_4a32fc94dac845e9bfd8f67e0ef77b28",
+    "ledger_index": 121
+  }
+}

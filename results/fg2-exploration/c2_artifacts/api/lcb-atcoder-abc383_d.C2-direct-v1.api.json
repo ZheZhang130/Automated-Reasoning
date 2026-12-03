@@ -1,0 +1,59 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-abc383_d",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "b45805c74c9d5c088d1767dc9a67bf42dc9a3d3ab5613b06d9197af0bfce3988",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "messages_sha256": "fc8d11433226df45a137bf85d6b2f6e5d41fd82979eb955b099a6e7c094896bd",
+  "user_message_sha256": "aacbf242c78ce0daf2da39b4f5953dd77f5d352ba04b6369689b06b5787ad7d4",
+  "binding": {
+    "schema": "c2-binding-v2",
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "b45805c74c9d5c088d1767dc9a67bf42dc9a3d3ab5613b06d9197af0bfce3988",
+    "messages_sha256": "fc8d11433226df45a137bf85d6b2f6e5d41fd82979eb955b099a6e7c094896bd",
+    "user_message_sha256": "aacbf242c78ce0daf2da39b4f5953dd77f5d352ba04b6369689b06b5787ad7d4"
+  },
+  "text": "## Key observations\n- The divisor-count formula gives exactly two forms for a number with 9 divisors: \\(p^8\\) or \\(p^2q^2\\), with distinct primes \\(p<q\\).\n- For the second form, the exact bound is \\(pq\\le \\operatorname{isqrt}(N)\\); as \\(p\\) increases, the largest allowed \\(q\\) cannot increase.\n\n## Plan to implement now\n1. Read the single integer `N` from standard input. Set `limit = isqrt(N)` using `math.isqrt`, and set `power_limit = isqrt(isqrt(limit))`, the floor of the eighth root of `N`.\n2. Allocate a `bytearray` named `is_prime` of length `limit + 1`, filled with ones, then set entries 0 and 1 to zero (`limit >= 1`). For each `base` from 2 through `isqrt(limit)` inclusive, if `is_prime[base]` is one, set `start = base * base` and `count = (limit - start) // base + 1`; assign `bytes(count)` to the slice `is_prime[start : limit + 1 : base]`.\n3. Build `primes` in increasing order from the indices 2 through `limit` whose entries are one. Initialize `answer` to `bisect_right(primes, power_limit)`, which counts the valid eighth powers.\n4. Set `right = len(primes) - 1`. For each `left` from 0 through `len(primes) - 2` inclusive, decrement `right` while `right > left` and `primes[left] * primes[right] > limit`. If `right <= left`, stop: this and all later left indices have no valid partner. Otherwise add `right - left` to `answer`, counting every partner index from `left + 1` through `right`. A list with fewer than two primes skips this loop.\n5. Print `answer` as one decimal integer. With \\(M=\\operatorname{isqrt}(N)\\), total time is \\(O(M\\log\\log M)\\) and space is \\(O(M)\\).\n\n## Check\nFor \\(N=200\\), `limit` is 14 and `power_limit` is 1. The valid prime pairs are \\((2,3),(2,5),(2,7)\\), giving 36, 100, and 196, so the output is `3`. For \\(N=1\\), the prime list is empty and the output is `0`. The sieve-based time bound handles the maximum \\(M=2{,}000{,}000\\).",
+  "text_sha256": "ea1d74e77a0a53ccb40a792a7c52a99b8c5f63336026edf90657d55d96edc8b5",
+  "response_sha256": "77e5692bb7d735a8f84a39cc7b4aac85d8fe5e85c86c10717752354ef3ff16d5",
+  "word_count": 305,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 662,
+    "completion_tokens": 671,
+    "total_tokens": 1333,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 97,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 11.0,
+  "cost_usd": 0.008034,
+  "request_id": "req_c22aeaec27bd48ba92cff98b590d8623",
+  "ledger_index": 87,
+  "created_utc": "2026-12-02T21:06:38Z"
+}

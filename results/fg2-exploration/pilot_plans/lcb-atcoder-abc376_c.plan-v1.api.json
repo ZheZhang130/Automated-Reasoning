@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc376_c",
+  "text": "## Observations\n\n1. All \\(N\\) boxes must be used, since there are \\(N\\) toys and each box holds at most one toy.\n2. If the largest remaining toy fits in the largest remaining existing box, assigning it to that box preserves feasibility for any fixed purchased size.\n3. If the largest remaining toy does not fit in the largest remaining existing box, it cannot fit in any remaining existing box and must use the purchased box.\n4. Once the toy for the purchased box is determined, its size is the minimum purchase size, provided all other toys can be assigned to the existing boxes.\n5. Sorting both size lists in descending order lets two pointers track the largest remaining toy and existing box.\n\n## Solution sketch\n\n1. > Sorting both size lists in descending order lets two pointers track the largest remaining toy and existing box.\n\n   Sort the toy sizes and existing box sizes in descending order. Start a pointer at the beginning of each list, and leave the purchase size unset.\n\n2. > If the largest remaining toy fits in the largest remaining existing box, assigning it to that box preserves feasibility for any fixed purchased size.\n\n   Compare the sizes at the two pointers. If the toy fits, match them and advance both pointers. To justify this choice, consider any feasible assignment in which the toy is in a different box. Swap it with the toy in the largest remaining existing box. The other toy is no larger than the current toy, so it fits in the box the current toy just vacated, even if that was the purchased box. Equal sizes count as a fit.\n\n3. > If the largest remaining toy does not fit in the largest remaining existing box, it cannot fit in any remaining existing box and must use the purchased box.\n\n   If the toy is too large and the purchase size is unset, record this toy's size and advance only the toy pointer, leaving the existing box available for the next toy. If the purchase size is already set, print \\(-1\\): a second toy would need the same purchased box. Continue comparing until no existing boxes remain or feasibility has been ruled out.\n\n4. > All \\(N\\) boxes must be used, since there are \\(N\\) toys and each box holds at most one toy.\n\n   If the existing boxes are exhausted and the purchase size is still unset, exactly one toy remains. Record its size. If the purchase size was already set, no toys remain.\n\n5. > Once the toy for the purchased box is determined, its size is the minimum purchase size, provided all other toys can be assigned to the existing boxes.\n\n   Print the recorded size. The successful scan supplies an assignment for that size. A smaller purchase cannot work: each greedy match preserves feasibility for every fixed purchase size, and at the point the recorded toy needs the purchased box, no remaining existing box can hold it. Sorting takes \\(O(N\\log N)\\) time, the scan takes \\(O(N)\\) time, and storing the two size lists takes \\(O(N)\\) space.\n",
+  "statement_sha256": "a1125545a4744815ac9428e4cfa99499250350e69bf811508ad9ab0a7fa05c37",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "a1125545a4744815ac9428e4cfa99499250350e69bf811508ad9ab0a7fa05c37",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg2-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-02T16:21:24Z",
+    "finish_reason": "stop",
+    "request_id": "req_3b41226be56245b3a15b32a6b31e5b9a",
+    "retries": 0,
+    "ledger_index": 4
+  },
+  "usage": {
+    "prompt_tokens": 781,
+    "completion_tokens": 665,
+    "total_tokens": 1446,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 39,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 24.0,
+  "cost_usd": 0.008212,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 514,
+  "created_utc": "2026-12-02T16:21:48Z"
+}

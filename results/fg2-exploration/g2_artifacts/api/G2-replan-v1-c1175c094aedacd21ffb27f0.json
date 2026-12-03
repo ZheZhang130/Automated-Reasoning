@@ -1,0 +1,57 @@
+{
+  "schema": "g2-cache-v2",
+  "binding": {
+    "schema": "g2-cache-v2",
+    "mode": "replan",
+    "prompt_id": "G2-replan-v1",
+    "prompt_sha256": "0a4bc7c3e8b6a7cf3d5021f414306e0014207f8c35b748db52c49ba1674d1cae",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "0b2d592e1cf58a37e556c975c92bad3f99d39c608d2f09f926b8c866112a0bfd",
+    "user_message_sha256": "edee4e9d5d951a7052567d5ad9d050cfe60ccf5696b81d1d3669660162f076ae",
+    "statement_sha256": "a1125545a4744815ac9428e4cfa99499250350e69bf811508ad9ab0a7fa05c37",
+    "plan_sha256": "ebce7f90f2db4d7635f721e94a350d703b97d211ea14793125549b90e3d1c813",
+    "candidate_sha256": "47add305d7c2cfd176b4f21cd2342a6b1316ff25b489752796cba523e2bfdd55",
+    "report_sha256": "c3668f209f0c062b7585c6ed170ccadcd5089a040a06aa4ea7849251fcf33199",
+    "budget_actions": "2/20/0/3",
+    "attempt_history_sha256": "5d8db0444c4944f6a960dad57f785b7fd3baa5fa92681971b816c47e93dd2646",
+    "intervention_index": 1
+  },
+  "task_id": "lcb-atcoder-abc376_c",
+  "created_utc": "2026-12-02T22:20:01Z",
+  "messages_sha256": "0b2d592e1cf58a37e556c975c92bad3f99d39c608d2f09f926b8c866112a0bfd",
+  "packet_user_message_sha256": "edee4e9d5d951a7052567d5ad9d050cfe60ccf5696b81d1d3669660162f076ae",
+  "text_sha256": "14fd1e429c39cf4fefb0f59746121b08ac6624bf1caa81ec73059bb3915987ed",
+  "response_sha256": "569379fb936f360882b076cb534f77af12d19254bd812768b3839aed57422c9f",
+  "response": {
+    "text": "## Diagnosis\nPublic case 01 (`N=4`, toys `5 2 3 7`, boxes `6 2 8`) expected `3` but printed `-1`. The program follows the descending greedy strategy but diverges from the plan at L036–L038: it records toy `3` without advancing `toy_idx`, so the next iteration compares the same toy again and wrongly rejects it at L039–L042. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N`, `N` toy sizes, and `N-1` box sizes. Sort `A` and `B` in descending order. Initialize `toy_idx` and `box_idx` to zero and `min_x` to `None`.\n2. (FIX) While `box_idx < N-1`, compare `A[toy_idx]` with `B[box_idx]`. If the toy fits (including equality), advance both pointers. Otherwise, if `min_x` is unset, set it to the current toy size and advance **only** `toy_idx`. If `min_x` is already set, print `-1` and return.\n3. (FIX) DELETE the post-scan loop at L044–L053 and the redundant output branch at L055–L092. Once all existing boxes are matched, if `min_x` is unset, set it to `A[toy_idx]`, the sole remaining toy. Otherwise leave it unchanged; no toys remain. Print `min_x` once.\n\n## Check\nPublic case 01 must print `3`. Minimal check: `N=2`, toys `2 1`, box `1` must print `2` (the failed program prints `-1`). Target: \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 4196,
+      "completion_tokens": 396,
+      "total_tokens": 4592,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 4193,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 5.78,
+    "cost_usd": 0.012352,
+    "request_id": "req_a350c8938aca4c8e87cb82f6bc5b1894",
+    "ledger_index": 117
+  }
+}

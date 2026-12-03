@@ -1,0 +1,53 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "refined",
+  "prompt_id": "C2-refined-v1",
+  "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+  "task_id": "lcb-atcoder-abc399_b",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+  "plan_v1_sha256": "0f06f893ca7c28a7bf60bdd9c4a0c6b7a89929d2dc0529d3fcb9348060b63082",
+  "plan_v1_artifact": "E:\\CSC2108Local\\fg2-study\\guidance\\final-plans\\lcb-atcoder-abc399_b.plan-v1.api.json",
+  "plan_v1_artifact_sha256": "bfdbbcca87539283770249040bbcbc8cbddb2804905cc4877958263d0b360971",
+  "binding": {
+    "prompt_id": "C2-refined-v1",
+    "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+    "plan_v1_sha256": "0f06f893ca7c28a7bf60bdd9c4a0c6b7a89929d2dc0529d3fcb9348060b63082"
+  },
+  "text": "## Key observations\n- A person's rank is 1 plus the number of people with strictly higher scores, since each higher-scoring group advances the rank counter by its size.\n- Equal scores receive equal ranks, and ranks must be printed in the original input order.\n\n## Plan to implement now\n1. In `/workspace/solution.py`, read all whitespace-separated integers from standard input. Take the first as `n` and store the next `n` integers in a list `scores` in input order.\n2. For each `person_index` from `0` through `n - 1`, set `current_score` to `scores[person_index]` and initialize `rank` to `1`.\n3. Scan all `n` entries of `scores`. For each `other_score`, increment `rank` by `1` if `other_score > current_score`; otherwise leave it unchanged. This excludes ties and the person's own score, so a lone participant or participants with all equal scores receive rank `1`.\n4. After each full scan, print `rank` as a decimal integer on its own line, with no labels or extra lines. The algorithm uses \\(O(N^2)\\) time and \\(O(N)\\) total space.\n\n## Check\nThe four samples yield ranks in input order: `(4, 1, 2, 2)`, `(3, 1, 2)`, `(1, 1, 1, 1)`, and `(2, 2, 2, 1, 5, 7, 5, 7)`. The \\(O(N^2)\\) scans perform at most 10,000 score comparisons for \\(N \\le 100\\).",
+  "text_sha256": "906d9add5905a6ad4e20d096c3a544861b81eba72f59a4442955172405bb0b97",
+  "word_count": 213,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1687,
+    "completion_tokens": 357,
+    "total_tokens": 2044,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1684,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 9.95,
+  "cost_usd": 0.006944,
+  "request_id": "req_ffee01c4ab704817ba1ca2d7e44ab98c",
+  "ledger_index": 13,
+  "created_utc": "2026-12-02T16:46:58Z"
+}

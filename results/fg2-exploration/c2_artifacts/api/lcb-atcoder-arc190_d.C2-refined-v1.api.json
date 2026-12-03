@@ -1,0 +1,53 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "refined",
+  "prompt_id": "C2-refined-v1",
+  "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+  "task_id": "lcb-atcoder-arc190_d",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "0aa6f0337e09308582051aa99f28b6e5226d9160c89387b7924fd2f076691d4d",
+  "plan_v1_sha256": "78ad06eaa7d82569e86ccdc0218618a533247b3273707b0f426c751a55656f9f",
+  "plan_v1_artifact": "E:\\CSC2108Local\\fg2-study\\guidance\\final-plans\\lcb-atcoder-arc190_d.plan-v1.api.json",
+  "plan_v1_artifact_sha256": "3ef1a58902a8f68598b05c7838ee69579930277d940a747796ab8ea8dcaad09f",
+  "binding": {
+    "prompt_id": "C2-refined-v1",
+    "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "0aa6f0337e09308582051aa99f28b6e5226d9160c89387b7924fd2f076691d4d",
+    "plan_v1_sha256": "78ad06eaa7d82569e86ccdc0218618a533247b3273707b0f426c751a55656f9f"
+  },
+  "text": "## Key observations\n- In a length-\\(p\\) walk, summing over replacements gives each zero position used \\(e\\) times a factor of \\(-1\\) if \\(p-1\\) divides \\(e\\) (including \\(e=0\\)), and \\(0\\) otherwise.\n- For odd \\(p\\), surviving walks either avoid all zero positions or use one zero position \\(p-1\\) times and one nonzero edge once; both types have the common factor \\((-1)^K\\).\n- The repeated zero edge is either a loop at one end of the walk or, only for \\(p=3\\), an off-diagonal edge used twice with its reverse between uses.\n\n## Plan to implement now\n1. Read all whitespace-separated integers from standard input. Take the first two as `N, p` and store the rest in `N` rows of length `N` as `A`, using zero-based indices.\n2. For modular matrix multiplication, transpose the right operand once into columns. For each row of the left operand and column of the right operand, sum the products of corresponding entries and reduce the sum modulo `p`. Return a fresh matrix.\n3. If `p == 2`, replace every zero with `1`, square the resulting matrix using step 2, and skip to output.\n4. Otherwise count the zeros `K` in `A`, keeping `A` unchanged. Initialize `result` to the identity, `base` to `A`, and `exponent` to `p`. While `exponent > 0`, multiply `result` by `base` if `exponent` is odd, halve `exponent` by integer division, and square `base` if `exponent` is still positive.\n5. For every `i, j` from `0` through `N-1`, start `value` at `result[i][j]`. Add `A[i][j]` if `A[i][i] == 0`, and independently add `A[i][j]` if `A[j][j] == 0`. If `p == 3`, `i != j`, and `A[i][j] == 0`, add `A[j][i]`. Negate `value` if `K` is odd, then store `value % p` in `result[i][j]`. These rules also cover `N=1` and `K=0`.\n6. Print the result as `N` lines of space-separated decimal integers. Space usage is \\(O(N^2)\\).\n\n## Check\nSample 1 gives rows `0 2` and `1 2`; sample 2 squares the all-ones matrix and gives all ones modulo 2. Sample 3 has seven zeros; applying the sign gives rows `8 0 6 5`, `11 1 8 5`, `8 0 4 12`, `8 0 1 9`. Time is \\(O(N^3\\log p)\\).",
+  "text_sha256": "250845eded648ac418fdef1c1b74a95288a87b8175cb848e8a4e657d02179749",
+  "word_count": 363,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 2660,
+    "completion_tokens": 1012,
+    "total_tokens": 3672,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 2657,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 371,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 35.8,
+  "cost_usd": 0.01544,
+  "request_id": "req_81284436132941f98c3966231ef716d0",
+  "ledger_index": 14,
+  "created_utc": "2026-12-02T16:47:34Z"
+}

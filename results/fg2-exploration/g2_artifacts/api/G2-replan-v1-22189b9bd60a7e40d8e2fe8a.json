@@ -1,0 +1,57 @@
+{
+  "schema": "g2-cache-v2",
+  "binding": {
+    "schema": "g2-cache-v2",
+    "mode": "replan",
+    "prompt_id": "G2-replan-v1",
+    "prompt_sha256": "0a4bc7c3e8b6a7cf3d5021f414306e0014207f8c35b748db52c49ba1674d1cae",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "432b2f43df465ec2f476d7fa1fe59c05da16a5f8ed7f68d67993008ad7b90743",
+    "user_message_sha256": "afcea96fe6939536e8c23173865c05ce7a5ce4e5c0ca39dd3c3c6b69b06ca813",
+    "statement_sha256": "a1125545a4744815ac9428e4cfa99499250350e69bf811508ad9ab0a7fa05c37",
+    "plan_sha256": "ebce7f90f2db4d7635f721e94a350d703b97d211ea14793125549b90e3d1c813",
+    "candidate_sha256": "7528147c3c74d89ab4521e467be7b14aa89bb3177a4ecd775ab2f428fb18da74",
+    "report_sha256": "848e54e9cf4c1ab4d50ce1ab2f951d11c31c3ddca876934f1e521bab914232d6",
+    "budget_actions": "2/20/0/3",
+    "attempt_history_sha256": "0bb5ae68232e20d1d7be60228c30a905ff2536991188e8a4fb20671f8f034e29",
+    "intervention_index": 1
+  },
+  "task_id": "lcb-atcoder-abc376_c",
+  "created_utc": "2026-12-02T22:22:45Z",
+  "messages_sha256": "432b2f43df465ec2f476d7fa1fe59c05da16a5f8ed7f68d67993008ad7b90743",
+  "packet_user_message_sha256": "afcea96fe6939536e8c23173865c05ce7a5ce4e5c0ca39dd3c3c6b69b06ca813",
+  "text_sha256": "7632ab34e5fb3f30f6ab973ac31f91b813bf48f9f423b7f362a88f0b0d341bc6",
+  "response_sha256": "f43a4cba787f4734c970c8db64980187965b226a5d3ad5bd5d720cb71a5f17ca",
+  "response": {
+    "text": "## Diagnosis\nPublic case 02 (toys `3 7 2 5`, boxes `8 1 6`) expected `-1` but printed `3`. The program diverged from the original plan at L024–L027: after reserving the purchased box for toy `3`, it silently skipped toy `2` instead of rejecting the second mismatch. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N`, the `N` toy sizes, and the `N-1` existing box sizes. Sort both lists in descending order. Initialize `toy_idx` and `box_idx` to zero and `purchase_size` to `-1` (unset).\n2. While `box_idx < N-1`, compare the current toy and box. If the toy size is at most the box size, advance both indices.\n3. (FIX) DELETE the mismatch branch at L024–L027. On a mismatch, if `purchase_size` is already set, print `-1` and return immediately. Otherwise, record the current toy size in `purchase_size` and advance only `toy_idx`.\n4. (FIX) DELETE the post-scan branch at L029–L033. Once the existing boxes are exhausted, if `purchase_size` is unset, record the sole remaining toy's size at `toy_idx`. Otherwise, keep the recorded size. Print `purchase_size`.\n\n## Check\nPublic case 02: toys `7` and `5` fit boxes `8` and `6`; toy `3` takes the purchased box, and toy `2` still cannot fit box `1`. Output `-1`, not `3`. Target: \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3167,
+      "completion_tokens": 381,
+      "total_tokens": 3548,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 3164,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 5.81,
+    "cost_usd": 0.010144,
+    "request_id": "req_7e605cb4b5434ea5b2e1e725dfe6256c",
+    "ledger_index": 119
+  }
+}

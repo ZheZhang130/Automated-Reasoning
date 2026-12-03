@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "0dd86bbb874bf17377abe48f8f7eafb0bea14f476f694662a6aa789417ea1d2f",
+  "prompt_id": "F2-at-fail-v2",
+  "prompt_sha256": "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "7578008e2f6a4996a4483b71d298429d6cb04ddf27e333f8d4fd33e181694cf1",
+  "evidence_hashes": {
+    "mode": "at-fail",
+    "statement_sha256": "d6d81d514ed45bf5601ef346589506f1975eefb08163cd3b63d6e5bfc2d90f0c",
+    "plan_sha256": "0ed4ecd44d00e395b3759a2358081638e9407fd69f3df030738310abb5990839",
+    "code_sha256": "a95308a3ddd9dea4609cc02bf282e6d659d8039248661784fad18b64ebf173bf",
+    "evidence_sha256": "16bfc1d6405c986220f23206555d4cd19feaec290eeaba068758dbc98af83f03",
+    "static_facts_sha256": "47da9e5e85e9301e75e68ca84e306badc1b7b7c33276802d86031ea79161af88",
+    "local_state_sha256": "ac2263056125c7d9a2c853632f3178561ed5419feb7e62ce9f75442fca063107"
+  },
+  "response_sha256": "72f39d845f88f6b854475b4e6fe0dec22bb007ca6c62d45ecdaa2f2f27b36a54",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.008242,
+  "saved_at": "2026-12-03T01:27:45Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nPublic case 02 (`iioo`) returned `3` instead of `2`; the executable POST-2 check also failed on `o`, where the candidate returned `2`, exceeding the input length and giving an odd final length. The program diverged from the original plan: L011 always sets the expectation to `o` on a match, and L017 flips it on a mismatch when it should remain unchanged. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read and strip the input string. Set `insertions` to zero and `expected` to `i`.\n2. (FIX) DELETE the existing scan at L008–L017. For each `char` from left to right: if `char` equals `expected`, switch `expected` to the other character without incrementing the count. Otherwise, increment `insertions` once and leave `expected` unchanged: inserting the expected character and then consuming `char` uses two positions.\n3. After the scan, add one to `insertions` if `expected` is `o`, then print `insertions`.\n\n## Check\n- Public case 02: `iioo` → `2` (was `3`).\n- POST-2 counterexample: `o` → `1` (was `2`); inserting a leading `i` gives `io`.\n- Target: \\(O(|S|)\\) time and \\(O(1)\\) auxiliary space beyond the input.\n",
+    "response_sha256": "72f39d845f88f6b854475b4e6fe0dec22bb007ca6c62d45ecdaa2f2f27b36a54",
+    "messages_sha256": "7578008e2f6a4996a4483b71d298429d6cb04ddf27e333f8d4fd33e181694cf1",
+    "usage": {
+      "prompt_tokens": 2516,
+      "completion_tokens": 321,
+      "total_tokens": 2837,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2513,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.008242,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 5.08,
+    "request_id": "req_cbdf0187bd144117ad9c5e20bffe4ead",
+    "prompt_id": "F2-at-fail-v2",
+    "prompt_sha256": "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

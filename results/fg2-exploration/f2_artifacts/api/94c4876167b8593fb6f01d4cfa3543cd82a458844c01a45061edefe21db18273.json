@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "94c4876167b8593fb6f01d4cfa3543cd82a458844c01a45061edefe21db18273",
+  "prompt_id": "F2-at-fail-v2",
+  "prompt_sha256": "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "a748eccc5b798113f331f8f2c2270781337545ba5a5f2e94fa073e8fd9a15bba",
+  "evidence_hashes": {
+    "mode": "at-fail",
+    "statement_sha256": "a254fd8c3ef15c4ec804f7c61afd54a304fe0beeab33c9c65875d467cb08038c",
+    "plan_sha256": "6174b14dba4f060b49ee743e6ce4b725c8e29b89b20a8185d6536ac2e02b7bdd",
+    "code_sha256": "21d8f699c2da165b25065c3f147b1dd81fe9e19467b8aec1b94978eae7438aeb",
+    "evidence_sha256": "cb3739e8228c288af3910b1ca53147ef1c087c55fdd13a30960b003b65c28016",
+    "static_facts_sha256": "73eb3074ea288cabb6d634d9073bf13935a111a79e448f48f1622db022bf42db",
+    "local_state_sha256": "5dbda22ae637f860eba6dbff574139c943800de42e370876b5d2b43f351c769f"
+  },
+  "response_sha256": "ff18ffff9ae3407b1882cff2fb2c4f4b4bb410b7f860b9ed4c0b64b55fd83145",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.014956,
+  "saved_at": "2026-12-03T01:24:43Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nPublic case 01 (`4 3 1 2 2 3`) expected `192` but got `146`; POST-3 also failed on `1 0 0 0 0 0`, which expected `1` for its sole block but got `2`. The program diverged from the original plan at L064–L070 by using the forbidden rectangle’s original coordinates instead of its reflected coordinates; the full-grid count and entry sums follow the plan. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `W H L R D U`. Set \\(M=998244353\\) and precompute factorials and inverse factorials through \\(N=W+H+4\\), inclusive. Use Fermat’s theorem for the last inverse factorial and fill backward. Evaluate \\(\\binom nk\\) modulo \\(M\\) using the factorial tables.\n2. Use \\(F(a,b)=\\binom{a+b+2}{a+1}-1\\) and \\(G(a,b)=\\binom{a+b+4}{a+2}-(a+b+4)-(a+1)(b+1)\\), modulo \\(M\\). Return zero from \\(G\\) if either argument is negative. Initialize `total` to \\(G(W,H)\\).\n3. (FIX) DELETE L056–L070. Set `x_low = W-R`, `x_high = W-L`, `y_low = H-U`, and `y_high = H-D`. Set `x_before = x_low-1` and `y_before = y_low-1`. Subtract \\(G(x_{\\rm high},y_{\\rm high})-G(x_{\\rm before},y_{\\rm high})-G(x_{\\rm high},y_{\\rm before})+G(x_{\\rm before},y_{\\rm before})\\) from `total`.\n4. If \\(L>0\\), subtract \\(F(L-1,\\text{row})F(W-L,H-\\text{row})\\) for every `row` from \\(D\\) through \\(U\\). If \\(D>0\\), subtract \\(F(\\text{col},D-1)F(W-\\text{col},H-D)\\) for every `col` from \\(L\\) through \\(R\\). Print `total` modulo \\(M\\).\n\n## Check\nPublic case `4 3 1 2 2 3` → `192`; POST-3 counterexample `1 0 0 0 0 0` → `1`. Target: \\(O(W+H+1)\\) time and space.\n",
+    "response_sha256": "ff18ffff9ae3407b1882cff2fb2c4f4b4bb410b7f860b9ed4c0b64b55fd83145",
+    "messages_sha256": "a748eccc5b798113f331f8f2c2270781337545ba5a5f2e94fa073e8fd9a15bba",
+    "usage": {
+      "prompt_tokens": 4653,
+      "completion_tokens": 565,
+      "total_tokens": 5218,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 4650,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.014956,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 7.44,
+    "request_id": "req_507743e7dd584459961dbac321366a5c",
+    "prompt_id": "F2-at-fail-v2",
+    "prompt_sha256": "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-abc394_e",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "binding": {
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329"
+  },
+  "text": "## Key observations\n- Every palindrome starts from an empty path or a single edge and grows by adding two edges with the same label, one at each end.\n- Split each wrapping operation into two unit-cost transitions so walks that share the same endpoints and pending label reuse the same intermediate state.\n- BFS seeded with all length-0 states before all length-1 states visits states in nondecreasing distance order.\n\n## Plan to implement now\n1. Read `N` and the `N` matrix rows; use vertex indices `0..N-1`. For each non-`-` entry at `(source, target)`, map its label to `0..25`, append `(source, label)` to `incoming[target]`, and append `target` to `outgoing[source][label]`. Initialize all adjacency lists empty.\n2. Create an `N × N` answer matrix filled with `-1`, a Boolean `pending_seen[left][right][label]` table filled with false, and a deque. Queue entries are `(left, right, label, distance)`; label `-1` means a complete palindrome.\n3. Set every diagonal answer to `0` and enqueue its complete state at distance `0`. Then scan all non-loop edges, set their endpoint answers to `1`, and enqueue their complete states at distance `1`. Do not overwrite diagonal answers.\n4. Pop from the left until the deque is empty. From a complete state, for each `(new_left, edge_label)` in `incoming[left]`, if `pending_seen[new_left][right][edge_label]` is false, set it true and append that pending state at `distance + 1`. From a pending state, for each `new_right` in `outgoing[right][label]`, if `answer[left][new_right]` is `-1`, set it to `distance + 1` and append the corresponding complete state.\n5. Print each answer row as space-separated integers. Unreachable pairs remain `-1`. With `E` edges, time is `O(26N² + NE)`: complete states scan at most `NE` incoming entries, and pending states scan at most `NE` outgoing entries. Space is `O(26N² + E)`.\n\n## Check\nSample 1 reaches `(1,4)` at length `4` by wrapping `bb` with `a`; sample 2 reaches `(5,3)` at length `5` along `5→4→4→1→2→3` (`tsust`). For `N=1`, the answer is `0` with or without a loop. Worst-case time is `O(N³)` for the fixed alphabet.",
+  "text_sha256": "3619f6b0dc7ddd836ba01820faf1b7e5a7592e798820f2b6f857a3d3cf9336d6",
+  "word_count": 333,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1245,
+    "completion_tokens": 991,
+    "total_tokens": 2236,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1242,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 427,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 26.53,
+  "cost_usd": 0.0124,
+  "request_id": "req_2a321934b63f4865be3cd68cd19b7d4f",
+  "ledger_index": 21,
+  "created_utc": "2026-12-02T16:50:19Z"
+}

@@ -1,0 +1,53 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "refined",
+  "prompt_id": "C2-refined-v1",
+  "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+  "task_id": "lcb-atcoder-arc194_c",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "4b6ec5efe8bb0fbcba1b6375f6df31265606f2931af184ee104e6211f4a39013",
+  "plan_v1_sha256": "a6a36525822be61c50f7e6b3887fd4529db96a93ce1a0493545152f58c480ceb",
+  "plan_v1_artifact": "E:\\CSC2108Local\\fg2-study\\guidance\\final-plans\\lcb-atcoder-arc194_c.plan-v1.api.json",
+  "plan_v1_artifact_sha256": "4d0f3898bc63424b54d588ba43e4f50ee2d8b0e192145aefd19c918d95adaa3a",
+  "binding": {
+    "prompt_id": "C2-refined-v1",
+    "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "4b6ec5efe8bb0fbcba1b6375f6df31265606f2931af184ee104e6211f4a39013",
+    "plan_v1_sha256": "a6a36525822be61c50f7e6b3887fd4529db96a93ce1a0493545152f58c480ceb"
+  },
+  "text": "## Key observations\n- Delete any consecutive pair of flips on one index that goes `0→1→0`: the intervening operations become cheaper or stay equal, so only `1→1` indices can need temporary flips.\n- Adjacent swaps put all removals before additions, with removals heaviest first and additions lightest first; each swap changes only the first post-flip cost.\n- For a fixed number of temporary removals, choose the heaviest eligible indices: replacing a lighter selected index with a heavier unselected one reduces the active weight while that index is off.\n\n## Plan to implement now\n1. Read whitespace-separated integers from buffered stdin: `N`, then `N` values each for `A`, `B`, and `C`. Compute initial active weight `start = sum(A[i]*C[i])`. Collect weights into `down` for `(1,0)`, `up` for `(0,1)`, and `optional` for `(1,1)`; ignore `(0,0)`.\n2. Sort `down` and `up` ascending and `optional` descending. Build prefix-sum arrays `down_sum` and `up_sum`, each starting at zero, so entry `j` sums the first `j` weights. Set `drops = len(down)`, `adds = len(up)`, and `removed = down_sum[drops]`.\n3. Track sums of nonempty prefix sums in actual execution order. Initialize `drop_prefix = sum((i+1)*down[i])` over `0 <= i < drops` (descending execution), and `add_prefix = sum((adds-i)*up[i])` over `0 <= i < adds`. Use `cost = drops*start - drop_prefix + adds*(start-removed) + add_prefix`; initialize `best` to this cost. Empty sums are zero.\n4. Iterate through `optional` with zero-based index `chosen` and weight `weight`, starting `chosen_sum = 0`. Before updating counts, set `cut = bisect_left(down, weight)`. In descending removal order insert after all mandatory weights at least `weight` and all previously chosen weights: `rank = len(down)-cut+chosen`, `before = down_sum[-1]-down_sum[cut]+chosen_sum`. Increase `drop_prefix` by `before + (drops-rank+1)*weight`.\n5. For additions, insert before equal weights: `rank = bisect_left(up, weight)`, `before = up_sum[rank]`; increase `add_prefix` by `before + (adds-rank+1)*weight`. Increment `drops` and `adds`; increase `removed` and `chosen_sum` by `weight`. Recompute `cost` and minimize `best`.\n6. Print `best` as one integer. Time \\(O(N\\log N)\\), space \\(O(N)\\).\n\n## Check\nSample prefix costs are `16, 18`; sample 2 starts at `0`; sample 3 gives `3300, 3208, 3017, 2867`. The solution meets the \\(O(N\\log N)\\) target.",
+  "text_sha256": "7cd39724649d0cfa8b10cb15d2c967955ae08213c7310cb050afe251355fdea8",
+  "word_count": 347,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 2423,
+    "completion_tokens": 1082,
+    "total_tokens": 3505,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 2420,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 423,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 30.16,
+  "cost_usd": 0.015666,
+  "request_id": "req_89ca6ffde08147e2a7996e2e154cddf2",
+  "ledger_index": 16,
+  "created_utc": "2026-12-02T16:48:31Z"
+}

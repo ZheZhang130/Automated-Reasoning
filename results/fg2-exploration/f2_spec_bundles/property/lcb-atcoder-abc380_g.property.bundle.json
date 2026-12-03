@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc380_g",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "590a1a72572905b7f55f45d218352e701a417a0bba2e5a550a727045a2e72ac6",
+  "messages_sha256": "12cb98658560b15a4700612e3073645fed5d4265d5da6d89ac236a60beaf8a61",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_2d90639be87841bdaebbc2a920b0659c",
+  "usage": {
+    "prompt_tokens": 1092,
+    "completion_tokens": 1333,
+    "total_tokens": 2425,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1089,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 69,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.015514,
+  "historical_cost_usd": 0.015514,
+  "seconds": 17.891,
+  "authored_at": "2026-12-03T00:14:52Z",
+  "contract_md": "POST-1: Output exactly one decimal integer on one line, with value \\(0 \\le R < 998244353\\).\nPOST-2: With \\(W=N-K+1\\), \\(C=\\binom K2\\), and \\(T=\\binom N2\\), the residue \\(2WR\\bmod 998244353\\) must have an integer representative in \\([WC,W(2T-C)]\\), since each shuffle preserves the total inversion contribution of pairs not wholly inside the window.\nPOST-3: For increasing and decreasing permutations the expectation is respectively \\(C/2\\) and \\(T-C/2\\); for \\(K=N\\) it is \\(T/2\\), and for \\(K=1\\) it is the original inversion count, all interpreted modulo \\(998244353\\).\nPOST-4: Worst-case running time must accommodate \\(N=200000\\) within the time limit; quadratic enumeration is not acceptable.",
+  "contract_sha256": "a6228a2f3496438de1c9419a28e9cc8ad530ffae54e4d6363865f12b4caeb1a6",
+  "module_code": "import random\nimport re\n\nMOD = 998244353\nLIMIT = 200000\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if len(tokens) < 3 or any(\n        re.fullmatch(r\"[+-]?[0-9]+\", t) is None for t in tokens\n    ):\n        return False\n    try:\n        values = [int(t) for t in tokens]\n    except ValueError:\n        # Normalize leading zeros before parsing oversized decimal tokens.\n        normalized = [t.lstrip(\"+-\").lstrip(\"0\") or \"0\" for t in tokens]\n        if any(len(t) > 6 for t in normalized):\n            return False\n        values = [\n            -int(v) if t.startswith(\"-\") else int(v)\n            for t, v in zip(tokens, normalized)\n        ]\n    size, k = values[:2]\n    p = values[2:]\n    return (1 <= k <= size <= LIMIT and len(p) == size\n            and len(set(p)) == size and all(1 <= x <= size for x in p))\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        (1, [1]), (8, list(range(1, 9))), (8, list(range(8, 0, -1))),\n        (2, [1, 2, 3, 4]), (2, [4, 3, 2, 1]),\n        (1, [3, 1, 4, 2]), (3, [3, 1, 2, 5, 4, 6]),\n        (2, [2, 1]), (7, [8, 1, 7, 2, 6, 3, 5, 4]),\n    ]\n    while len(cases) < n:\n        size = rng.randint(1, 8)\n        p = list(range(1, size + 1))\n        rng.shuffle(p)\n        cases.append((rng.randint(1, size), p))\n    return [f\"{len(p)} {k}\\n{' '.join(map(str, p))}\\n\"\n            for k, p in cases[:n]]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    p = list(range(1, LIMIT + 1))\n    rng.shuffle(p)\n    zigzag = [x for i in range(1, LIMIT // 2 + 1)\n              for x in (LIMIT + 1 - i, i)]\n    return [f\"{LIMIT} {k}\\n{' '.join(map(str, a))}\\n\"\n            for k, a in ((LIMIT // 2, p), (2, zigzag))]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    match = re.fullmatch(r\"[ \\t]*([+-]?)([0-9]+)[ \\t]*(?:\\r?\\n)?\", out)\n    if match is None:\n        return [(\"POST-1\", \"expected one decimal integer on one line\")]\n    digits = match[2].lstrip(\"0\") or \"0\"\n    if (len(digits) > 9 or int(digits) >= MOD\n            or (match[1] == \"-\" and digits != \"0\")):\n        return [(\"POST-1\", \"residue outside the required range\")]\n    r = int(digits)\n    values = [(-1 if t.startswith(\"-\") else 1)\n              * int(t.lstrip(\"+-\").lstrip(\"0\") or \"0\") for t in inp.split()]\n    size, k = values[:2]\n    p = values[2:]\n    w = size - k + 1\n    c = k * (k - 1) // 2\n    total = size * (size - 1) // 2\n    lo, hi = w * c, w * (2 * total - c)\n    errors = []\n    if lo + (2 * w * r - lo) % MOD > hi:\n        errors.append((\"POST-2\", \"no admissible scaled expectation\"))\n    twice = None\n    if k == size:\n        twice = total\n    elif all(x < y for x, y in zip(p, p[1:])):\n        twice = c\n    elif all(x > y for x, y in zip(p, p[1:])):\n        twice = 2 * total - c\n    elif k == 1 and size <= 128:\n        twice = 2 * sum(p[i] > p[j] for i in range(size)\n                        for j in range(i + 1, size))\n    if twice is not None and (2 * r - twice) % MOD:\n        errors.append((\"POST-3\", \"incorrect expectation in a special case\"))\n    return errors\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "fe213dd228d69b642bd325870a353449ddda93081dba11597d456153f266d358",
+  "raw_response_sha256": "7c03f3dbfa6fe4f6278af85c727e3e7528dcb633038ecf599d37003ec38d1d70"
+}

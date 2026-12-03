@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-arc186_a",
+  "text": "## Observations\n\n1. Orient each cell’s edge from its row vertex to its column vertex if the cell is 1, and from its column vertex to its row vertex if it is 0. A cell is non-fixed exactly when its edge lies on a directed cycle.\n2. A strongly connected component containing more than one vertex has at least two row vertices and two column vertices. If it contains \\(a\\) rows and \\(b\\) columns, it contributes exactly \\(ab\\) non-fixed cells.\n3. Every pair of sizes \\(a,b\\ge 2\\) can form a strongly connected block. Any collection of disjoint such blocks can coexist without creating additional non-fixed cells; unused vertices can remain singleton components.\n4. The attainable numbers of non-fixed cells are exactly the sums of block areas for collections using at most \\(N\\) rows and at most \\(N\\) columns. A bitset can store all attainable area sums for each pair of resource limits.\n\n## Solution sketch\n\n1. “Orient each cell’s edge from its row vertex to its column vertex if the cell is 1, and from its column vertex to its row vertex if it is 0. A cell is non-fixed exactly when its edge lies on a directed cycle.”\n\n   Reversing a directed cycle preserves every vertex’s outdegree, hence every row and column sum, while changing every cell on the cycle. Conversely, compare the original matrix with a similar one. The edges corresponding to changed cells have equal indegree and outdegree at every vertex, since reversing those edges preserves outdegrees. Such a balanced directed graph decomposes into directed cycles, so every changed cell lies on a cycle in the original orientation.\n\n2. “A strongly connected component containing more than one vertex has at least two row vertices and two column vertices. If it contains \\(a\\) rows and \\(b\\) columns, it contributes exactly \\(ab\\) non-fixed cells.”\n\n   An edge lies on a directed cycle exactly when both endpoints belong to the same strongly connected component. A non-singleton component contains a cycle, and every cycle in this oriented bipartite graph uses at least two vertices from each side: a two-edge cycle is impossible because each cell has only one orientation. All \\(ab\\) edges between the component’s rows and columns are internal, so all \\(ab\\) cells are non-fixed. Edges between components are fixed.\n\n3. “Every pair of sizes \\(a,b\\ge 2\\) can form a strongly connected block. Any collection of disjoint such blocks can coexist without creating additional non-fixed cells; unused vertices can remain singleton components.”\n\n   To see that every block size is realizable, start with a directed four-cycle on two rows and two columns. Add the remaining vertices one at a time, giving each new vertex an edge into the existing block and an edge back from the block, using two existing vertices on the opposite side. Orient the other new edges arbitrarily. This preserves strong connectivity. Finally, order the blocks and unused singleton vertices, and orient every edge between different groups from the earlier group to the later one. No directed cycle can cross groups, so the chosen blocks contribute exactly the intended number of non-fixed cells.\n\n4. “The attainable numbers of non-fixed cells are exactly the sums of block areas for collections using at most \\(N\\) rows and at most \\(N\\) columns. A bitset can store all attainable area sums for each pair of resource limits.”\n\n   Fill a table in increasing row budget \\(r\\), with column budgets \\(c\\) from \\(0\\) to \\(N\\). In the bitset for \\((r,c)\\), bit \\(s\\) means that \\(s\\) non-fixed cells are attainable using at most those budgets. Start each bitset with only bit \\(0\\) set, representing the empty collection. For every \\(2\\le a\\le r\\) and \\(2\\le b\\le c\\), shift the bitset for \\((r-a,c-b)\\) left by \\(ab\\) and OR it into the current bitset. The source has a smaller row budget and is already computed. Each transition adds one valid block, and every nonempty collection is covered by removing one of its blocks.\n\n   Decode the final bitset for \\((N,N)\\) into a lookup table. For each query \\(K_i\\), output `Yes` exactly when the bit at \\(N^2-K_i\\) is set. The empty collection handles \\(K_i=N^2\\), and a single \\(N\\times N\\) block handles \\(K_i=0\\). Budgets below two on either side admit only the empty collection.\n\n   There are \\(O(N^2)\\) bitsets and \\(O(N^4)\\) shift-and-OR transitions. Each bitset has at most \\(N^2+1\\) bits, so with \\(w\\)-bit storage words, the total time is \\(O(N^4\\lceil (N^2+1)/w\\rceil+Q)\\), including a one-time linear scan of the final bitset to prepare constant-time query lookups. Space is \\(O(N^2\\lceil (N^2+1)/w\\rceil)\\) words.\n",
+  "statement_sha256": "d9b3b32728ba192a89df4e9857e296f3b2c48af04d24e5d6b2cc1bc9f7835d80",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "d9b3b32728ba192a89df4e9857e296f3b2c48af04d24e5d6b2cc1bc9f7835d80",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg2-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-02T16:22:43Z",
+    "finish_reason": "stop",
+    "request_id": "req_5fcd995fe84246d2a4f75c8ffe50e131",
+    "retries": 0,
+    "ledger_index": 7
+  },
+  "usage": {
+    "prompt_tokens": 752,
+    "completion_tokens": 1416,
+    "total_tokens": 2168,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 323,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 50.36,
+  "cost_usd": 0.015664,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 746,
+  "created_utc": "2026-12-02T16:23:33Z"
+}

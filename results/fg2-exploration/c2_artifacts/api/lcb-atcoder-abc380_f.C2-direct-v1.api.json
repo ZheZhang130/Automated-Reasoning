@@ -1,0 +1,59 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-abc380_f",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "eb3947bf06adc2bef84fc776c0c34f4fbf3f8a7a9c38ba07c9f2c620e4cf2e3b",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "messages_sha256": "65d17dea4e65d14f14c01159f600afc29caf89fce04a03603e10c188db93a9bd",
+  "user_message_sha256": "16e926792e0d2811f94713c3a895eb1cc7dde643febdc28cf5c95730301dfc9c",
+  "binding": {
+    "schema": "c2-binding-v2",
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "eb3947bf06adc2bef84fc776c0c34f4fbf3f8a7a9c38ba07c9f2c620e4cf2e3b",
+    "messages_sha256": "65d17dea4e65d14f14c01159f600afc29caf89fce04a03603e10c188db93a9bd",
+    "user_message_sha256": "16e926792e0d2811f94713c3a895eb1cc7dde643febdc28cf5c95730301dfc9c"
+  },
+  "text": "## Key observations\n- A state needs only the owner of each card and whose turn it is; give equal-valued cards separate indices but compare their actual values.\n- Every move strictly decreases the sum of positive card values in the two hands, so the state graph has no cycles.\n- A state is winning exactly when at least one legal move leaves the opponent in a losing state.\n\n## Plan to implement now\n1. Read all input as integers. Take the first three as `N, M, L`, set `K = N + M + L`, and store the remaining `K` values in input order. Precompute `power[i] = 3**i` for `0 <= i < K`.\n2. Encode ownership as a base-3 integer: digit `0` means table, `1` Takahashi, and `2` Aoki. The initial `state` is the sum of `power[i]` for `0 <= i < N` plus twice the sum for `N <= i < N+M`. Allocate two zero-filled bytearrays of length `3**K`, one per turn, with entries `0` unknown, `1` losing, `2` winning.\n3. For a recursive query `(state, turn)` with `turn` equal to `1` or `2`, return its cached result if known. Otherwise decode exactly `K` digits from least to most significant using remainder and integer division by 3 on a copy of `state`. Collect indices with digit `turn` in `hand` and those with digit `0` in `table`.\n4. For each `played` in `hand`, set `dropped = state - turn * power[played]`. Test `dropped` as the no-pickup child. Then for each `taken` in `table` with `value[taken] < value[played]`, test `dropped + turn * power[taken]`. Query every child with turn `3 - turn`. On the first losing child, cache and return winning. If none is losing, cache and return losing; this also handles an empty hand.\n5. Query the initial state with turn `1`. Print `Takahashi` for winning, otherwise `Aoki`. Target `O(K² · 3^K)` time and `O(3^K)` space.\n\n## Check\nIn sample 1, if Takahashi takes nothing, his next turn is already lost. If he takes `1`, Aoki takes `2`, so Takahashi runs out first. The result is `Aoki`. At `K <= 12`, the solution meets the `O(K² · 3^K)` time target.",
+  "text_sha256": "dd045ee96b47ccb31913eabf1d04dee3492b3488751502ccc1a373b075ebba5f",
+  "response_sha256": "a753c415aae06e73b5b2bea794b85c52d7ddd835f1d4233fc630ee92ee727e3e",
+  "word_count": 362,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1221,
+    "completion_tokens": 804,
+    "total_tokens": 2025,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1218,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 238,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 14.8,
+  "cost_usd": 0.010482,
+  "request_id": "req_c721b9785e614798a2bbf6bfee15f8d3",
+  "ledger_index": 93,
+  "created_utc": "2026-12-02T21:07:57Z"
+}

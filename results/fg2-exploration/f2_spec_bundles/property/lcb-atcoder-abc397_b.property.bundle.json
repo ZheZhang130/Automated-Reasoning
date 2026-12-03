@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc397_b",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "d6d81d514ed45bf5601ef346589506f1975eefb08163cd3b63d6e5bfc2d90f0c",
+  "messages_sha256": "4421cc10ef1cd3ed973f4633abf1e2f3c30649245c47de42b9b5d7a25be60460",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_ca791a5ef9f041f1acb31f8bdc05d9df",
+  "usage": {
+    "prompt_tokens": 806,
+    "completion_tokens": 639,
+    "total_tokens": 1445,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.008002,
+  "historical_cost_usd": 0.008002,
+  "seconds": 8.641,
+  "authored_at": "2026-12-03T01:27:34Z",
+  "contract_md": "POST-1: Output exactly one nonnegative decimal integer A, with only optional surrounding whitespace.\nPOST-2: For N = len(S), require 0 ≤ A ≤ N, N + A even, and A ≥ |count(i) − count(o)|.\nPOST-3: A must be the minimum insertion count: S is a subsequence of `(io)` repeated (N + A)/2 times and of no shorter such string.\nPOST-4: For an alternating input, A equals the sum of the indicators for starting with `o` and ending with `i`; for a constant input, A = N.\nPOST-5: Meet the time limit for every valid input of length at most 100; the statement specifies no asymptotic complexity requirement.",
+  "contract_sha256": "5c0ea05413fd31c3477003df36f111805a59e3145279e9b8d4c3d057166d8946",
+  "module_code": "import random\nimport re\n\ndef validate_input(inp: str) -> bool:\n    return re.fullmatch(r\"\\s*[io]{1,100}\\s*\", inp) is not None\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\"i\", \"o\", \"io\", \"oi\", \"ii\", \"oo\", \"ioi\", \"oio\",\n             \"iioo\", \"ooii\", \"iiiiiiii\", \"oooooooo\", \"ioioioio\"]\n    while len(cases) < n:\n        cases.append(\"\".join(rng.choices(\"io\", k=rng.randint(1, 8))))\n    return [s + \"\\n\" for s in cases[:n]]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    c = rng.choice(\"io\")\n    return [c * 100 + \"\\n\", \"ooii\" * 25 + \"\\n\"]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = out.strip()\n    if re.fullmatch(r\"[0-9]+\", token) is None:\n        return [(\"POST-1\", \"expected one nonnegative decimal integer\")]\n    s = inp.strip()\n    n = len(s)\n    digits = token.lstrip(\"0\") or \"0\"\n    if len(digits) > len(str(n)):\n        return [(\"POST-2\", \"answer exceeds input length\")]\n    a = int(digits)\n    errors = []\n    if a > n or (n + a) % 2 or a < abs(s.count(\"i\") - s.count(\"o\")):\n        errors.append((\"POST-2\", \"violates bounds, parity, or balance\"))\n    if len(set(s)) == 1 and a != n:\n        errors.append((\"POST-4\", \"constant input requires N insertions\"))\n    elif all(x != y for x, y in zip(s, s[1:])):\n        if a != (s[0] == \"o\") + (s[-1] == \"i\"):\n            errors.append((\"POST-4\", \"incorrect alternating-input count\"))\n    return errors\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "3d8652405bbca93a0633f4ac86f3553e941bd9394d3c28e1c7f79e5d79bf606a",
+  "raw_response_sha256": "8233cd13e5caa08d68acf176d6b1e94ffb28624d73028248e90d665d99141908"
+}

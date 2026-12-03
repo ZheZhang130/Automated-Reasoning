@@ -1,0 +1,52 @@
+{
+  "schema": "g2-cache-v2",
+  "binding": {
+    "schema": "g2-cache-v2",
+    "mode": "refresh",
+    "prompt_id": "G2-refresh-v1",
+    "prompt_sha256": "50a03a9546de53f03c9090acad531d150c4cad3b9b197e069f0ddd042abe6eee",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "f56d1820ffe2a9c74e294cc776ee2482d2173d5ec45ba3041f897f450d852fc9",
+    "user_message_sha256": "e8fcac216cc5b5fb1f06937c33345367d90b9d830c6aefe3e47c352688a59726",
+    "statement_sha256": "eb3947bf06adc2bef84fc776c0c34f4fbf3f8a7a9c38ba07c9f2c620e4cf2e3b",
+    "plan_sha256": "3977b9a7166fd6e3c320df772e04facce71c14616a477f31a12fe8b14f554f0a"
+  },
+  "task_id": "lcb-atcoder-abc380_f",
+  "created_utc": "2026-12-02T22:39:10Z",
+  "messages_sha256": "f56d1820ffe2a9c74e294cc776ee2482d2173d5ec45ba3041f897f450d852fc9",
+  "packet_user_message_sha256": "e8fcac216cc5b5fb1f06937c33345367d90b9d830c6aefe3e47c352688a59726",
+  "text_sha256": "01e08ee6e26807a11e139b118e212ff1b14fc40703a584b42f1329301a5068e3",
+  "response_sha256": "f78f5313a88499b4deceb469627553235728906b208af01f862cc793e3bf3220",
+  "response": {
+    "text": "## Diagnosis\nStep 2 is the most error-prone: it describes the moves correctly but leaves the exact mask updates and turn-switching calls implicit. In particular, every pickup must start from the same post-play hand, not from the previous pickup successor. Confidence: high.\n\n## Defect class\nINCOMPLETE_GUIDANCE\n\n## Decision\nREVISE\n\n## Plan to implement now\n1. Concatenate the card values in input order: Takahashi, Aoki, table. Let `K = N + M + L`, `full = (1 << K) - 1`, `first = (1 << N) - 1`, and `second = ((1 << M) - 1) << N`. Equal-valued cards still have distinct indices.\n2. For each index `i`, build `smaller[i]` with bit `j` set exactly when `value[j] < value[i]`.\n3. (FIX) Memoize `wins(active, waiting)`, where `active` is the hand of the player about to move and `waiting` is the other hand. There is no separate turn flag: swap these roles in every recursive call. If `active == 0`, return false.\n4. (FIX) Compute `table = full ^ (active | waiting)` once per state. For each set bit `played` in `active`, find its index `i` with `played.bit_length() - 1`, and set `remaining = active ^ played`. Try `wins(waiting, remaining)` for no pickup. Then, for each set bit `taken` in `table & smaller[i]`, try `wins(waiting, remaining | taken)`. To iterate any mask, extract `mask & -mask` and clear that bit from the iteration copy. Return true as soon as any call returns false; return false if none do.\n5. Print `Takahashi` if `wins(first, second)` is true, otherwise `Aoki`. Recursion terminates because every move strictly decreases the total value in both hands.\n\n## Check\n- `1 1 1 / 2 / 1 / 1` → `Takahashi`: taking the table’s `1` gives Takahashi an extra turn; discarding alone loses.\n- `1 1 1 / 2 / 1 / 2` → `Aoki`: the equal `2` cannot be taken.\n\nSlashes denote line breaks. Time: \\(O(K^2 3^K)\\).\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2457,
+      "completion_tokens": 726,
+      "total_tokens": 3183,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2454,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 197,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 12.8,
+    "cost_usd": 0.012174,
+    "request_id": "req_57a85225914649bcadedd206581ef139",
+    "ledger_index": 125
+  }
+}

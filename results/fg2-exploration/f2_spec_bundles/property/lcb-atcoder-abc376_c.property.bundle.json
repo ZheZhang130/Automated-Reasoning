@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc376_c",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "a1125545a4744815ac9428e4cfa99499250350e69bf811508ad9ab0a7fa05c37",
+  "messages_sha256": "16c71e97df3fca6dcafe0ec635a108dcebfbf4ab2fad98755729010ee55d0e3c",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_6b65dc57feeb484d907d3de94a6bc4c9",
+  "usage": {
+    "prompt_tokens": 1138,
+    "completion_tokens": 1242,
+    "total_tokens": 2380,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1135,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 26,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.014696,
+  "historical_cost_usd": 0.014696,
+  "seconds": 15.359,
+  "authored_at": "2026-12-02T23:59:16Z",
+  "contract_md": "POST-1: Print exactly one decimal integer: `-1` if no purchase permits a complete placement, or the minimum feasible purchase size, which must equal an input toy size.\nPOST-2: For a positive answer, the augmented boxes must have total capacity at least the total toy size and maximum capacity at least the largest toy size; every existing box must be at least as large as the smallest toy.\nPOST-3: With two toys, the answer is `-1` if the existing box fits neither toy, the larger toy size if it fits only the smaller toy, and the smaller toy size otherwise.\nPOST-4: If all toys have size `a`, return `a` exactly when every existing box fits them, and `-1` otherwise; if every existing box fits the largest toy, return the smallest toy size.\nPOST-5: The program must handle `N = 200000` within the time limit; this performance requirement cannot be checked from output text alone.",
+  "contract_sha256": "72d61a720655f8c40ddd24fc9579bb837b5f970b3c560aa7b8071fe4c246b300",
+  "module_code": "import random\nimport re\n\ndef validate_input(inp: str) -> bool:\n    rows = inp.strip().splitlines()\n    if len(rows) != 3:\n        return False\n    fields = [row.split() for row in rows]\n    if len(fields[0]) != 1:\n        return False\n    values = []\n    for row in fields:\n        parsed = []\n        for token in row:\n            if not re.fullmatch(r\"\\+?[0-9]+\", token):\n                return False\n            digits = token.lstrip(\"+\").lstrip(\"0\")\n            if not digits or len(digits) > 10:\n                return False\n            value = int(digits)\n            if value > 10**9:\n                return False\n            parsed.append(value)\n        values.append(parsed)\n    n = values[0][0]\n    return (2 <= n <= 200000 and len(values[1]) == n\n            and len(values[2]) == n - 1)\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    top = 10**9\n    cases = [\n        ([1, 1], [1]),\n        ([1, top], [1]),\n        ([top, top], [top - 1]),\n        ([top, top], [top]),\n        ([1, top], [top]),\n        ([2, 2, 3, 3], [2, 2, 3]),\n        ([1, top, top], [1, 1]),\n        ([1, 4, 3], [top, top]),\n    ]\n    while len(cases) < n:\n        size = rng.randint(2, 8)\n        ceiling = rng.choice([2, 5, 20, top])\n        cases.append(([rng.randint(1, ceiling) for _ in range(size)],\n                      [rng.randint(1, ceiling) for _ in range(size - 1)]))\n    return [f\"{len(a)}\\n{' '.join(map(str, a))}\\n{' '.join(map(str, b))}\\n\"\n            for a, b in cases[:n]]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    n, top = 200000, 10**9\n    a = [1] + list(range(top, top - n + 1, -1))\n    b = a.copy()\n    b.remove(top - n // 2)\n    rng.shuffle(a)\n    rng.shuffle(b)\n    return [\n        f\"{n}\\n{' '.join(map(str, a))}\\n{' '.join(map(str, b))}\\n\",\n        f\"{n}\\n\" + \"1 \" + f\"{top} \" * (n - 1) + \"\\n\"\n        + f\"{top} \" * (n - 3) + \"1 1\\n\",\n    ]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    _, a_row, b_row = inp.strip().splitlines()\n    a, b = list(map(int, a_row.split())), list(map(int, b_row.split()))\n    token = out.strip()\n    if not re.fullmatch(r\"[+-]?[0-9]+\", token):\n        return [(\"POST-1\", \"expected exactly one decimal integer\")]\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    if len(digits) > 10:\n        return [(\"POST-1\", \"answer is out of range\")]\n    x = int(digits) * (-1 if token.startswith(\"-\") else 1)\n    if x != -1 and x not in a:\n        return [(\"POST-1\", \"positive answer must equal a toy size\")]\n    lo, hi = min(a), max(a)\n    errors = []\n    if x != -1 and (min(b) < lo or max(max(b), x) < hi\n                    or sum(b) + x < sum(a)):\n        errors.append((\"POST-2\", \"augmented boxes violate a capacity bound\"))\n    if len(a) == 2:\n        expected = -1 if b[0] < lo else hi if b[0] < hi else lo\n        if x != expected:\n            errors.append((\"POST-3\", \"incorrect two-toy result\"))\n    expected = None\n    if lo == hi:\n        expected = lo if min(b) >= lo else -1\n    elif min(b) >= hi:\n        expected = lo\n    if expected is not None and x != expected:\n        errors.append((\"POST-4\", \"incorrect uniform-toy or oversized-box result\"))\n    return errors\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "b6530061d692a1a9b1e95dbd7a1e1d96718f065fcdaeaf40f4829212e0323547",
+  "raw_response_sha256": "36be7b4a27541cfe9897e22cdd13a15b6bfbe0171e27a72b047923b30c10d936"
+}

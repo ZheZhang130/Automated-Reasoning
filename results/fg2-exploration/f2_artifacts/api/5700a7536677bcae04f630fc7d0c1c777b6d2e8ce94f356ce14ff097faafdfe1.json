@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "5700a7536677bcae04f630fc7d0c1c777b6d2e8ce94f356ce14ff097faafdfe1",
+  "prompt_id": "F2-at-fail-public-v2",
+  "prompt_sha256": "464018d12a49e07dfa5236dc8d01631d6a7ba983f3ed54bd8b008229f6e85a4c",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "cf9fe6749830ce16ee6f7a90384eb224069bd76d844b8eae3143584f8bb738a2",
+  "evidence_hashes": {
+    "mode": "at-fail-public",
+    "statement_sha256": "0eeb2ea0b45787769e39a60c0c3ca62755e262ec389814cfc194970a214529ab",
+    "plan_sha256": "630e8928c39cdae28379f6dd57022746203dcfecc0cbf89cd13ad33a71c0d900",
+    "code_sha256": "ea9ae1fef0010d3318a315542ed7b6dcb7e8dbd4835942864eb5e0e28668e390",
+    "evidence_sha256": "c2f909a885f60a96f3f6108620f7bcd1985a303ddbbddd6bb6254f3e2564636f",
+    "static_facts_sha256": "838c84fb388885f38309e9b19d03bf10618cb4ad9c2c5a75e8ea61191bb242fc",
+    "local_state_sha256": "7f45b4ecf2eefb69499be3fcfc1e27395775d63925e2d18e2c60cc03c9c4454e"
+  },
+  "response_sha256": "5740a5b6392a89758e4dd043c5e87df56969b6f9e1929508b81d6fab12234d15",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.017296,
+  "saved_at": "2026-12-03T01:03:36Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nPublic case 01 (`4 998244353`) expected `12 9 3 0` but got `6 0 0 0`: L083–L086 and L140 replace the DP after each appended layer, so L148 misses balanced graphs completed in fewer than three appends. L138 also assumes incoming polynomials have equal lengths; the program diverged from the plan’s vertex-total ordering and packed multiplication. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N, P`; set `half = N//2` and `D = N*(N-1)//2`. Build Pascal’s binomial table `C` modulo `P` through row `D`, treating out-of-range columns as zero.\n2. (FIX) DELETE L029–L064 and L119–L127. For sizes `a,b` from 1 through `half`, set `inside = b*(b-1)//2`. For each degree `k` through `inside+a*b`, sum `(-1)^(b-j) * C[b][j] * C[inside+a*j][k]` for `j=0..b`, modulo `P`. Cache each polynomial’s length and packed integer. Use the smallest whole-byte slot width with base greater than `(D+1)*(P-1)^2`, in little-endian degree order.\n3. (FIX) DELETE L083–L140’s rolling DP. Use separate dictionaries by vertex total, keyed by `(even_count, odd_count, parity, last_size)`. Seed bucket 1 at `(1,0,0,1)` with `[1]`. Process totals 1 through `N-1`, packing each source once. Flip parity; try sizes `b` from 1 through that parity’s unused quota. Increase only that parity’s count by `b`; set last size to `b`.\n4. (FIX) Multiply the packed source and cached transition. Decode exactly `source_length + transition_length - 1` slots, padding high bytes with zeros. In bucket `total+b`, zero-extend the destination as needed; accumulate each decoded coefficient times `C[N-total][b]` modulo `P`, preserving any longer destination tail.\n5. Sum bucket `N` coefficientwise modulo `P`; print degrees `N-1` through `D`, using zeros for missing coefficients.\n\n## Check\n`4 998244353` → `12 9 3 0`. Target time: \\(O(D^2+N^3D+N^4(\\mathcal M(Dw)+D))\\), where \\(w\\) is slot width in bits and \\(\\mathcal M\\) is integer multiplication cost.\n",
+    "response_sha256": "5740a5b6392a89758e4dd043c5e87df56969b6f9e1929508b81d6fab12234d15",
+    "messages_sha256": "cf9fe6749830ce16ee6f7a90384eb224069bd76d844b8eae3143584f8bb738a2",
+    "usage": {
+      "prompt_tokens": 5303,
+      "completion_tokens": 669,
+      "total_tokens": 5972,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 5300,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 84,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.017296,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 11.75,
+    "request_id": "req_6ac84b8ff8ce474da141ee8d8e5a6b73",
+    "prompt_id": "F2-at-fail-public-v2",
+    "prompt_sha256": "464018d12a49e07dfa5236dc8d01631d6a7ba983f3ed54bd8b008229f6e85a4c",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

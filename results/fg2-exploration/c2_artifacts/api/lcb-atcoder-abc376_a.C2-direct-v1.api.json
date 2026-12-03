@@ -1,0 +1,59 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-abc376_a",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "5e6df2d2a07c9d2c17d24d4f8f37b81a988afea4e6535a570a6d46cc6b7835a0",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "messages_sha256": "2ee61d5980a9ab2e37b50d98f7f30cac726e722e89cd098bde8bf98e6d3f8459",
+  "user_message_sha256": "5dc1921c24a95b23c3968f0f1446e52e42a0bec17b9d92c0c0e0bd06c51c5bf2",
+  "binding": {
+    "schema": "c2-binding-v2",
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "5e6df2d2a07c9d2c17d24d4f8f37b81a988afea4e6535a570a6d46cc6b7835a0",
+    "messages_sha256": "2ee61d5980a9ab2e37b50d98f7f30cac726e722e89cd098bde8bf98e6d3f8459",
+    "user_message_sha256": "5dc1921c24a95b23c3968f0f1446e52e42a0bec17b9d92c0c0e0bd06c51c5bf2"
+  },
+  "text": "## Key observations\n- The first press always gives a candy, even if it occurs at time `0`.\n- Each later press gives a candy exactly when at least `C` seconds have elapsed since the last candy; an unsuccessful press does not reset that time.\n\n## Plan to implement now\n1. Read whitespace-separated integers from standard input: the first two are `N` and `C`, and the next `N` form the list `times` in increasing order.\n2. Since `N >= 1`, initialize `count = 1` and `last_candy_time = times[0]`.\n3. For each index `i` from `1` through `N - 1`, compute `elapsed = times[i] - last_candy_time`. If `elapsed >= C`, increment `count` and set `last_candy_time = times[i]`. Otherwise leave both unchanged. For `N = 1`, the loop is empty.\n4. Print `count` as one decimal integer followed by a newline. The algorithm uses `O(N)` time and `O(N)` space for the input list, with `O(1)` extra state for the scan.\n\n## Check\nSample 1 gives candies at times `1, 7, 12`, so print `3`. Sample 2 gives a candy at every press, so print `3`. Sample 3 gives candies at `0, 3, 6, 9, 12, 15, 19`, so print `7`. One linear scan meets the `O(N)` time target for `N <= 100`.",
+  "text_sha256": "940d6ceb26d115fbf49b45c80491635c47a7b0076965d27beb0954f1a603e26d",
+  "response_sha256": "8f24f49b267e7b7010d732ef908e56a07cd65c6cf737bbb8a1749fb0f8aca187",
+  "word_count": 210,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1036,
+    "completion_tokens": 333,
+    "total_tokens": 1369,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1033,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 5.45,
+  "cost_usd": 0.005402,
+  "request_id": "req_a1a78487beb14fd6a84ccb7d63808302",
+  "ledger_index": 86,
+  "created_utc": "2026-12-02T21:06:27Z"
+}

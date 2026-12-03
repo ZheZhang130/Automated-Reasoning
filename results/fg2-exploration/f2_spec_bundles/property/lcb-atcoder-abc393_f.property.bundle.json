@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc393_f",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "2c40157085ffd481e9b58ae4d06b95821dbf732ad077c9467bfd95cd94e91ffe",
+  "messages_sha256": "6ade5548e1a287cda98751d770d53fd50defb7a64a8e24381f139968bfa10b07",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_0cb366dfdafd4720afaa3cb4c7c70e31",
+  "usage": {
+    "prompt_tokens": 1072,
+    "completion_tokens": 1476,
+    "total_tokens": 2548,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1069,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 41,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.016904,
+  "historical_cost_usd": 0.016904,
+  "seconds": 18.078,
+  "authored_at": "2026-12-03T01:26:48Z",
+  "contract_md": "POST-1: Output exactly Q lines, each containing one decimal integer for the corresponding query.\nPOST-2: Each answer is at least 1 and at most both R_i and the number of distinct values in the full array that are at most X_i.\nPOST-3: The answer is exactly 1 if X_i equals the prefix minimum or the prefix is nonincreasing; for a nondecreasing prefix it equals the number of distinct eligible prefix values.\nPOST-4: At fixed R_i, answers are nondecreasing in X_i; at fixed X_i, increasing R_i by d increases the answer by between 0 and d, inclusive.\nPOST-5: Runtime must scale to N = Q = 200,000; quadratic work in N or scanning each queried prefix is not acceptable.",
+  "contract_sha256": "517b32faed27c36705f7e5b2307b23b161ab532961c332a33c7a069e400b6dff",
+  "module_code": "import random\nimport re\nfrom bisect import bisect_right\n\nLIMIT = 200_000\nMAX_VALUE = 10**9\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if len(tokens) < 2 or any(not re.fullmatch(r\"[+-]?[0-9]+\", t) for t in tokens):\n        return False\n    try:\n        n, q, *data = map(int, tokens)\n    except ValueError:\n        return False\n    if not (1 <= n <= LIMIT and 1 <= q <= LIMIT and len(data) == n + 2*q):\n        return False\n    mins = []\n    m = MAX_VALUE\n    for a in data[:n]:\n        if not 1 <= a <= MAX_VALUE:\n            return False\n        m = min(m, a)\n        mins.append(m)\n    return all(1 <= r <= n and mins[r-1] <= x <= MAX_VALUE\n               for r, x in zip(data[n::2], data[n+1::2]))\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    cases = [\n        \"1 1\\n1\\n1 1\\n\",\n        \"1 1\\n1000000000\\n1 1000000000\\n\",\n        \"4 4\\n5 5 5 5\\n4 5\\n4 5\\n1 5\\n4 1000000000\\n\",\n        \"5 5\\n1 1 3 3 9\\n5 2\\n5 3\\n4 3\\n2 9\\n5 9\\n\",\n        \"6 5\\n9 8 8 2 1 7\\n5 9\\n6 1\\n6 7\\n2 8\\n6 9\\n\",\n    ][:n]\n    rng = random.Random(seed)\n    while len(cases) < n:\n        size, q = rng.randint(1, 8), rng.randint(1, 12)\n        a = [rng.choice([1, 2, 3, MAX_VALUE, rng.randint(1, MAX_VALUE)])\n             for _ in range(size)]\n        lines = [f\"{size} {q}\", \" \".join(map(str, a))]\n        for _ in range(q):\n            r = rng.randint(1, size)\n            m = min(a[:r])\n            x = rng.choice([m, MAX_VALUE, rng.randint(m, MAX_VALUE)])\n            lines.append(f\"{r} {x}\")\n        cases.append(\"\\n\".join(lines) + \"\\n\")\n    return cases\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    n = LIMIT\n    a = [1] + [MAX_VALUE - j for j in range(n-1)]\n    rng.shuffle(a)\n    return [\n        f\"{n} {n}\\n\" + \" \".join(str(5000*i) for i in range(1, n+1)) + \"\\n\"\n        + \"\\n\".join(f\"{n-i%101} {MAX_VALUE-i}\" for i in range(n)) + \"\\n\",\n        f\"{n} {n}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n        + \"\\n\".join(f\"{n-i} {MAX_VALUE-i%257}\" for i in range(n//2)) + \"\\n\"\n        + \"\\n\".join(f\"{n} {1+i}\" for i in range(n//2)) + \"\\n\",\n    ]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    n, q, *data = map(int, inp.split())\n    lines = out.splitlines()\n    if len(lines) != q or any(not re.fullmatch(r\"[+-]?[0-9]+\", s.strip()) for s in lines):\n        return [(\"POST-1\", \"Expected one integer on each of Q lines\")]\n    y = [int(s.strip().lstrip(\"+-\").lstrip(\"0\")[:7] or \"0\")\n         * (-1 if s.strip().startswith(\"-\") else 1) for s in lines]\n    a = data[:n]\n    rows = list(zip(data[n::2], data[n+1::2], y))\n    distinct = sorted(set(a))\n    mins, up, down = [a[0]], 1, 1\n    for j in range(1, n):\n        mins.append(min(mins[-1], a[j]))\n        if up == j and a[j-1] <= a[j]:\n            up += 1\n        if down == j and a[j-1] >= a[j]:\n            down += 1\n    ordered = sorted(set(a[:up]))\n    errors = []\n    if any(not 1 <= v <= min(r, bisect_right(distinct, x)) for r, x, v in rows):\n        errors.append((\"POST-2\", \"Answer outside length bounds\"))\n    if any(((r <= down or x == mins[r-1]) and v != 1) or\n           (r <= up and v != bisect_right(ordered, min(x, a[r-1]))) for r, x, v in rows):\n        errors.append((\"POST-3\", \"Incorrect exact prefix case\"))\n    p, t = sorted(rows), sorted((x, r, v) for r, x, v in rows)\n    if (any(r == s and (v > w or (x == z and v != w))\n            for (r, x, v), (s, z, w) in zip(p, p[1:])) or\n        any(x == z and not 0 <= w-v <= s-r for (x, r, v), (z, s, w) in zip(t, t[1:]))):\n        errors.append((\"POST-4\", \"Inconsistent answers across related queries\"))\n    return errors\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "bfbaf1723d40d9d0ae8c0cb78c50f66de98cdab7753a480a11125f7c61ef7050",
+  "raw_response_sha256": "cee9abf516bc49dc83f5b1592ae59afb3c2eaf64a13a609ea43886f1a34fddaf"
+}

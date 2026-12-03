@@ -1,0 +1,53 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "refined",
+  "prompt_id": "C2-refined-v1",
+  "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+  "task_id": "lcb-atcoder-arc192_e",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "a254fd8c3ef15c4ec804f7c61afd54a304fe0beeab33c9c65875d467cb08038c",
+  "plan_v1_sha256": "6174b14dba4f060b49ee743e6ce4b725c8e29b89b20a8185d6536ac2e02b7bdd",
+  "plan_v1_artifact": "E:\\CSC2108Local\\fg2-study\\guidance\\final-plans\\lcb-atcoder-arc192_e.plan-v1.api.json",
+  "plan_v1_artifact_sha256": "c74db61db0316e48b0143a8c5dc1731e1323c50fa5d0e4afb8db913b84938b24",
+  "binding": {
+    "prompt_id": "C2-refined-v1",
+    "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "a254fd8c3ef15c4ec804f7c61afd54a304fe0beeab33c9c65875d467cb08038c",
+    "plan_v1_sha256": "6174b14dba4f060b49ee743e6ce4b725c8e29b89b20a8185d6536ac2e02b7bdd"
+  },
+  "text": "## Key observations\n- In the full grid, the number of paths ending at \\((a,b)\\) from any start is \\(F(a,b)=\\binom{a+b+2}{a+1}-1\\), including the zero-move path.\n- Reflecting both coordinates gives \\(F(W-x,H-y)\\) unrestricted paths starting at \\((x,y)\\).\n- Every invalid path either starts inside the forbidden rectangle or has a unique first entry from the left or below; monotonicity guarantees the prefix before that step has not visited the rectangle.\n\n## Plan to implement now\n1. Read `W H L R D U` as six whitespace-separated integers. Set `mod = 998244353` and `limit = W+H+4`.\n2. Allocate factorial and inverse-factorial arrays of length `limit+1` (unsigned integer arrays keep memory low). Set `fact[0]=1`; for `i=1..limit`, set `fact[i]=fact[i-1]*i % mod`. Set `invfact[limit]=pow(fact[limit],mod-2,mod)`; for `i=limit..1` descending, set `invfact[i-1]=invfact[i]*i % mod`. Evaluate \\(C(n,k)=\\text{fact}[n]\\text{invfact}[k]\\text{invfact}[n-k]\\bmod\\text{mod}\\).\n3. Use \\(F(a,b)=C(a+b+2,a+1)-1\\). Define \\(G(a,b)=0\\) if either argument is negative; otherwise the double prefix sum of \\(F\\) is \\(G(a,b)=C(a+b+4,a+2)-(a+b+4)-(a+1)(b+1)\\).\n4. Initialize `answer = G(W,H)`. Set `lo_x=W-R`, `hi_x=W-L`, `lo_y=H-U`, `hi_y=H-D`. Subtract \\(G(hi_x,hi_y)-G(lo_x-1,hi_y)-G(hi_x,lo_y-1)+G(lo_x-1,lo_y-1)\\) for paths starting inside.\n5. If `L>0`, loop over `y=D..U` inclusive and subtract \\(F(L-1,y)F(W-L,H-y)\\) each time. If `D>0`, loop over `x=L..R` inclusive and subtract \\(F(x,D-1)F(W-x,H-D)\\) each time. Skip a loop if its predecessor side is absent. The two entry steps at the lower-left corner are distinct. These bounds also cover single-row or single-column grids.\n6. Print `answer % mod` as one integer. Time and auxiliary space are \\(O(W+H+1)\\) for the fixed modulus.\n\n## Check\nSample 1 gives 431 unrestricted paths; subtracting 30 forbidden starts, 58 left entries, and 151 bottom entries leaves 192. With input `1 0 0 0 0 0`, only one block remains, and the formula gives \\(3-2=1\\). The solution must handle both dimensions up to \\(10^6\\) in linear, not grid-area, time.",
+  "text_sha256": "c92dfccabfef09bda1498e10c00ed76f0167024c5d3de90fbcc1ac4053bb38d8",
+  "word_count": 282,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 2243,
+    "completion_tokens": 1010,
+    "total_tokens": 3253,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 2240,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 327,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 27.28,
+  "cost_usd": 0.014586,
+  "request_id": "req_c79487b99b314c268a6a2f34994fe2fa",
+  "ledger_index": 15,
+  "created_utc": "2026-12-02T16:48:01Z"
+}

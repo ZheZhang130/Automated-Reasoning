@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc380_f",
+  "text": "## Observations\n\n1. A position is fully determined by which of the three locations each card occupies and whose turn it is. There are at most 12 cards, so we can give each card its own identity even when values repeat.\n2. For each card in the current player's hand, playing it without taking anything is always legal. The other choices are to take exactly one card that was already on the table and has a strictly smaller value.\n3. If cards are given positive ranks in increasing order of value, with equal values sharing a rank, the sum of the ranks in both hands strictly decreases on every move.\n4. A player with an empty hand loses immediately on their turn. Otherwise, a position is winning if and only if at least one legal move leaves the opponent in a losing position.\n5. With \\(K=N+M+L\\) cards, there are at most \\(2\\cdot 3^K\\) positions including the turn, and each position has at most \\(O(K^2)\\) legal moves.\n\n## Solution sketch\n\n> A position is fully determined by which of the three locations each card occupies and whose turn it is. There are at most 12 cards, so we can give each card its own identity even when values repeat.\n\n1. Read the three groups of cards and assign each card an index. Represent a position by two bit masks, one for each player's hand, and a turn indicator. The table consists of the indices absent from both masks. Build the initial masks from the input and set the first turn to Takahashi.\n\n> For each card in the current player's hand, playing it without taking anything is always legal. The other choices are to take exactly one card that was already on the table and has a strictly smaller value.\n\n2. Precompute for each card a mask of all cards with strictly smaller values. To generate moves, consider each card in the current player's hand and remove it from that hand. Generate one successor with no pickup, then one successor for each card in the intersection of the original table mask and the played card's smaller-value mask. In each pickup successor, add the chosen card to the current player's hand. Leave the opponent's hand unchanged and switch turns in every successor. Equal-valued cards are never eligible pickups, and if there is no smaller card on the table, the no-pickup move is still available.\n\n> If cards are given positive ranks in increasing order of value, with equal values sharing a rank, the sum of the ranks in both hands strictly decreases on every move.\n\n3. Evaluate positions with memoized depth-first search. The rank sum decreases because a move either removes a positive rank from the hands or replaces it with a smaller rank. Thus there are no cycles, and the search does not need to compute or store the ranks.\n\n> A player with an empty hand loses immediately on their turn. Otherwise, a position is winning if and only if at least one legal move leaves the opponent in a losing position.\n\n4. Define each cached result from the perspective of the player whose turn it is. Return a loss if that player's hand is empty, even if the other hand is also empty. Otherwise, evaluate the successors and return a win as soon as one is losing for the next player. If all successors are winning for the next player, return a loss. Print `Takahashi` if the initial position is winning, and `Aoki` otherwise.\n\n> With \\(K=N+M+L\\) cards, there are at most \\(2\\cdot 3^K\\) positions including the turn, and each position has at most \\(O(K^2)\\) legal moves.\n\n5. Cache each evaluated position so its successors are generated at most once. The worst-case time is \\(O(K^2 3^K)\\), and the memory usage is \\(O(3^K)\\). The recursion stack is only \\(O(K^2)\\) deep because the initial rank sum is at most \\(K^2\\) and decreases by at least one per move.\n",
+  "statement_sha256": "eb3947bf06adc2bef84fc776c0c34f4fbf3f8a7a9c38ba07c9f2c620e4cf2e3b",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "eb3947bf06adc2bef84fc776c0c34f4fbf3f8a7a9c38ba07c9f2c620e4cf2e3b",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg2-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-02T16:23:33Z",
+    "finish_reason": "stop",
+    "request_id": "req_ecacfdc8932b4ccfb5eca8d262ba7b36",
+    "retries": 0,
+    "ledger_index": 8
+  },
+  "usage": {
+    "prompt_tokens": 815,
+    "completion_tokens": 970,
+    "total_tokens": 1785,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 133,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 34.11,
+  "cost_usd": 0.01133,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 657,
+  "created_utc": "2026-12-02T16:24:08Z"
+}

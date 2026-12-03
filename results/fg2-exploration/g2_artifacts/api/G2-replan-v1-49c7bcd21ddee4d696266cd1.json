@@ -1,0 +1,57 @@
+{
+  "schema": "g2-cache-v2",
+  "binding": {
+    "schema": "g2-cache-v2",
+    "mode": "replan",
+    "prompt_id": "G2-replan-v1",
+    "prompt_sha256": "0a4bc7c3e8b6a7cf3d5021f414306e0014207f8c35b748db52c49ba1674d1cae",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "6e6942f0626061fb4e69e141310ed87c75547738649c25b9143511b18d94a931",
+    "user_message_sha256": "b8db80ab5fafe008b6b8cd0e2500c6665c2c3570b8141acb2513cbadf26cad20",
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "plan_sha256": "b936c9320fbc047d470c2d5ada5b3d69296c230bf56df2e342a0b13b893541e4",
+    "candidate_sha256": "123a3f76f6f9b411bd9e629530f84e6f448600acfa030004b5be2d4e14306062",
+    "report_sha256": "5ee2b6e459f9880e73d2151ecbf82282c945fbbd5018cd9922e81053f971e8c4",
+    "budget_actions": "3/20/0/3",
+    "attempt_history_sha256": "f46a54afe7e493667b6bac2dfeb4b6ac7d0e4ab9691a55fba69a1ba0b3900140",
+    "intervention_index": 1
+  },
+  "task_id": "lcb-atcoder-abc394_e",
+  "created_utc": "2026-12-02T17:24:23Z",
+  "messages_sha256": "6e6942f0626061fb4e69e141310ed87c75547738649c25b9143511b18d94a931",
+  "packet_user_message_sha256": "b8db80ab5fafe008b6b8cd0e2500c6665c2c3570b8141acb2513cbadf26cad20",
+  "text_sha256": "324fcf5b41262436e7193838413487054681977bcd94dd28ca683c23969b4bd5",
+  "response_sha256": "0b4e5db92fb8b8d04f7dc8d2974f18f7e7ede98d260eb8150e172e75d086aa7e",
+  "response": {
+    "text": "## Diagnosis\nPublic case 01 (Sample 1, rows `ab--`, `--b-`, `---a`, `c---`) expected a distance matrix, but produced no output: the diagonal seed at L031 supplies `None` as the label at L046, causing a `TypeError` at L057. The program diverged from the concrete plan: L049–L069 try a direct two-edge extension instead of creating pending states. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. (FIX) While building outgoing lists grouped by source and label at L009–L016, also build an incoming list for each destination. For each non-`-` edge, store `(source, label_id)` in the destination’s incoming list, with `label_id` in `0..25`.\n2. Keep the completed-distance matrix initialized to `-1`, a FIFO queue, and the state-distance dictionary. Use keys `(kind, left, right, pending_label)`, with kind `0` and label `None` for completed states, and kind `1` and an integer label for pending states. Record and enqueue all diagonal states at distance 0 first, then all still-unvisited direct-edge pairs at distance 1.\n3. (FIX) DELETE L050–L069. Pop each state and read its recorded distance. For a completed state, scan the incoming list of `left`. For each `(predecessor, edge_label)`, form the pending key `(1, predecessor, right, edge_label)`; if absent from the dictionary, record distance plus 1 and enqueue it. Do not update the answer matrix here.\n4. For a pending state, scan the outgoing list of `right` indexed by `pending_label`. For each `successor` with an unvisited completed pair `(left, successor)`, set its matrix entry and dictionary distance to the current distance plus 1, then enqueue its completed key.\n5. Print the completed-distance matrix row by row, leaving unreachable entries as `-1`.\n\n## Check\nCase 01 must print these rows in order: `0 1 2 4`; `-1 0 1 -1`; `3 -1 0 1`; `1 -1 -1 0`. Target: \\(O(N^2+NM)\\) time for \\(M\\) edges and \\(O(N^2)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 4331,
+      "completion_tokens": 512,
+      "total_tokens": 4843,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 4328,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 8.31,
+    "cost_usd": 0.013782,
+    "request_id": "req_a0671bce146b4a8aa658860806ce654f",
+    "ledger_index": 38
+  }
+}

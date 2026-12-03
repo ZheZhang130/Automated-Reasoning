@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-arc186_a",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "d9b3b32728ba192a89df4e9857e296f3b2c48af04d24e5d6b2cc1bc9f7835d80",
+  "messages_sha256": "12babe3e5fb549cb504a96d86dd36b362b91afdb16583eba8f1f962dafce2ef9",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_3d310e3c12d849ae953264ace449bca7",
+  "usage": {
+    "prompt_tokens": 1109,
+    "completion_tokens": 1097,
+    "total_tokens": 2206,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1106,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 71,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.013188,
+  "historical_cost_usd": 0.013188,
+  "seconds": 15.171,
+  "authored_at": "2026-12-03T00:46:34Z",
+  "contract_md": "POST-1: Output exactly Q lines in query order, each containing only `Yes` or `No`.\nPOST-2: Output `Yes` for K = 0, K = N², and K = N² − 4.\nPOST-3: Output `No` if N² − K is 1, 2, 3, or 5: each row or column containing a nonfixed cell contains at least two, and five nonfixed cells would therefore fit in at most four positions.\nPOST-4: For every query, output `Yes` if and only if some binary N × N matrix has exactly K cells fixed across all binary matrices with the same row and column sums.\nPOST-5: Handle the full input bounds, including N = 30 and Q = 901, within the two-second verification budget.",
+  "contract_sha256": "a761255a4ef950b610f68fd8edf9da4498dc2878eb9bda07061cad7dcde67edb",
+  "module_code": "import random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if len(tokens) < 3 or len(tokens) > 903:\n        return False\n    values = []\n    for token in tokens:\n        if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n            return False\n        digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n        if len(digits) > 3:\n            return False\n        value = int(digits)\n        values.append(-value if token.startswith(\"-\") else value)\n    size, q, *queries = values\n    return (\n        2 <= size <= 30\n        and 1 <= q <= size * size + 1\n        and q == len(queries)\n        and len(set(queries)) == q\n        and all(0 <= k <= size * size for k in queries)\n    )\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        (2, [0, 1, 2, 3, 4]),\n        (3, [0, 9, 7]),\n        (8, [64]),\n        (2, [0]),\n        (4, [0, 16, 12, 11, 13, 14, 15]),\n        (3, list(range(9, -1, -1))),\n    ]\n    result = []\n    for i in range(n):\n        if i < len(cases):\n            size, queries = cases[i]\n        else:\n            size = rng.randint(2, 8)\n            q = rng.randint(1, size * size + 1)\n            queries = rng.sample(range(size * size + 1), q)\n        result.append(\n            f\"{size} {len(queries)}\\n\" + \"\\n\".join(map(str, queries)) + \"\\n\"\n        )\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    shuffled = list(range(901))\n    rng.shuffle(shuffled)\n    alternating = [k for i in range(450) for k in (900 - i, i)] + [450]\n    return [\n        \"30 901\\n\" + \"\\n\".join(map(str, queries)) + \"\\n\"\n        for queries in (shuffled, alternating)\n    ]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    size, q, *queries = map(int, inp.split())\n    lines = [line.strip() for line in out.splitlines()]\n    if len(lines) != q or any(line not in (\"Yes\", \"No\") for line in lines):\n        return [(\"POST-1\", \"Expected exactly Q lines containing Yes or No.\")]\n    sample = {\n        (29, 186): \"No\", (29, 681): \"Yes\", (29, 18): \"No\",\n        (29, 108): \"Yes\", (29, 123): \"No\", (29, 321): \"Yes\",\n    }\n    errors = []\n    for i, (k, answer) in enumerate(zip(queries, lines), 1):\n        movable = size * size - k\n        if movable in (0, 4, size * size) and answer != \"Yes\":\n            errors.append((\"POST-2\", f\"Query {i}: K={k} is attainable.\"))\n        if movable in (1, 2, 3, 5) and answer != \"No\":\n            errors.append((\"POST-3\", f\"Query {i}: {movable} nonfixed cells are impossible.\"))\n        if (size, k) in sample and answer != sample[size, k]:\n            errors.append((\"POST-4\", f\"Query {i}: contradicts the stated sample answer.\"))\n    return errors\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "060b417047f17885bbdfb05ac5af5055cbc54b42894f04523a1a9b133defae81",
+  "raw_response_sha256": "d58aa487764b53ced1ce9e30ddf2e6a62e45590856fec326b6178d0884ba754c"
+}

@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "b4667670d797e07a47d20cf6d0f5a09607dee045fb711a260c71ca80d6624def",
+  "prompt_id": "F2-blind-v2",
+  "prompt_sha256": "8fddf617393417f22b177bddfc5184f20a612028e7ec87f3a55a93049f3f7dec",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "0054e19be97997a85ffca816c110e99ffba123e5159969e3baca6960e2121e17",
+  "evidence_hashes": {
+    "mode": "blind",
+    "statement_sha256": "b1691506c10afa00a25b7022b40d0571d17817babba8cbf6e87aa9c17dfc9906",
+    "plan_sha256": "0f34783bc22acda7bf1657f1bf9bb24b6600be5b91a46033188cf5761adbda5c",
+    "code_sha256": "7f3746294060e4f98037fe6f4894d98805a6d492ddbc73ff803e2f20a090b0bb",
+    "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "static_facts_sha256": "b2e10e2e44476144d4c73b3d865f552ccc16085dc6e462a7bf789d6960f600c6",
+    "local_state_sha256": "2e699fdd1a86fd5f65caf79b902cd293ebb0b5f5206dde01f5ac1c13cfe31bb0"
+  },
+  "response_sha256": "7d05480f9915508894121103f6501431cb48ddddb1993f572a1444ca6b2408ea",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.012906,
+  "saved_at": "2026-12-02T19:23:08Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nThe program diverges from the plan in two places: L047–L051 lets a branch use four children even though its parent edge is already selected, and L067–L070 allows the root to use a nonexistent parent edge. Both can inflate the answer. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read the tree into adjacency lists. Root it at vertex 1 using an iterative traversal that records each vertex’s parent and a parent-before-child order. Give the root parent 0.\n2. Scan the order backward. At each vertex, count its children and keep the four largest child branch values in descending order. Start with four zeros; insert each child’s value into the top four if it belongs there, dropping the smallest. Use the actual child count for feasibility.\n3. (FIX) DELETE L047–L050. For each nonroot vertex, store branch value zero if it has fewer than three children; otherwise store one plus the sum of its three largest child branch values. The root needs no stored branch value.\n4. (FIX) DELETE the separate candidate pass at L053–L070. In the reverse pass, start the global maximum at zero and update it with one plus the sum of the top four values when the vertex has at least four children. Also update it with one plus the sum of the top three values when the vertex is nonroot and has at least three children; its parent is used only as a leaf.\n5. Print `-1` if the global maximum is zero; otherwise print three times that maximum plus two.\n\n## Check\nInput (lines separated by semicolons): `4; 1 2; 1 3; 1 4`. Expected: `-1`, since the maximum degree is three. The current program prints `5`.\n\nTarget: \\(O(N)\\) time and \\(O(N)\\) space.\n",
+    "response_sha256": "7d05480f9915508894121103f6501431cb48ddddb1993f572a1444ca6b2408ea",
+    "messages_sha256": "0054e19be97997a85ffca816c110e99ffba123e5159969e3baca6960e2121e17",
+    "usage": {
+      "prompt_tokens": 3358,
+      "completion_tokens": 619,
+      "total_tokens": 3977,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 3355,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 208,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.012906,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 10.41,
+    "request_id": "req_bf3a6ef55466446b8caaada0306e0a2a",
+    "prompt_id": "F2-blind-v2",
+    "prompt_sha256": "8fddf617393417f22b177bddfc5184f20a612028e7ec87f3a55a93049f3f7dec",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

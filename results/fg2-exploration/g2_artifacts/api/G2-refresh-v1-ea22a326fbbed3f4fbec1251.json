@@ -1,0 +1,45 @@
+{
+  "binding": {
+    "prompt_id": "G2-refresh-v1",
+    "prompt_sha256": "50a03a9546de53f03c9090acad531d150c4cad3b9b197e069f0ddd042abe6eee",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": null
+    },
+    "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+    "plan_sha256": "0f06f893ca7c28a7bf60bdd9c4a0c6b7a89929d2dc0529d3fcb9348060b63082"
+  },
+  "task_id": "lcb-atcoder-abc399_b",
+  "created_utc": "2026-12-02T17:02:47Z",
+  "packet_user_message_sha256": "b7d1ac454cac29d0672e042c82121525c7e2182a1c5b9cfb3921b40b6913fc8f",
+  "text_sha256": "59c16fae7d31a5f8c71d2ac766822e95bba1849337e0daeace633c13e88dd51c",
+  "response": {
+    "text": "## Diagnosis\nStep 2 is the likeliest transcription pitfall: the comparison must be strictly `>`, and the rank must reset to 1 for each person. The plan already states both rules explicitly, so no revision is needed (high confidence).\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N` and store the next `N` integers as `scores`, in input order.\n2. (FIX) For each `current_score` in `scores`, reset `rank` to 1. Scan every `other_score` in `scores` and increment `rank` once for each `other_score > current_score`. Equal scores leave `rank` unchanged.\n3. After each full scan, print `rank` on its own line before moving to the next person.\n\n## Check\n- `3` with scores `4 9 9` → `3`, `1`, `1` on separate lines. The tied leaders both rank first, and both count ahead of the lower score.\n- `1` with score `7` → `1`.\n\nTarget: \\(O(N^2)\\) time and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 1994,
+      "completion_tokens": 252,
+      "total_tokens": 2246,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 1991,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 7.3,
+    "cost_usd": 0.006508,
+    "request_id": "req_ca0c232e053347a2aedc93e7d854eba2",
+    "ledger_index": 31
+  }
+}

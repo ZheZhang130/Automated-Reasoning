@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc399_b",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+  "messages_sha256": "bb6ad922bed15715e9a21b141ef4db51238975dbd6461e632c8ad0516c9fa615",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_b3a29ff99930448481b25ef0e6e312b6",
+  "usage": {
+    "prompt_tokens": 1109,
+    "completion_tokens": 960,
+    "total_tokens": 2069,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1106,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.011818,
+  "historical_cost_usd": 0.011818,
+  "seconds": 12.219,
+  "authored_at": "2026-12-03T01:23:29Z",
+  "contract_md": "POST-1: Output exactly N lines, each containing one decimal integer for the corresponding person in input order.\nPOST-2: Every rank is in [1, N], and every person with the maximum score has rank 1.\nPOST-3: Equal scores have equal ranks, and higher scores have strictly smaller ranks.\nPOST-4: The occupied ranks start at 1, and each successive occupied rank exceeds the previous one by the number of people at that previous rank.\nPOST-5: Handle all inputs with N ≤ 100 within the judge's time limit; the statement specifies no numeric time limit or asymptotic bound.",
+  "contract_sha256": "7e3bb7928699507359ebb4b15cfc064394b9f0fc943c1755d0ecb5be8957d276",
+  "module_code": "import random\nimport re\nfrom collections import Counter\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if not 2 <= len(tokens) <= 101:\n        return False\n    if any(not re.fullmatch(r\"[+-]?[0-9]+\", t) for t in tokens):\n        return False\n    digits = [t.lstrip(\"+-\").lstrip(\"0\") for t in tokens]\n    if any(t.startswith(\"-\") or not 1 <= len(d) <= 3\n           for t, d in zip(tokens, digits)):\n        return False\n    values = list(map(int, digits))\n    return values[0] == len(values) - 1 and all(1 <= v <= 100 for v in values)\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [[1], [100], [1, 100, 1, 100], [100] * 8,\n             [5, 1, 5, 3, 3, 1], [1] * 8, [4, 1, 8, 2]]\n    while len(cases) < n:\n        size = rng.randint(1, 8)\n        cap = rng.choice([2, 4, 100])\n        cases.append([rng.randint(1, cap) for _ in range(size)])\n    return [f\"{len(p)}\\n{' '.join(map(str, p))}\\n\" for p in cases[:n]]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    distinct = list(range(1, 101))\n    ties = [100] * 49 + [1] * 49 + [2, 99]\n    rng.shuffle(distinct)\n    rng.shuffle(ties)\n    return [f\"100\\n{' '.join(map(str, p))}\\n\" for p in (distinct, ties)]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    n, *scores = [int(t.lstrip(\"+\").lstrip(\"0\")) for t in inp.split()]\n    lines = out.splitlines()\n    if len(lines) != n or any(\n        not re.fullmatch(r\"[+-]?[0-9]+\", line.strip()) for line in lines\n    ):\n        return [(\"POST-1\", \"expected N lines with one integer each\")]\n    ranks = []\n    for line in lines:\n        token = line.strip()\n        digits = token.lstrip(\"+-\").lstrip(\"0\")\n        if token.startswith(\"-\") or not 1 <= len(digits) <= 3:\n            return [(\"POST-2\", \"rank outside [1, N]\")]\n        ranks.append(int(digits))\n    if max(ranks) > n:\n        return [(\"POST-2\", \"rank outside [1, N]\")]\n    errors = []\n    top = max(scores)\n    if any(p == top and r != 1 for p, r in zip(scores, ranks)):\n        errors.append((\"POST-2\", \"maximum score must have rank 1\"))\n    ordered = sorted(zip(scores, ranks))\n    if any((p == q and r != s) or (p < q and r <= s)\n           for (p, r), (q, s) in zip(ordered, ordered[1:])):\n        errors.append((\"POST-3\", \"ranks do not respect score order or ties\"))\n    counts = Counter(ranks)\n    occupied = sorted(counts)\n    if occupied[0] != 1 or any(\n        b - a != counts[a] for a, b in zip(occupied, occupied[1:])\n    ):\n        errors.append((\"POST-4\", \"occupied ranks have incorrect gaps\"))\n    return errors\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "deb8c4a1d33a5fe0e49465f17894437f9bdc8db7fc22311e26c0e8ba3509aaf7",
+  "raw_response_sha256": "b9a458b04e7f44fdbbf369ded944ce5ec4bb92e8a13eabc3261affd621365cb5"
+}

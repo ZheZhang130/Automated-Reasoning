@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-abc389_g",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "0eeb2ea0b45787769e39a60c0c3ca62755e262ec389814cfc194970a214529ab",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "binding": {
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "0eeb2ea0b45787769e39a60c0c3ca62755e262ec389814cfc194970a214529ab"
+  },
+  "text": "## Key observations\n- Edges can lie within a BFS layer or between consecutive layers; each vertex after the root must have a neighbor in the preceding layer.\n- Appending a layer of size `b` after one of size `a` contributes edge polynomial `((1+x)^a−1)^b (1+x)^(b(b−1)/2)`.\n- The answer polynomial has degree at most `E = N(N−1)/2`, so `E+1` evaluations determine its coefficients modulo `P`.\n\n## Plan to implement now\n1. Read `N, P`; set `H=N//2` and `E=N*(N−1)//2`. Precompute the exact binomial coefficients `C[r][b]` for `0≤b≤r≤N`.\n2. For each `x=0,…,E`, precompute `W[a][b]` modulo `P` for `1≤a,b≤H`: set `cross=(1+x)^a−1` modulo `P`, `inside=b*(b−1)//2`, and `W[a][b]=cross^b*(1+x)^inside` modulo `P`. Use modular powers.\n3. For this evaluation, zero `dp[e][o][p][a]` with `e,o,a` indexed from `0` through `H` and `p` from `0` through `1`. It tracks used even/odd counts and the last layer’s parity and size. Initialize only `dp[1][0][0][1]=1`. Loop `e=1,…,H`, then `o=0,…,H`, both increasing. For each parity `p`, scan `a=1,…,e` if even, or `1,…,o` if odd; skip zero entries.\n4. Set `remaining=N-e-o`. For even `p`, try `b=1,…,H-o` and add to `dp[e][o+b][1][b]`; for odd `p`, try `b=1,…,H-e` and add to `dp[e+b][o][0][b]`. The increment is the source entry times `C[remaining][b]` times `W[a][b]`; reduce modulo `P`. Save the sum of `dp[H][H][p][a]` over both parities and `a=1,…,H`, modulo `P`.\n5. Put evaluations in `diff` in increasing `x` order. Initialize answer coefficients to zero and basis coefficients `B=[1]`. For `k=0,…,E`, add `diff[0]*B[j]` to answer coefficient `j` for `0≤j≤k`, modulo `P`. Unless `k=E`, replace `diff` by adjacent differences (next minus current), and replace `B` simultaneously by coefficients `(B[j−1]−k*B[j]) * (k+1)⁻¹` for `0≤j≤k+1`, treating out-of-range entries as zero. Work modulo `P`; this advances the basis from `binom(x,k)` to `binom(x,k+1)`.\n6. Print coefficients `N−1` through `E`, space-separated on one line. Time `O(N⁶)`, space `O(N³)`.\n\n## Check\nFor `N=4`, layer sizes `(1,1,1,1)` contribute `6x³`; `(1,2,1)` contributes `6x³+9x⁴+3x⁵`, giving `12 9 3 0`. The `O(N⁶)` algorithm uses fewer than 13 million DP transitions at `N=30`.",
+  "text_sha256": "dd2292396f9d5b36559cc74815a366945aae44481b231cba8ba5054b6a5eed62",
+  "word_count": 318,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1038,
+    "completion_tokens": 1640,
+    "total_tokens": 2678,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1035,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 847,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 41.5,
+  "cost_usd": 0.018476,
+  "request_id": "req_324292f54fb447bc85473c07e0ee2398",
+  "ledger_index": 20,
+  "created_utc": "2026-12-02T16:49:52Z"
+}

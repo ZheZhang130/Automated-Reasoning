@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc383_d",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "b45805c74c9d5c088d1767dc9a67bf42dc9a3d3ab5613b06d9197af0bfce3988",
+  "messages_sha256": "01c6b512bbe862fd8666d2db9dda08c918f8f81bcb12bb02c11ee04416092d37",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_933e41d7958449fb87c3c98b856869e5",
+  "usage": {
+    "prompt_tokens": 613,
+    "completion_tokens": 826,
+    "total_tokens": 1439,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 61,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.009486,
+  "historical_cost_usd": 0.009486,
+  "seconds": 11.093,
+  "authored_at": "2026-12-03T00:27:09Z",
+  "contract_md": "POST-1: Output exactly one nonnegative decimal integer, with only optional surrounding whitespace.\nPOST-2: The answer is at most max(0, floor(sqrt(N)) − 5), since every qualifying integer is a square at least 36.\nPOST-3: For N ≤ 256, the answer equals the number of values in {36, 100, 196, 256} that do not exceed N; at N = 4 × 10¹², the answer is 407073.\nPOST-4: The program must handle the full input range within the judge’s time limit; scanning all integers through N is too costly at the upper bound.",
+  "contract_sha256": "8d318e6f722a9991b11449010ae06edc1008cb1a22c14e3380aa44c998430227",
+  "module_code": "import math\nimport random\nimport re\n\nMAX_N = 4_000_000_000_000\nSMALL_EVENTS = (36, 100, 196, 256)\nBOUNDARIES = (1, MAX_N, 35, 36, 37, 99, 100, 101,\n              195, 196, 197, 255, 256, 257, 2, 1)\n\n\ndef validate_input(inp: str) -> bool:\n    match = re.fullmatch(r\"\\s*([+-]?)([0-9]+)\\s*\", inp)\n    if match is None or match[1] == \"-\":\n        return False\n    digits = match[2].lstrip(\"0\")\n    return bool(digits) and len(digits) <= 13 and int(digits) <= MAX_N\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    result = []\n    for i in range(n):\n        if i < len(BOUNDARIES):\n            value = BOUNDARIES[i]\n        elif i % 3 == 0:\n            value = rng.randint(1, 34)\n        elif i % 3 == 1:\n            value = rng.choice(SMALL_EVENTS) + rng.choice((-1, 0, 1))\n        else:\n            value = rng.randint(1, 10_000)\n        result.append(f\"{value}\\n\")\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    root = 2_000_000 - rng.randint(1, 1_000)\n    return [f\"{MAX_N}\\n\", f\"{root * root - 1}\\n\"]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    match = re.fullmatch(r\"\\s*([0-9]+)\\s*\", out)\n    if match is None:\n        return [(\"POST-1\", \"Expected one nonnegative decimal integer.\")]\n    n = int(inp.strip().lstrip(\"+\").lstrip(\"0\"))\n    digits = match[1].lstrip(\"0\") or \"0\"\n    bound = str(max(0, math.isqrt(n) - 5))\n    errors = []\n    if (len(digits), digits) > (len(bound), bound):\n        errors.append((\"POST-2\", \"Count exceeds the number of eligible squares.\"))\n    expected = None\n    if n <= 256:\n        expected = sum(value <= n for value in SMALL_EVENTS)\n    elif n == MAX_N:\n        expected = 407073\n    if expected is not None and digits != str(expected):\n        errors.append((\"POST-3\", f\"Expected {expected} at N={n}.\"))\n    return errors\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "bb3d989746d6d248e41a6822c07f956c0da6749c33d2067ca8600a9183413014",
+  "raw_response_sha256": "e1758d778af06e29686884fb30ce39c83ed4d7d918fdd3fc290c911368df5ab3"
+}

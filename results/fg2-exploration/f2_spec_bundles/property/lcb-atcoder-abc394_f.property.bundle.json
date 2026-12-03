@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc394_f",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "b1691506c10afa00a25b7022b40d0571d17817babba8cbf6e87aa9c17dfc9906",
+  "messages_sha256": "339c8b1c76816588e1e7667ccf68a7cfb1e675763ac69c3d2dd17381b577148d",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_18bd5e81c2f043f1918c1753d3ce82f3",
+  "usage": {
+    "prompt_tokens": 985,
+    "completion_tokens": 1285,
+    "total_tokens": 2270,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.01482,
+  "historical_cost_usd": 0.01482,
+  "seconds": 15.953,
+  "authored_at": "2026-12-03T01:20:50Z",
+  "contract_md": "POST-1: Output exactly one decimal integer, allowing surrounding whitespace.\nPOST-2: The answer is −1 if and only if every input vertex has degree at most 3.\nPOST-3: Every positive answer is \\(3k+2\\le N\\), where \\(k\\ge1\\) cannot exceed the size of the largest connected component induced by input vertices of degree at least 4; every component of size \\(s\\) with maximum internal degree at most 4 certifies a lower bound of \\(3s+2\\).\nPOST-4: The submission must handle valid trees with up to 200,000 vertices within the time limit, precluding quadratic worst-case work at that scale.",
+  "contract_sha256": "d40570c957d407e46a55ca20029399a4a48e8c8a6c70c4e147ac0a3d988d08ef",
+  "module_code": "import random\nimport re\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if not tokens or any(re.fullmatch(r\"[+-]?[0-9]+\", t) is None for t in tokens):\n        return False\n    values = []\n    for t in tokens:\n        digits = t.lstrip(\"+-\").lstrip(\"0\")\n        if len(digits) > 6:\n            return False\n        values.append(int((\"-\" if t.startswith(\"-\") else \"\") + (digits or \"0\")))\n    n = values[0]\n    if not 1 <= n <= 200000 or len(values) != 2 * n - 1:\n        return False\n    adj = [[] for _ in range(n)]\n    for a, b in zip(values[1::2], values[2::2]):\n        if not (1 <= a <= n and 1 <= b <= n) or a == b:\n            return False\n        adj[a - 1].append(b - 1)\n        adj[b - 1].append(a - 1)\n    seen = {0}\n    stack = [0]\n    while stack:\n        for v in adj[stack.pop()]:\n            if v not in seen:\n                seen.add(v)\n                stack.append(v)\n    return len(seen) == n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        \"1\\n\", \"2\\n1 2\\n\", \"4\\n1 2\\n1 3\\n1 4\\n\",\n        \"5\\n1 2\\n1 3\\n1 4\\n1 5\\n\",\n        \"8\\n1 2\\n1 3\\n1 4\\n1 5\\n2 6\\n2 7\\n2 8\\n\",\n        \"8\\n1 2\\n1 3\\n1 4\\n1 5\\n2 6\\n2 7\\n2 8\\n\".replace(\n            \"1 5\\n2 6\", \"1 5\\n3 6\"),\n    ]\n    while len(cases) < n:\n        m = rng.randint(1, 8)\n        labels = rng.sample(range(1, m + 1), m)\n        edges = [(labels[rng.randrange(i)], labels[i]) for i in range(1, m)]\n        rng.shuffle(edges)\n        cases.append(str(m) + \"\\n\" + \"\".join(f\"{a} {b}\\n\" for a, b in edges))\n    return cases[:n]\n\ndef gen_stress(seed: int) -> list[str]:\n    n = 200000\n    center = random.Random(seed).choice((1, n))\n    star = f\"{n}\\n\" + \"\".join(f\"{center} {i}\\n\" for i in range(1, n + 1) if i != center)\n    k = (n - 2) // 3\n    spine = \"\".join(f\"{i} {i+1}\\n\" for i in range(1, k))\n    leaves = \"\".join(f\"{i} {k+2*i-1}\\n{i} {k+2*i}\\n\" for i in range(1, k + 1))\n    return [star, f\"{n}\\n{spine}{leaves}1 {n-1}\\n{k} {n}\\n\"]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    t = out.strip()\n    if re.fullmatch(r\"[+-]?[0-9]+\", t) is None:\n        return [(\"POST-1\", \"expected one integer\")]\n    digits = t.lstrip(\"+-\").lstrip(\"0\")\n    x = (-1 if t.startswith(\"-\") else 1) * (int(digits or \"0\") if len(digits) <= 6 else 1000000)\n    n, *edges = map(int, inp.split())\n    adj = [[] for _ in range(n + 1)]\n    for a, b in zip(edges[::2], edges[1::2]):\n        adj[a].append(b)\n        adj[b].append(a)\n    high = {u for u in range(1, n + 1) if len(adj[u]) >= 4}\n    if (x == -1) != (not high):\n        return [(\"POST-2\", \"incorrect existence result\")]\n    if not high:\n        return []\n    remaining = high.copy()\n    lower = upper = 1\n    while remaining:\n        stack, size, degree = [remaining.pop()], 0, 0\n        while stack:\n            u = stack.pop()\n            size += 1\n            neighbors = [v for v in adj[u] if v in high]\n            degree = max(degree, len(neighbors))\n            for v in neighbors:\n                if v in remaining:\n                    remaining.remove(v)\n                    stack.append(v)\n        upper = max(upper, size)\n        if degree <= 4:\n            lower = max(lower, size)\n    return [] if 3*lower+2 <= x <= min(n, 3*upper+2) and x % 3 == 2 else [\n        (\"POST-3\", \"violates alkane size congruence or certified bounds\")]\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "0d3e8bfbba282575fe739c43ab50cc20adbfceac21f55f3b81e66f19cde4d82a",
+  "raw_response_sha256": "6109587ef13951c451237c9547516cffe3bc113fb44161401d784d230f531823"
+}

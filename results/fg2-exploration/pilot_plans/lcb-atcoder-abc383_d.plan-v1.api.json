@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc383_d",
+  "text": "## Observations\n\n1. If a positive integer has prime factorization \\(\\prod_i p_i^{a_i}\\), its divisor count is \\(\\prod_i(a_i+1)\\). Since the only ways to factor \\(9\\) into integers greater than \\(1\\) are \\(9\\) and \\(3\\cdot3\\), the qualifying integers are exactly \\(p^8\\) and \\(p^2q^2\\), where \\(p<q\\) are primes.\n2. Let \\(M=\\lfloor N^{1/4}\\rfloor\\). Then \\(p^8\\le N\\) exactly when \\(p^2\\le M\\), and \\(p^2q^2\\le N\\) exactly when \\(pq\\le M\\). Two successive integer square roots compute \\(M\\) without rounding error.\n3. In a valid pair \\(p<q\\), the smaller prime is at least \\(2\\), so \\(q\\le\\lfloor M/2\\rfloor\\). For the eighth powers, only primes up to \\(\\lfloor\\sqrt M\\rfloor\\) are needed.\n4. In an ascending prime list, the partners of a fixed prime \\(p\\) are consecutive: they start immediately after \\(p\\) and end at the last prime \\(q\\) satisfying \\(pq\\le M\\). As \\(p\\) increases, that upper endpoint never moves right.\n\n## Solution sketch\n\n> Let \\(M=\\lfloor N^{1/4}\\rfloor\\). Then \\(p^8\\le N\\) exactly when \\(p^2\\le M\\), and \\(p^2q^2\\le N\\) exactly when \\(pq\\le M\\). Two successive integer square roots compute \\(M\\) without rounding error.\n\n1. Read \\(N\\), then apply integer square root twice to get \\(M\\). The remaining comparisons can all use exact integer arithmetic, including when \\(N\\) is a perfect fourth power.\n\n> In a valid pair \\(p<q\\), the smaller prime is at least \\(2\\), so \\(q\\le\\lfloor M/2\\rfloor\\). For the eighth powers, only primes up to \\(\\lfloor\\sqrt M\\rfloor\\) are needed.\n\n2. Set \\(L=\\max(\\lfloor M/2\\rfloor,\\lfloor\\sqrt M\\rfloor)\\). Use the sieve of Eratosthenes to list the primes up to \\(L\\) in ascending order. If \\(L<2\\), the list is empty.\n\n> In an ascending prime list, the partners of a fixed prime \\(p\\) are consecutive: they start immediately after \\(p\\) and end at the last prime \\(q\\) satisfying \\(pq\\le M\\). As \\(p\\) increases, that upper endpoint never moves right.\n\n3. Start a right pointer at the last prime. Visit left indices in increasing order. For each left index, move the right pointer left while it is strictly to the right of the left index and the two primes’ product exceeds \\(M\\). If the pointers meet or cross, stop: no later left prime can have a partner. Otherwise, add the difference of the indices to the pair count. With fewer than two primes, the pair count is zero.\n\n> If a positive integer has prime factorization \\(\\prod_i p_i^{a_i}\\), its divisor count is \\(\\prod_i(a_i+1)\\). Since the only ways to factor \\(9\\) into integers greater than \\(1\\) are \\(9\\) and \\(3\\cdot3\\), the qualifying integers are exactly \\(p^8\\) and \\(p^2q^2\\), where \\(p<q\\) are primes.\n\n4. Count the primes in the list satisfying \\(p^2\\le M\\), add that count to the pair count, and print the sum. Unique prime factorization ensures the two counts do not overlap. The sieve takes \\(O(L\\log\\log L)\\) time and \\(O(L)\\) space; both counting passes take \\(O(L)\\) time altogether because each pointer moves in only one direction.\n",
+  "statement_sha256": "b45805c74c9d5c088d1767dc9a67bf42dc9a3d3ab5613b06d9197af0bfce3988",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "b45805c74c9d5c088d1767dc9a67bf42dc9a3d3ab5613b06d9197af0bfce3988",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg2-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-02T16:20:32Z",
+    "finish_reason": "stop",
+    "request_id": "req_a5f8e816e35142f38fcef5465e40ebd1",
+    "retries": 0,
+    "ledger_index": 2
+  },
+  "usage": {
+    "prompt_tokens": 256,
+    "completion_tokens": 1031,
+    "total_tokens": 1287,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 145,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 30.44,
+  "cost_usd": 0.010822,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 469,
+  "created_utc": "2026-12-02T16:21:02Z"
+}

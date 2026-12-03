@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "fa0818c06fc1d55f99ef3dae363e3a6664422b41dc4cc0ae5ee629a4c70538db",
+  "prompt_id": "F2-at-fail-public-v2",
+  "prompt_sha256": "464018d12a49e07dfa5236dc8d01631d6a7ba983f3ed54bd8b008229f6e85a4c",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "122ace25baacf607000136fdcf16e38cf3a4e907c3843b60ae11207039d81061",
+  "evidence_hashes": {
+    "mode": "at-fail-public",
+    "statement_sha256": "d6d81d514ed45bf5601ef346589506f1975eefb08163cd3b63d6e5bfc2d90f0c",
+    "plan_sha256": "0ed4ecd44d00e395b3759a2358081638e9407fd69f3df030738310abb5990839",
+    "code_sha256": "a95308a3ddd9dea4609cc02bf282e6d659d8039248661784fad18b64ebf173bf",
+    "evidence_sha256": "7f0ecb5f2711418968e90619108437a20b06837a8acb0b8ae17077aa28c7db96",
+    "static_facts_sha256": "47da9e5e85e9301e75e68ca84e306badc1b7b7c33276802d86031ea79161af88",
+    "local_state_sha256": "d11b179ccc91a2d207de7a13c6cc42202f41fa91b13bef208fc0d3cdf7d71691"
+  },
+  "response_sha256": "59425b91fe6f2045dc75be0c223c7e98624b8f39f9a6783757aff6b52d755393",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.007784,
+  "saved_at": "2026-12-03T01:09:17Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nPublic case 02 (`iioo`) expected `2` but got `3`. The program diverges from the original plan: L011 always sets the expectation to `o` instead of switching it on a match, and L017 switches it on a mismatch when it should stay unchanged after both the insertion and the match. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read and strip the input string. Set `insertions` to zero and `expected` to `i`.\n2. **(FIX)** DELETE the old branch body and comments at L009–L017. Scan the string left to right using `char` for the current character. If `char` equals `expected`, switch `expected` to the other character and leave `insertions` unchanged. Otherwise, add one to `insertions` and leave `expected` unchanged: inserting the expected character and matching `char` consumes two positions.\n3. After the scan, add one to `insertions` if `expected` is `o`, completing the final pair. Print `insertions`.\n\n## Check\nPublic case 02: `iioo` → `2`. Minimal additional check: `o` → `1` (insert a leading `i`; the failed program prints `2`). Target: \\(O(|S|)\\) time and \\(O(1)\\) auxiliary space beyond the input string.\n",
+    "response_sha256": "59425b91fe6f2045dc75be0c223c7e98624b8f39f9a6783757aff6b52d755393",
+    "messages_sha256": "122ace25baacf607000136fdcf16e38cf3a4e907c3843b60ae11207039d81061",
+    "usage": {
+      "prompt_tokens": 2367,
+      "completion_tokens": 305,
+      "total_tokens": 2672,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2364,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.007784,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 4.97,
+    "request_id": "req_d848750f7ac8447fbaf42a3be94bdf2a",
+    "prompt_id": "F2-at-fail-public-v2",
+    "prompt_sha256": "464018d12a49e07dfa5236dc8d01631d6a7ba983f3ed54bd8b008229f6e85a4c",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

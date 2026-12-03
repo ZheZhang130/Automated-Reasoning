@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "a9af3939a0b5e182c6e187ca960685843562a4a4f9b59b64197acb1e0cae363f",
+  "prompt_id": "F2-at-fail-public-v2",
+  "prompt_sha256": "464018d12a49e07dfa5236dc8d01631d6a7ba983f3ed54bd8b008229f6e85a4c",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "4fbc4c32852d055ca1c8b7f6d99c1455176a140da7275c66843b4526c72c5e38",
+  "evidence_hashes": {
+    "mode": "at-fail-public",
+    "statement_sha256": "2c40157085ffd481e9b58ae4d06b95821dbf732ad077c9467bfd95cd94e91ffe",
+    "plan_sha256": "a93b98a19909dac5b0b31474e075b424658aeff7792585ea2a8a3cb5b66a1fd9",
+    "code_sha256": "34d79595042d85217a44df16c74a6e90741d2855fea030bb708f041b3e0add33",
+    "evidence_sha256": "b1f64aea4aec9fd0435243d817acb820e89932e8cacc5dfcbe30a00d6eb172ad",
+    "static_facts_sha256": "91708e731d9ee4a0dc23d05cb90f980a36d71e87c813a6c16a984e2017e53d12",
+    "local_state_sha256": "8c4b083394960f2a05f98daed3255f3d6f5513f963d27d76c30b450b1f72d648"
+  },
+  "response_sha256": "fa1511c55c663bfa30200cd8b364c91038a4f8c121ee9e055b629e4b28fe02be",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.010076,
+  "saved_at": "2026-12-03T01:10:12Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nPublic case 01 (Sample 1) expected `2, 1, 2` on separate lines but got `0, 0, 0`. The program diverged from the original plan: L030–L038 restrict the scan to queried positions, and L039–L055 answer each group before inserting its endpoint. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N`, `Q`, and `A`. Group each query by its 1-based endpoint `R`, storing `(limit, query_index)` in the group. Initialize empty `tails` and a `Q`-element answer list.\n2. (FIX) DELETE the sorted-endpoint setup at L030–L031 and the query-first loop at L038–L055. Scan every `prefix_end` from 1 through `N`, including positions with no queries. At each position, first take `value = A[prefix_end - 1]` and find `slot = bisect_left(tails, value)`. Append `value` if `slot` equals the length of `tails`; otherwise replace the tail at `slot`. Then, for each `(limit, query_index)` in that endpoint’s group (empty if absent), store `bisect_right(tails, limit)` at `query_index`.\n3. Print the stored answers in input order, one per line.\n\n## Check\nPublic case 01: for `A = [2, 4, 1, 3, 3]` and queries `(2, 5), (5, 2), (5, 3)`, expect `2`, `1`, and `2` on separate lines. Target time: O((N + Q) log(N + 1)); space: O(N + Q).\n",
+    "response_sha256": "fa1511c55c663bfa30200cd8b364c91038a4f8c121ee9e055b629e4b28fe02be",
+    "messages_sha256": "4fbc4c32852d055ca1c8b7f6d99c1455176a140da7275c66843b4526c72c5e38",
+    "usage": {
+      "prompt_tokens": 3103,
+      "completion_tokens": 387,
+      "total_tokens": 3490,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 3100,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.010076,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 5.59,
+    "request_id": "req_e74d5b455b0941cc9a2ac1702e40026e",
+    "prompt_id": "F2-at-fail-public-v2",
+    "prompt_sha256": "464018d12a49e07dfa5236dc8d01631d6a7ba983f3ed54bd8b008229f6e85a4c",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

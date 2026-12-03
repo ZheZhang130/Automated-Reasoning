@@ -1,0 +1,59 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-arc186_a",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "d9b3b32728ba192a89df4e9857e296f3b2c48af04d24e5d6b2cc1bc9f7835d80",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "messages_sha256": "210c56a46ab0d797b850c587e50de0d2a59504a67b668c57cab4e91d02ed3e95",
+  "user_message_sha256": "39e48d904d2295c6fd89f1e6403bbec1603005d81931dbfa899d5e745dc945fd",
+  "binding": {
+    "schema": "c2-binding-v2",
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "d9b3b32728ba192a89df4e9857e296f3b2c48af04d24e5d6b2cc1bc9f7835d80",
+    "messages_sha256": "210c56a46ab0d797b850c587e50de0d2a59504a67b668c57cab4e91d02ed3e95",
+    "user_message_sha256": "39e48d904d2295c6fd89f1e6403bbec1603005d81931dbfa899d5e745dc945fd"
+  },
+  "text": "## Key observations\n- Orient each cell’s edge from row to column for a 1 and from column to row for a 0; the cell is nonfixed exactly when its edge lies on a directed cycle.\n- Reversing a directed cycle preserves all sums, and the edges changed by any similar matrix form a balanced directed subgraph, so every changed edge lies on a cycle.\n- Each nonsingleton strongly connected component has at least two rows and two columns and contributes exactly `rows * cols` nonfixed cells, since precisely the edges within components lie on cycles.\n- Any list of such component sizes fitting the row and column budgets is realizable: start each component with a directed 4-cycle, attach each extra vertex with one incoming and one outgoing edge to existing vertices on the opposite side, and orient all edges between components forward in a total order that includes leftover singleton vertices.\n\n## Plan to implement now\n1. Read all integers from standard input: `N`, `Q`, then the `Q` query values in order.\n2. Create an `(N+1) × (N+1)` table `reachable` of integer bitsets, initially zero except `reachable[0][0] = 1`. Bit `count` of `reachable[used_rows][used_cols]` means that components using exactly those row and column totals can contribute `count` nonfixed cells.\n3. Visit `used_rows` and, inside that loop, `used_cols`, both from `0` through `N` in increasing order. Skip zero bitsets. For every `add_rows` from `2` through `N-used_rows` and `add_cols` from `2` through `N-used_cols`, OR the current bitset shifted left by `add_rows * add_cols` into `reachable[used_rows + add_rows][used_cols + add_cols]`. An empty range makes no updates.\n4. OR all table entries into `possible`, since unused vertices can be singletons. For each query `K`, print `Yes` if bit `N*N-K` of `possible` is set, otherwise `No`.\n5. The DP uses `O(N^4)` bigint operations on at most `N²+1` bits and `O(N^4)` bits of table storage.\n\n## Check\nFor sample 1, a `3 × 3` component gives 0 fixed cells and no components gives 9. Exactly 7 fixed would require 2 nonfixed cells, below the minimum positive contribution of 4, so the answers are `Yes`, `Yes`, `No`. At `N ≤ 30`, the DP tries at most 189,225 transitions on bitsets of at most 901 bits.",
+  "text_sha256": "3e0b74fd02d9dfa66211c4a8a99f5af7356cd3b09f337e05a0325aed87e7f4ee",
+  "response_sha256": "c6f6cfffd6d8e617eb59d8a70a7cc671e58d96bf428774ba326db437a49c6a64",
+  "word_count": 368,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1156,
+    "completion_tokens": 974,
+    "total_tokens": 2130,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1153,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 408,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 18.88,
+  "cost_usd": 0.012052,
+  "request_id": "req_feab70c8148e40a7992ef44e71acd51d",
+  "ledger_index": 92,
+  "created_utc": "2026-12-02T21:07:42Z"
+}

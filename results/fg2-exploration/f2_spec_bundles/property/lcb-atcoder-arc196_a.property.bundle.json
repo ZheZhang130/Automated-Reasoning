@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-arc196_a",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "776b2a0f14430ed74596722dd94e7b43bc534c7bb80d34730bb55541d8bb1e22",
+  "messages_sha256": "6027d3fa6c84f06249560b17c7fb697d310cb75201445eeb737843eb511e0430",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_12608c12998c43368dba4bf386aa52c3",
+  "usage": {
+    "prompt_tokens": 826,
+    "completion_tokens": 995,
+    "total_tokens": 1821,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.011602,
+  "historical_cost_usd": 0.011602,
+  "seconds": 12.859,
+  "authored_at": "2026-12-03T01:25:41Z",
+  "contract_md": "POST-1: Output exactly one nonnegative decimal integer, with optional surrounding whitespace.\nPOST-2: For \\(k=\\lfloor N/2\\rfloor\\), the score is at most the sum of the \\(k\\) largest values minus the sum of the \\(k\\) smallest values.\nPOST-3: The score is at least each total obtained by pairing consecutive elements starting at position 1, or at position 2 when \\(N\\) is odd.\nPOST-4: The score is zero for constant sequences, equals the sole adjacent difference for \\(N=2\\), and equals the larger adjacent difference for \\(N=3\\).\nPOST-5: The submission must handle \\(N=300000\\) within two seconds; quadratic worst-case work does not meet this requirement.",
+  "contract_sha256": "4e3007f12bc4d58413a74da98c134cfe9d1a61b536161949722e343a54626a66",
+  "module_code": "import random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if not 3 <= len(tokens) <= 300001:\n        return False\n    for i, token in enumerate(tokens):\n        if re.fullmatch(r\"\\+?[0-9]+\", token) is None:\n            return False\n        digits = token.lstrip(\"+\").lstrip(\"0\")\n        if not digits or len(digits) > 10:\n            return False\n        value = int(digits)\n        if i == 0:\n            if not 2 <= value == len(tokens) - 1 <= 300000:\n                return False\n        elif value > 10**9:\n            return False\n    return True\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        [1, 10**9], [1, 1], [1, 10**9, 1], [10**9] * 5,\n        [1, 2, 5, 3], [1, 1, 2, 2, 1, 1],\n        [10**9, 1, 1], [1, 1, 10**9],\n    ]\n    while len(cases) < n:\n        limit = rng.choice([2, 5, 10**9])\n        cases.append([rng.randint(1, limit)\n                      for _ in range(rng.randint(2, 8))])\n    return [f\"{len(a)}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n            for a in cases[:n]]\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    a = [1] * 150000 + [10**9] * 150000\n    if rng.randrange(2):\n        a.reverse()\n    b = [rng.randrange(1, 10**9 + 1) for _ in range(299999)]\n    b[0], b[-1] = 1, 10**9\n    return [f\"{len(v)}\\n\" + \" \".join(map(str, v)) + \"\\n\" for v in (a, b)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = out.strip()\n    if re.fullmatch(r\"[0-9]+\", token) is None:\n        return [(\"POST-1\", \"expected one nonnegative decimal integer\")]\n    digits = token.lstrip(\"0\") or \"0\"\n    if len(digits) > 15:\n        return [(\"POST-2\", \"score exceeds the maximum possible total\")]\n    score = int(digits)\n    a = [int(t.lstrip(\"+\").lstrip(\"0\")) for t in inp.split()[1:]]\n    n = len(a)\n    k = n // 2\n    ordered = sorted(a)\n    errors = []\n    if score > sum(ordered[-k:]) - sum(ordered[:k]):\n        errors.append((\"POST-2\", \"score exceeds the disjoint-pair bound\"))\n    lower = sum(abs(a[i] - a[i + 1]) for i in range(0, n - 1, 2))\n    if n % 2:\n        lower = max(lower, sum(abs(a[i] - a[i + 1])\n                               for i in range(1, n - 1, 2)))\n    if score < lower:\n        errors.append((\"POST-3\", \"a consecutive-pair deletion scores more\"))\n    if ((ordered[0] == ordered[-1] and score != 0)\n            or (n <= 3 and score != lower)):\n        errors.append((\"POST-4\", \"incorrect exact score for a special case\"))\n    return errors\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "c632c0a62fd8027c6651fa6eca136d273b43b889bcdbed5c525b134371bc7611",
+  "raw_response_sha256": "68659ce24c8a775a46d61dc33744175cb524f32d27a46e24de0a2216249b2e7f"
+}

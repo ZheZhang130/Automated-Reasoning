@@ -1,0 +1,52 @@
+{
+  "schema": "g2-cache-v2",
+  "binding": {
+    "schema": "g2-cache-v2",
+    "mode": "refresh",
+    "prompt_id": "G2-refresh-v1",
+    "prompt_sha256": "50a03a9546de53f03c9090acad531d150c4cad3b9b197e069f0ddd042abe6eee",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "16d0811729580f9973631af164f143fc6763df349f0b468a75539bf42d8eb8ee",
+    "user_message_sha256": "44a023bcba31bb59cd5b79fa61d474529b325dddd1b1cfc82303b9d1f52d92ea",
+    "statement_sha256": "d9b3b32728ba192a89df4e9857e296f3b2c48af04d24e5d6b2cc1bc9f7835d80",
+    "plan_sha256": "e2352e4d0a53326306313e499ba2fb423c633920f1a6cffc7a773f0f65e134cf"
+  },
+  "task_id": "lcb-atcoder-arc186_a",
+  "created_utc": "2026-12-02T23:13:51Z",
+  "messages_sha256": "16d0811729580f9973631af164f143fc6763df349f0b468a75539bf42d8eb8ee",
+  "packet_user_message_sha256": "44a023bcba31bb59cd5b79fa61d474529b325dddd1b1cfc82303b9d1f52d92ea",
+  "text_sha256": "a1c2c9ec49b00630bf4cb7005bb8c165e3b9494e570717ec3b6eec804dd01274",
+  "response_sha256": "707ae3112cf7c305393261a5e53d9fe0039d150790ae22eff1ba8bf4ee9c26dc",
+  "response": {
+    "text": "## Diagnosis\nStep 4’s recurrence is correct and explicit, but its final instruction to decode the bitset leaves the Python representation and bit order unspecified. A binary string puts bit zero at the right, so an unpadded or unreversed lookup is easy to misindex. Confidence: high.\n\n## Defect class\nINCOMPLETE_GUIDANCE\n\n## Decision\nREVISE\n\n## Plan to implement now\n1. Read `N`, `Q`, and the `Q` query values. Set `total = N*N`.\n2. Use the block characterization: a cell is non-fixed exactly when its directed edge is on a cycle. Each non-singleton strongly connected component uses `a >= 2` rows and `b >= 2` columns and contributes `a*b` non-fixed cells. Any collection of these blocks fitting within the row and column budgets is realizable.\n3. Allocate an `(N+1) × (N+1)` table of Python integers with independent rows, initialized to `1`. Bit `s` in `dp[r][c]` means `s` non-fixed cells are attainable with at most `r` rows and `c` columns. The initial `1` represents the empty collection, including when either budget is below two.\n4. Visit `r = 0..N` in increasing order and `c = 0..N` for each `r`. For every `a = 2..r` and `b = 2..c`, shift `dp[r-a][c-b]` left by `a*b` and OR it into `dp[r][c]`. Every source row is already complete.\n5. (FIX) Convert `dp[N][N]` to a binary string without a prefix, zero-pad it on the left to `total+1` characters, then reverse it. For each `K`, print `Yes` exactly if character `total-K` is `1`; otherwise print `No`.\n\n## Check\nInput lines: `5 4`, `12`, `11`, `25`, `0`. Expected output lines: `Yes`, `No`, `Yes`, `Yes`. Area 13 is `4+9`; area 14 is neither a single block nor a sum of two fitting blocks, and three blocks need at least six rows.\n\nTarget time: \\(O(N^4\\lceil (N^2+1)/w\\rceil+Q)\\) for \\(w\\)-bit integer limbs.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2646,
+      "completion_tokens": 763,
+      "total_tokens": 3409,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2643,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 243,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 12.09,
+    "cost_usd": 0.012922,
+    "request_id": "req_50bd433356d84178a24cad9384d950b9",
+    "ledger_index": 137
+  }
+}

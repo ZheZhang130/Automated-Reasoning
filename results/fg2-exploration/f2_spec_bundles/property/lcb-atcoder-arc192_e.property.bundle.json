@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-arc192_e",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "a254fd8c3ef15c4ec804f7c61afd54a304fe0beeab33c9c65875d467cb08038c",
+  "messages_sha256": "edd674f45b5c728a18f2b27c251af0ca96574b2a0efc2a199bc811d4da34d4a3",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_e98c85aaf95e494fbdeaf657505261f5",
+  "usage": {
+    "prompt_tokens": 958,
+    "completion_tokens": 1312,
+    "total_tokens": 2270,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 45,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.015036,
+  "historical_cost_usd": 0.015036,
+  "seconds": 16.079,
+  "authored_at": "2026-12-03T01:24:28Z",
+  "contract_md": "POST-1: Output exactly one decimal integer, with optional surrounding whitespace, in the range [0, 998244352].\nPOST-2: Before reduction, the path count is at least the number of blocks plus the number of legal unit moves and at most the number of paths in the full grid of the same dimensions.\nPOST-3: If the blocks occupy a single row or column of the original grid, each contiguous run of length k contributes exactly k(k+1)/2 paths.\nPOST-4: Runtime must be practical at W,H ≤ 10^6, including when both dimensions are maximal and almost every lattice point contains a block.",
+  "contract_sha256": "2f79229d62e46b0207d6548ca9dc98812849c9c5a4a5c5ab73c8af1cfaae1efa",
+  "module_code": "import math\nimport random\nimport re\n\nMOD = 998244353\nLIMIT = 10**6\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if len(tokens) != 6 or any(\n        re.fullmatch(r\"[+-]?[0-9]+\", t) is None for t in tokens\n    ):\n        return False\n    vals = []\n    for t in tokens:\n        digits = t.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n        if len(digits) > 7:\n            return False\n        vals.append(int(digits) * (-1 if t.startswith(\"-\") else 1))\n    w, h, l, r, d, u = vals\n    return (0 <= l <= r <= w <= LIMIT and 0 <= d <= u <= h <= LIMIT\n            and (l, r, d, u) != (0, w, 0, h))\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        (1, 0, 0, 0, 0, 0), (0, 1, 0, 0, 1, 1),\n        (6, 0, 2, 4, 0, 0), (0, 6, 0, 0, 2, 4),\n        (2, 2, 1, 1, 1, 1), (4, 4, 0, 3, 0, 4),\n        (LIMIT, 0, 0, LIMIT - 1, 0, 0),\n        (0, LIMIT, 0, 0, 1, LIMIT),\n        (4, 3, 1, 2, 2, 3), (7, 7, 0, 6, 0, 6),\n    ]\n    while len(cases) < n:\n        w, h = rng.randrange(8), rng.randrange(8)\n        l, r = sorted((rng.randrange(w + 1), rng.randrange(w + 1)))\n        d, u = sorted((rng.randrange(h + 1), rng.randrange(h + 1)))\n        if (l, r, d, u) != (0, w, 0, h):\n            cases.append((w, h, l, r, d, u))\n    return [\" \".join(map(str, case)) + \"\\n\" for case in cases[:n]]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    x, y = rng.randrange(1, LIMIT), rng.randrange(1, LIMIT)\n    return [\n        f\"{LIMIT} {LIMIT} {x} {x} {y} {y}\\n\",\n        f\"{LIMIT} {LIMIT} 1 {LIMIT - 1} 1 {LIMIT - 1}\\n\",\n    ]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = out.strip()\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    if len(digits) > 9 or (token.startswith(\"-\") and digits != \"0\"):\n        return [(\"POST-1\", \"integer outside residue range\")]\n    answer = int(digits)\n    if answer >= MOD:\n        return [(\"POST-1\", \"integer outside residue range\")]\n    w, h, l, r, d, u = map(int, inp.split())\n    a, b = r - l + 1, u - d + 1\n    blocks = (w + 1) * (h + 1) - a * b\n    horizontal = w * (h + 1) - b * (a - 1 + (l > 0) + (r < w))\n    vertical = h * (w + 1) - a * (b - 1 + (d > 0) + (u < h))\n    lower = blocks + horizontal + vertical\n    failures = []\n    if w + h <= 60:\n        upper = math.comb(w + h + 4, w + 2) - (w + 2) * (h + 2) - 1\n        if lower + (answer - lower) % MOD > upper:\n            failures.append((\"POST-2\", \"no count with this residue meets the bounds\"))\n    runs = None\n    if h == 0:\n        runs = (l, w - r)\n    elif w == 0:\n        runs = (d, h - u)\n    elif a == w + 1 and b == h:\n        runs = (w + 1,)\n    elif b == h + 1 and a == w:\n        runs = (h + 1,)\n    if runs is not None and answer != sum(k * (k + 1) // 2 for k in runs) % MOD:\n        failures.append((\"POST-3\", \"incorrect single-line path count\"))\n    return failures\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "33794d333a9313aedd30fc68e14e23d3d3a5564fdf6d81f2b690d4d3492c80ea",
+  "raw_response_sha256": "76c531fb906b20e722ed4433a26636a3dde07707e860c569e0c41c2fab1f9f7c"
+}

@@ -1,0 +1,13 @@
+{
+  "file": "f2_1.json",
+  "prompt_id": "F2-blind-v2",
+  "prompt_sha256": "8fddf617393417f22b177bddfc5184f20a612028e7ec87f3a55a93049f3f7dec",
+  "decision": "RETAIN",
+  "defect_class": null,
+  "delivered_message": null,
+  "delivered_body": null,
+  "raw": "## Diagnosis\nHigh confidence: there is no identifiable defect. L024–L036 follow the plan and test every center; L028–L029 discard zero capacities, which is equivalent to stopping at the first zero after descending sort. L038 correctly converts the maximum retained count to the minimum deletion count.\n\n## Defect class\nNONE\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Keep the program unchanged. Read the tree into adjacency lists and record all vertex degrees.\n2. For every vertex, including leaves, collect the positive capacities `degree[neighbor] - 1` of its neighbors and sort them in descending order.\n3. At each one-based position `x` with capacity `y`, maximize the retained count using `1 + x * (1 + y)`. Print `N` minus the global maximum.\n\n## Check\nNo separating input is warranted because no defect was found. Two sanity checks (semicolons denote line breaks):\n- `3; 1 2; 2 3` → `0`: an endpoint can be the center.\n- `4; 1 2; 2 3; 3 4` → `1`: no positive `x,y` give a four-vertex snowflake, but deleting an endpoint leaves a valid three-vertex one.\n\nTarget: \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n",
+  "raw_sha256": null,
+  "message_sha256": null,
+  "cache_hit": false
+}

@@ -1,0 +1,59 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-abc385_e",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "069b2677155c73a8157b79df5bd9d493333edb075c8076611ffe2c606926b5ac",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "messages_sha256": "6a280ec77b74e5dff2e163e7d04e4724259a9b7f789cd8d36640fd1d847c003f",
+  "user_message_sha256": "4354c5a43d7989058a39dd6fa5802717b240b2d16364662750fed7160d80b529",
+  "binding": {
+    "schema": "c2-binding-v2",
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "069b2677155c73a8157b79df5bd9d493333edb075c8076611ffe2c606926b5ac",
+    "messages_sha256": "6a280ec77b74e5dff2e163e7d04e4724259a9b7f789cd8d36640fd1d847c003f",
+    "user_message_sha256": "4354c5a43d7989058a39dd6fa5802717b240b2d16364662750fed7160d80b529"
+  },
+  "text": "## Key observations\n- For a fixed center, a neighbor can serve as a branch vertex with \\(y\\) leaves exactly when its degree minus one is at least \\(y\\).\n- Because the input is a tree, leaf choices from different branches cannot overlap or create extra edges.\n- After sorting branch capacities in descending order, the maximum feasible \\(y\\) for \\(x\\) branches is the capacity at index \\(x-1\\).\n\n## Plan to implement now\n1. Read all whitespace-separated integers from standard input. Take the first as `n`, then read the next `n-1` pairs as edges. Build `adj` as `n+1` lists, appending each edge in both directions.\n2. Set `degree[v]` to `len(adj[v])` for vertices `1` through `n`. Initialize `best_kept` to zero.\n3. For each `center` from `1` through `n`, collect `degree[neighbor] - 1` for every `neighbor` in `adj[center]`, keeping only positive values. Sort this list, `capacities`, in descending order. An empty list contributes no candidates.\n4. For each `branch_count` from `1` through `len(capacities)`, set `leaf_count` to `capacities[branch_count - 1]` and `kept` to `1 + branch_count * (1 + leaf_count)`. Update `best_kept` to the larger of its current value and `kept`. Equal capacities need no special handling.\n5. Print `n - best_kept` as one integer. The total length of all lists sorted is at most `2 * (n - 1)`, so the algorithm uses \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n\n## Check\nIn sample 1, center 4 has positive capacities `[2, 2]`, giving a maximum of 7 kept and output `1`. In sample 2, an endpoint is the center: its only capacity is 1, so all 3 vertices are kept and the output is `0`. In sample 3, center 2 has capacities `[3, 1, 1]`; the scan finds a maximum of 7 kept, giving `3`. The solution meets the \\(O(N\\log N)\\) time target for \\(N\\le 300{,}000\\).",
+  "text_sha256": "5c2c0f1c3c3da8b1b909ff09044ac8e90b5788a7cf5a6facd8ea0b396de5a242",
+  "response_sha256": "fefa4c6d67766f184ef37a18caaa483a4dfc6b1b3394191d5aef73b8d289052f",
+  "word_count": 303,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1018,
+    "completion_tokens": 621,
+    "total_tokens": 1639,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 109,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 10.67,
+  "cost_usd": 0.008246,
+  "request_id": "req_e9c9d19b8d7f471e83bcfce4124779a3",
+  "ledger_index": 91,
+  "created_utc": "2026-12-02T21:07:23Z"
+}

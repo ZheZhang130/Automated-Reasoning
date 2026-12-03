@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-arc196_a",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "776b2a0f14430ed74596722dd94e7b43bc534c7bb80d34730bb55541d8bb1e22",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "binding": {
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "776b2a0f14430ed74596722dd94e7b43bc534c7bb80d34730bb55541d8bb1e22"
+  },
+  "text": "## Key observations\n- On an even-length segment, every complete deletion scores at most the sum of the largest half minus the sum of the smallest half, since each pair contributes one value positively and one negatively.\n- This bound is attainable: label the largest half `+` and the smallest half `-`, breaking ties arbitrarily, then repeatedly delete adjacent opposite labels, which must exist whenever both labels remain.\n- For odd `N`, the surviving element must have an even zero-based index: no pair can cross it, so the prefix and suffix are deleted independently and both must have even length.\n\n## Plan to implement now\n1. Read all whitespace-separated integers from standard input. Take the first as `N` and the next `N` as the zero-indexed list `values`.\n2. For each sweep, initialize an empty lower max-heap (store negated values), an empty upper min-heap, and sums `lower_sum = upper_sum = 0`. The lower heap holds the smallest `ceil(length/2)` values seen; the upper heap holds the rest.\n3. To insert `value`, push `-value` onto lower and add `value` to `lower_sum`. Pop and negate lower's root to obtain `moved`; push it onto upper, subtract it from `lower_sum`, and add it to `upper_sum`. If upper is now larger than lower, pop upper's minimum `moved`, push `-moved` onto lower, subtract it from `upper_sum`, and add it to `lower_sum`. For an even number of inserted values, the optimum is `upper_sum - lower_sum`, including zero for the empty segment.\n4. Sweep left to right, inserting `values[i]` for `i = 0, ..., N-1`. Set `prefix[0] = 0` in a length-`N+1` array; after each insertion with even `i+1`, store the optimum in `prefix[i+1]`. If `N` is even, print `prefix[N]` and stop.\n5. For odd `N`, reset the heaps and sums, and set `answer = 0`. Iterate survivor candidates `j = N-1, N-3, ..., 0`. At each candidate, maximize `answer` with `prefix[j] + upper_sum - lower_sum`; if `j >= 2`, insert `values[j]` and `values[j-1]` to build the suffix for the next candidate. Print `answer` as one integer.\n\n## Check\nSample 1 gives `(5+3)-(1+2)=5`. Sample 2 gives candidate scores `14, 13, 12, 13` in increasing survivor-index order. Sample 3 gives zero for every candidate. The solution meets the constraints in `O(N log N)` time and `O(N)` space.",
+  "text_sha256": "d7f85fb55d497d883f84e116b7dc2690df507ff9b13445d1c71cfee6fca20c61",
+  "word_count": 376,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 877,
+    "completion_tokens": 781,
+    "total_tokens": 1658,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 181,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 17.88,
+  "cost_usd": 0.009564,
+  "request_id": "req_f64bb6c11a95436194a9be63c729a200",
+  "ledger_index": 27,
+  "created_utc": "2026-12-02T16:52:43Z"
+}

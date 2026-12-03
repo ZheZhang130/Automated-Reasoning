@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc398_g",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "b4e39114549ea8dd9fa5f713fa1ef55cbc52b5c5f98157a6a35b079f502f2f09",
+  "messages_sha256": "a461ab35a19c99a9fc136e75295d45558b1ed16d7e23bbde27fd310160d31d2a",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_97322f9226a14e0ab74f6a5d660f4555",
+  "usage": {
+    "prompt_tokens": 1057,
+    "completion_tokens": 1198,
+    "total_tokens": 2255,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1054,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 42,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.014094,
+  "historical_cost_usd": 0.014094,
+  "seconds": 15.016,
+  "authored_at": "2026-12-03T01:22:34Z",
+  "contract_md": "POST-1: Output exactly one case-sensitive token, either `Aoki` or `Takahashi`, with no other non-whitespace content.\nPOST-2: On a connected input with bipartition sizes \\(a,b\\), output `Aoki` exactly when \\(ab-M\\) is odd; in particular, output `Takahashi` when \\(ab=M\\).\nPOST-3: On an edgeless input with \\(N\\le 3\\), output `Aoki` for \\(N=2\\) and `Takahashi` otherwise.\nPOST-4: The submission must finish within the judge's time limit at the maximum input sizes; worst-case quadratic work in \\(N\\) or \\(M\\) is not acceptable.",
+  "contract_sha256": "eaddeddc1ca25a5b5af2612ba6e2a2636127e21be0ff3da16d7734a289d32788",
+  "module_code": "import random\nimport re\n\ndef _parse(inp):\n    t = inp.split()\n    if len(t) < 2 or any(not re.fullmatch(r\"[+-]?[0-9]+\", s) for s in t):\n        return None\n    try:\n        n, m = map(int, t[:2])\n        if not (1 <= n <= 200000 and 0 <= m <= 200000 and len(t) == 2 + 2*m):\n            return None\n        values = map(int, t[2:])\n        edges = list(zip(values, values))\n    except ValueError:\n        return None\n    if any(not (1 <= u < v <= n) for u, v in edges):\n        return None\n    if len(set(edges)) != m:\n        return None\n    return n, edges\n\ndef _parts(n, edges):\n    adj = [[] for _ in range(n + 1)]\n    for u, v in edges:\n        adj[u].append(v)\n        adj[v].append(u)\n    color = [-1] * (n + 1)\n    parts = []\n    for root in range(1, n + 1):\n        if color[root] != -1:\n            continue\n        color[root] = 0\n        counts = [0, 0]\n        stack = [root]\n        while stack:\n            u = stack.pop()\n            c = color[u]\n            counts[c] += 1\n            for v in adj[u]:\n                if color[v] == c:\n                    return None\n                if color[v] == -1:\n                    color[v] = 1 - c\n                    stack.append(v)\n        parts.append(tuple(counts))\n    return parts\n\ndef _format(n, edges):\n    return f\"{n} {len(edges)}\\n\" + \"\".join(f\"{u} {v}\\n\" for u, v in edges)\n\ndef validate_input(inp: str) -> bool:\n    parsed = _parse(inp)\n    return parsed is not None and _parts(*parsed) is not None\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [(1, []), (2, []), (3, []), (2, [(1, 2)]),\n             (4, [(1, 2), (3, 4)]), (4, [(1, 2), (2, 3), (3, 4)]),\n             (8, [(u, v) for u in range(1, 5) for v in range(5, 9)])]\n    while len(cases) < n:\n        size = rng.randint(1, 8)\n        color = [rng.randrange(2) for _ in range(size)]\n        p = rng.choice((0.15, 0.5, 0.9, 1.0))\n        edges = [(u+1, v+1) for u in range(size) for v in range(u+1, size)\n                 if color[u] != color[v] and rng.random() < p]\n        rng.shuffle(edges)\n        cases.append((size, edges))\n    return [_format(size, edges) for size, edges in cases[:n]]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    n = 200000\n    path = [(u, u+1) for u in range(1, n)]\n    chord = rng.choice((4, 6, 8))\n    path.append((1, chord))\n    return [_format(n, path),\n            _format(n, [(u, u+1) for u in range(1, n, 2)])]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    if tokens not in ([\"Aoki\"], [\"Takahashi\"]):\n        return [(\"POST-1\", \"Expected exactly one winner token\")]\n    n, edges = _parse(inp)\n    parts = _parts(n, edges)\n    if len(parts) == 1:\n        a, b = parts[0]\n        expected = \"Aoki\" if (a*b - len(edges)) % 2 else \"Takahashi\"\n        if tokens[0] != expected:\n            return [(\"POST-2\", \"Incorrect connected-game move parity\")]\n    if not edges and n <= 3:\n        expected = \"Aoki\" if n == 2 else \"Takahashi\"\n        if tokens[0] != expected:\n            return [(\"POST-3\", \"Incorrect small edgeless winner\")]\n    return []\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "39b1d0e252758110133cd9fc297975e830ac4135445c5236bebcfa277c802ae4",
+  "raw_response_sha256": "a96091981b90b986d0fa681a78a838022285be8754f57a32b1e1a8d4d747f760"
+}
