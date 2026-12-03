@@ -122,9 +122,11 @@ New (names provisional; owners design the details):
   `runs/g2a/_infra_failed/` and re-run with identical specs. **From now on every batch runs from the pinned, detached
   worktree `ar-fg2-run`, updated only between batches; the commit is logged per batch.** Fresh analysis tooling
   (`fg.analyze_fg2`, `fg.report_fg2`, `fg.economics_fg2`, `fg.export_fg2`) merged at `3169c29`.
-* **A5 (2026-12-02 ~15:10 local). Budget raise; dev results so far; PILOT FREEZE (before any pilot intervention run).**
+* **A5 (2026-12-02 ~15:10 local; committed at `503f115`, 16:08:26 EST). Budget raise; dev results so far; PILOT FREEZE (before any pilot intervention coding run).**
   * The user approved raising the fg2 ledger to **250 requests / $25 conservative** (recorded in the ledger's
-    `cap_changes`). At freeze time: 95 requests, $1.10 standard.
+    `cap_changes`, 21:04:18Z). Pilot `C2-direct` statement-only plans were authored at 21:06:14Z before the Git freeze
+    commit (`503f115`, 16:08:26 EST); all pilot intervention **coding runs** started after `503f115` (`pg` 22:19:34Z,
+    `pc2` 23:18:28Z, `pf` 23:55:29Z). At freeze time: 95 requests, $1.10 standard.
   * Dev results already seen (in-sample, development only): `g2a` G2-replan 5/8 rescues, 0/3 regressions; G2-refresh
     5/8, 1/3; G2-sham 0/8, 1/3; C2-direct 2/8, 0/3; C2-refined 3/8, 1/3; every G2-replan decision RETAIN.
     `f2s1` (8 property-firing PPHF + 5 safety): F2-replan 6/8, F2-example 7/8, F2-blind (gate-fail moment) 6/8,
@@ -156,9 +158,10 @@ New (names provisional; owners design the details):
       rescue on this pilot (0 PPHF states), so pilot F2 measures reach, false alarms and cost only.
     * Order: `f2af`, `f2bp`, then `pg`, `pc2`, `pf`, sequential on the GPU from the pinned worktree.
 * **A6 (2026-12-02 ~17:05 local). Pause/resume; F2-at-fail bank defect.**
-  * The user paused all GPU work at ~16:30 (chain2 killed during `f2af`, 7/22 done; the interrupted run is in
-    `runs/f2af/_interrupted/` and is re-run). Project Ollama was stopped and restarted (same 0.40.19 build, same
-    `qwen3.5:9b` digest); the pinned runner commit is unchanged (`503f115`).
+  * The user paused all GPU work at **16:18:19 EST, per chains.log** (chain2 killed during `f2af`, 7/22 done; the
+    interrupted run is in `runs/f2af/_interrupted/` and is re-run; resume requested at 16:57:00 EST, restarted at
+    16:57:11 EST). Project Ollama was stopped and restarted (same 0.40.19 build, same `qwen3.5:9b` digest); the pinned
+    runner commit is unchanged (`503f115`).
   * **Defect found:** the `f2af` builder reused only existing D2 banks with lazy authoring off. 6 of its 10 tasks
     (abc389_g, abc394_e, abc399_b, arc192_e, arc196_a, abc393_f) have no bank, so their F2-at-fail runs had
     `bank_telemetry.status = missing_bank`, no gate run and no spec evidence — i.e. they are F2-at-fail-public runs

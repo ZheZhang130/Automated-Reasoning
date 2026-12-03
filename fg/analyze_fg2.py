@@ -643,6 +643,53 @@ def _expected_c_trigger_hash(arm: str, trigger_policy: str | None, trigger_reaso
     return None
 
 
+def _classify_spec_source(rec: dict) -> str | None:
+    """Classify the executable spec source used by a run (never conflate D2 vs lean vs public-only)."""
+    arm = str(rec.get('arm') or '')
+    if arm == 'F2-at-fail-public':
+        return 'public_only'
+    if arm == 'F2-blind-pass':
+        return 'none'
+    f2 = rec.get('f2')
+    if isinstance(f2, dict) and f2:
+        bt = f2.get('bank_telemetry') or {}
+        bprov = f2.get('bank_provenance') or bt.get('bank_provenance') or {}
+        bt_status = bt.get('status')
+        if bt_status == 'missing_bank':
+            return 'missing_bank'
+        bpath = str(bt.get('bank_path') or '').replace('\\', '/')
+        bp_prompt = str(bprov.get('prompt_name') or bprov.get('prompt_id') or '')
+        bt_prompt = str(bt.get('prompt_id') or '')
+        if bprov.get('reused_d2_bank') is True or bp_prompt.startswith('D2_') or '/d2-api/' in bpath or 'banks/d2' in bpath:
+            return 'd2_bank'
+        if (bp_prompt.startswith(('F2-spec', 'F2_SPEC'))
+                or 'banks/f2' in bpath
+                or bt_status in ('authored_lazy', 'authored', 'error')
+                or (bt_status == 'reused' and bt_prompt.startswith(('F2-spec', 'F2_SPEC')))):
+            return 'lean_f2'
+        if bprov:
+            return 'd2_bank'
+        return None
+    if arm.startswith('F-'):
+        return 'd2_bank'
+    return None
+
+
+def _classify_efficacy_validity(rec: dict, spec_source: str | None) -> tuple[bool, str | None]:
+    """Return ``(efficacy_valid, exclusion_reason)`` for efficacy and per-arm aggregates.
+
+    Per A6, ``F2-at-fail`` runs with ``bank_telemetry.status == 'missing_bank'`` ran with no
+    spec gate and no spec evidence and are invalid for efficacy aggregates (their API spend
+    remains in canonical ledger totals). Lazy AST compilation errors (``status == 'error'``)
+    remain valid under intention-to-treat (ITT).
+    """
+    if rec.get('setup_error') or rec.get('exit_status') == 'infra_error':
+        return False, 'setup_or_infra_error'
+    if rec.get('arm') == 'F2-at-fail' and spec_source == 'missing_bank':
+        return False, 'A6_missing_bank_defect'
+    return True, None
+
+
 def extract_run_record(
     result_path: Path,
     *,
@@ -743,6 +790,9 @@ def extract_run_record(
     public_passed_any = any(t.get('status') == 'pass' for t in trace)
     public_passed_last = last_public.get('status') == 'pass' if last_public else False
 
+    spec_source = _classify_spec_source(rec)
+    efficacy_valid, exclusion_reason = _classify_efficacy_validity(rec, spec_source)
+
     row: dict[str, Any] = {
         'study': study_tag,
         'batch': batch,
@@ -755,6 +805,9 @@ def extract_run_record(
         'arm': arm,
         'arm_family': fam,
         'cohort': rec.get('cohort'),
+        'spec_source': spec_source,
+        'efficacy_valid': efficacy_valid,
+        'exclusion_reason': exclusion_reason,
         'exit': rec.get('exit_status'),
         'raw_exit': rec.get('raw_exit_status'),
         'setup_error': rec.get('setup_error'),

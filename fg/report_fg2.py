@@ -152,21 +152,61 @@ def _arm_order(present_arms: set[str], preferred: list[str]) -> list[str]:
 
 
 def _dedupe_section_rows(rows: list[dict]) -> list[dict]:
-    """Keep primary row per (state_key, arm), tagging any extra repeat-draw batch with ``[batch]``."""
+    """Keep series from distinct (batch, spec_source) separate; tag extra repeat-draw batches with ``[batch]``."""
+    # Split an arm across columns before deduping if it spans multiple non-None spec sources
+    # OR spans multiple FG2 batches (overnight FG1 batches like g1/gsafe or f1/f2/fext are
+    # disjoint state chunks of the same frozen overnight arm, with repeat draws tagged on collision).
+    fg2_batches_by_arm: dict[str, set[str]] = defaultdict(set)
+    specs_by_arm: dict[str, set[str]] = defaultdict(set)
+    for r in rows:
+        if r.get('study') != 'fg1':
+            fg2_batches_by_arm[r['arm']].add(r['batch'])
+        if r.get('spec_source'):
+            specs_by_arm[r['arm']].add(str(r['spec_source']))
+
     seen: dict[tuple[str, str], dict] = {}
     out: list[dict] = []
-    # Sort fg2 before fg1 so FG2 rows keep bare arm names
+    # Sort fg2 before fg1 so FG2 rows keep primary ordering
     ordered = sorted(rows, key=lambda r: (0 if r.get('study') == 'fg2' else 1, r['batch'], r['run_id']))
     for r in ordered:
-        key = (r['state_key'], r['arm'])
+        arm = r['arm']
+        if len(specs_by_arm[arm]) > 1 or (r.get('study') != 'fg1' and len(fg2_batches_by_arm[arm]) > 1):
+            if len(specs_by_arm[arm]) > 1 and r.get('spec_source'):
+                spec_label = {'d2_bank': 'D2 bank', 'lean_f2': 'lean lazy', 'public_only': 'public-only'}.get(
+                    str(r['spec_source']), str(r['spec_source'])
+                )
+                arm = f"{arm} [{r['batch']}, {spec_label}]"
+            else:
+                arm = f"{arm} [{r['batch']}]"
+        key = (r['state_key'], arm)
         if key not in seen:
-            seen[key] = r
-            out.append(r)
+            item = dict(r) if arm != r['arm'] else r
+            if arm != r['arm']:
+                item['arm'] = arm
+            seen[key] = item
+            out.append(item)
         else:
             tagged = dict(r)
-            tagged['arm'] = f"{r['arm']} [{r['batch']}]"
+            tagged['arm'] = f"{arm} [{r['batch']}]" if f"[{r['batch']}]" not in arm else f"{arm} #{r['run_id']}"
             out.append(tagged)
     return out
+
+
+def _arm_has_spec_gate(arm_rows: list[dict]) -> bool:
+    """Return True if this series actually runs an executable spec gate."""
+    for r in arm_rows:
+        if (r.get('f_gate_checks') or 0) > 0:
+            return True
+        if r.get('spec_source') in ('d2_bank', 'lean_f2'):
+            return True
+    return False
+
+
+def _arm_is_at_fail(arm_rows: list[dict]) -> bool:
+    return any(
+        r.get('trigger_policy') == 'at_fail' or str(r.get('arm') or '').startswith('F2-at-fail')
+        for r in arm_rows
+    )
 
 
 def _render_family_section(
@@ -176,6 +216,7 @@ def _render_family_section(
     *,
     notes: list[str] | None = None,
     show_f_gate: bool = False,
+    gate_is_public_pass: bool = True,
 ) -> list[str]:
     if not rows:
         return []
@@ -266,8 +307,10 @@ def _render_family_section(
     # Optional F2 / F gate details table
     if show_f_gate:
         lines += ['', '### Gate & Witness Summary', '']
-        lines.append('| Arm | Gate checks | Gate fired | Safety FA (fired on C-pass) | Witness kinds | Violated POST IDs | Total interventions |')
+        fa_header = 'Safety FA (fired on C-pass)' if gate_is_public_pass else 'Safety FA (public-pass C-pass only)'
+        lines.append(f'| Arm | Gate checks | Gate fired | {fa_header} | Witness kinds | Violated POST IDs | Total interventions |')
         lines.append('|' + ' --- |' * 7)
+        any_at_fail_gate = False
         for arm in arms:
             arm_rows = [r for r in deduped if r['arm'] == arm]
             checks = sum(int(r.get('f_gate_checks') or 0) for r in arm_rows)
@@ -277,10 +320,24 @@ def _render_family_section(
             kinds = Counter(r['f_witness_kind'] for r in arm_rows if r.get('f_witness_kind'))
             posts = Counter(pid for r in arm_rows for pid in (r.get('f_violated_post_ids') or []))
             intervs = sum(int(r.get('interventions_count') or 0) for r in arm_rows)
-            sfa_str = f'{safety_fa}/{len(safety_rows)}' if safety_rows else '-'
+            has_gate = _arm_has_spec_gate(arm_rows)
+            is_at_fail = (not gate_is_public_pass) or _arm_is_at_fail(arm_rows)
+            if not has_gate:
+                sfa_str = '-'
+            elif is_at_fail:
+                any_at_fail_gate = True
+                sfa_str = 'N/A (public-fail)'
+            else:
+                sfa_str = f'{safety_fa}/{len(safety_rows)}' if safety_rows else '-'
             lines.append(
                 f'| {arm} | {checks} | {fired}/{len(arm_rows)} | {sfa_str} '
                 f'| {_fmt_counter(kinds)} | {_fmt_counter(posts)} | {intervs} |'
+            )
+        if any_at_fail_gate:
+            lines.append('')
+            lines.append(
+                '> Note: Gate firings on public-failing candidates (including C-self-recovering states) are **not** '
+                'safety false alarms—the tested snapshot fails public tests and differs from live C\'s eventual passing submission.'
             )
 
     # --- Per-State Matrix ---
@@ -376,19 +433,106 @@ def _render_audit_flags(rows: list[dict]) -> list[str]:
     return lines
 
 
+def _cross_source_series_label(r: dict) -> str:
+    """Assign an unambiguous per-(batch, spec_source) series label for the cross-source contrast."""
+    arm = r['arm']
+    batch = r['batch']
+    ss = r.get('spec_source')
+    if arm == 'F2-at-fail':
+        if ss == 'd2_bank' or (ss is None and batch == 'f2af'):
+            return f'F2-at-fail ({batch}, D2 bank)'
+        if ss == 'lean_f2' or (ss is None and batch == 'f2afl'):
+            return f'F2-at-fail ({batch}, lean lazy)'
+        return f'F2-at-fail ({batch})'
+    if arm == 'F2-at-fail-public':
+        return f'F2-at-fail-public ({batch})'
+    if arm in ('G2-replan', 'G2-refresh', 'G2-sham'):
+        return f'{arm} ({batch}, overlap)'
+    return f'{arm} ({batch})'
+
+
+def _render_overlap_summary(series_rows: list[dict], series_order: list[str], overlap_states: set[str]) -> list[str]:
+    """Render a compact summary restricted strictly to the overlapping states shared with G2."""
+    ov_rows = [r for r in series_rows if r['state_key'] in overlap_states]
+    if not ov_rows:
+        return []
+    # Count fail/safe states in overlap
+    by_sk = {}
+    for r in ov_rows:
+        by_sk.setdefault(r['state_key'], r)
+    n_fail = sum(r.get('live_C_hidden') not in (None, 'pass') for r in by_sk.values())
+    n_safe = sum(r.get('live_C_hidden') == 'pass' for r in by_sk.values())
+    lines = [
+        f'### Matched Overlap Summary ({len(overlap_states)} Overlapping States: {n_fail} C-fail + {n_safe} C-safe)',
+        '',
+        '| Series | Overlap Runs | Gate Fired | Rescues (`/C-fail`) | Regressions (`/C-safe`) | Partial-Credit Δ (sum, mean) |',
+        '| --- | --- | --- | --- | --- | --- |',
+    ]
+    for arm in series_order:
+        ar = [r for r in ov_rows if r['arm'] == arm]
+        if not ar:
+            continue
+        ev = [r for r in ar if r.get('evaluated') and r.get('live_C_hidden') is not None]
+        cf = [r for r in ev if r.get('live_C_hidden') != 'pass']
+        cp = [r for r in ev if r.get('live_C_hidden') == 'pass']
+        resc = sum(r.get('outcome_vs_live_C') == 'rescue' for r in ev)
+        regr = sum(r.get('outcome_vs_live_C') == 'regression' for r in ev)
+        fired = sum(bool(r.get('f_gate_fired')) for r in ar)
+        gate_str = f'{fired}/{len(ar)}' if _arm_has_spec_gate(ar) else '-'
+        deltas = [r['partial_credit_delta'] for r in ev if r.get('partial_credit_delta') is not None]
+        dstr = f'{sum(deltas):+d} ({sum(deltas) / len(deltas):+.2f})' if deltas else '-'
+        rstr = f'{resc}/{len(cf)}' if cf else '-'
+        gstr = f'{regr}/{len(cp)}' if cp else '-'
+        lines.append(f'| {arm} | {len(ar)} | {gate_str} | {rstr} | {gstr} | {dstr} |')
+    lines.append('')
+    return lines
+
+
+def _render_excluded_section(excluded_rows: list[dict]) -> list[str]:
+    if not excluded_rows:
+        return []
+    lines = [
+        '## Excluded / Invalid Runs (Omitted from Efficacy Aggregates)',
+        '',
+        '> These runs are excluded from all efficacy tables above (per A6 / setup-error policy). '
+        'Their paid API spend remains in canonical ledger totals (`api-ledger-fg2.json`).',
+        '',
+        '| Batch | Run ID | State | Arm | Spec Source | Exclusion Reason | Hidden | New $ (in ledger) |',
+        '|' + ' --- |' * 8,
+    ]
+    for r in sorted(excluded_rows, key=lambda x: (x['batch'], x['run_id'])):
+        hid = 'PASS' if r.get('hidden') == 'pass' else (
+            f"{r.get('hidden_passed')}/{r.get('hidden_total')}" if r.get('evaluated') else 'uneval'
+        )
+        new_usd = float(r.get('new_spend_usd') or 0.0) + float(r.get('spec_cost_usd') or 0.0)
+        lines.append(
+            f"| {r['batch']} | {r['run_id']} | {r['state_key']} | {r['arm']} "
+            f"| {r.get('spec_source') or '-'} | {r.get('exclusion_reason') or 'invalid'} | {hid} | ${new_usd:.4f} |"
+        )
+    lines.append('')
+    return lines
+
+
 def build_report(rows: list[dict], *, title: str = 'FG2 Matched Results Report') -> str:
     """Build complete multi-section Markdown report from ``analyze_fg2.collect`` records."""
+    valid_rows = [r for r in rows if r.get('efficacy_valid', True)]
+    excluded_rows = [r for r in rows if r.get('efficacy_valid') is False]
+
     lines: list[str] = [f'# {title}', '']
     batches = sorted({f"{r['study']}:{r['batch']}" for r in rows})
-    uneval_n = sum(not r.get('evaluated') for r in rows)
-    lines.append(f"Batches: `{', '.join(batches)}` | Total runs: **{len(rows)}** (evaluated: {len(rows) - uneval_n}, unevaluated: {uneval_n}).")
+    uneval_n = sum(not r.get('evaluated') for r in valid_rows)
+    excl_note = f", excluded invalid: {len(excluded_rows)}" if excluded_rows else ''
+    lines.append(
+        f"Batches: `{', '.join(batches)}` | Total runs: **{len(rows)}** "
+        f"(valid efficacy: {len(valid_rows)}, evaluated: {len(valid_rows) - uneval_n}, unevaluated: {uneval_n}{excl_note})."
+    )
     lines.append('')
 
-    dev_rows = [r for r in rows if not _is_pilot_row(r)]
-    pilot_rows = [r for r in rows if _is_pilot_row(r)]
+    dev_rows = [r for r in valid_rows if not _is_pilot_row(r)]
+    pilot_rows = [r for r in valid_rows if _is_pilot_row(r)]
 
     # 1. Live C census & determinism checks (pc, det3, etc.)
-    lines += _render_c_census_section(rows)
+    lines += _render_c_census_section(valid_rows)
 
     # 2. G2 family vs Live C & Overnight G reference (dev states)
     g2_fg2_rows = [r for r in dev_rows if r['arm_family'] == 'G2']
@@ -463,21 +607,60 @@ def build_report(rows: list[dict], *, title: str = 'FG2 Matched Results Report')
             show_f_gate=True,
         )
 
-    # 5. Matched Cross-Source Contrast: F2-at-fail vs F2-at-fail-public vs G2-replan
+    # 5. Matched Cross-Source Contrast: strictly separated by batch and spec source (D2 vs lean vs public-only)
     at_fail_rows = [r for r in dev_rows if r['arm'] in ('F2-at-fail', 'F2-at-fail-public')]
+    excluded_af = [r for r in excluded_rows if r['arm'] in ('F2-at-fail', 'F2-at-fail-public')]
     if at_fail_rows:
         af_states = {r['state_key'] for r in at_fail_rows}
         matched_g2 = [r for r in dev_rows if r['arm'] in ('G2-replan', 'G2-refresh', 'G2-sham') and r['state_key'] in af_states]
-        lines += _render_family_section(
+        overlap_states = {r['state_key'] for r in matched_g2}
+
+        labeled_cross: list[dict] = []
+        for r in at_fail_rows + matched_g2:
+            item = dict(r)
+            item['arm'] = _cross_source_series_label(r)
+            labeled_cross.append(item)
+
+        present_cross = {r['arm'] for r in labeled_cross}
+        preferred_cross = [
+            'F2-at-fail-public (f2af)',
+            'F2-at-fail (f2afl, lean lazy)',
+            'F2-at-fail (f2af, D2 bank)',
+            'G2-replan (g2a, overlap)',
+            'G2-refresh (g2a, overlap)',
+            'G2-sham (g2a, overlap)',
+        ]
+        cross_order = _arm_order(present_cross, preferred_cross)
+        cross_notes = [
+            'Evaluated on matched G public-failure trigger states. Batches and spec sources are kept strictly separate: '
+            'public-only (`f2af` F2-at-fail-public), lean lazy property specs (`f2afl` F2-at-fail), and valid D2-banked '
+            'property specs (`f2af` F2-at-fail, 3 banked tasks only), alongside G2 arms on the overlapping states.',
+            'Gate firings on public-failing candidates (including C-self-recovering states) are NOT safety false alarms '
+            'because the tested snapshot fails public tests and differs from live C\'s eventual passing submission.',
+        ]
+        if excluded_af:
+            excl_ids = ', '.join(f"`{r['run_id']}` ({r.get('exclusion_reason')})" for r in sorted(excluded_af, key=lambda x: x['run_id']))
+            cross_notes.append(
+                f'Excluded invalid runs omitted from efficacy tables (costs retained in ledger only): {excl_ids}.'
+            )
+
+        section_lines = _render_family_section(
             'Matched Cross-Source Contrast: F2-at-fail vs F2-at-fail-public vs G2-replan',
-            at_fail_rows + matched_g2,
-            CROSS_SECTION_ARMS,
-            notes=[
-                'Evaluated on matched G public-failure trigger states: isolates public+spec (F2-at-fail) vs '
-                'public-only (F2-at-fail-public) vs diagnosis-driven G2-replan.',
-            ],
+            labeled_cross,
+            cross_order,
+            notes=cross_notes,
             show_f_gate=True,
+            gate_is_public_pass=False,
         )
+        # Insert the explicit overlap table right before Per-State Rows when overlap exists
+        if overlap_states:
+            ov_lines = _render_overlap_summary(labeled_cross, cross_order, overlap_states)
+            try:
+                idx = section_lines.index('### Per-State Rows')
+                section_lines = section_lines[:idx] + ov_lines + section_lines[idx:]
+            except ValueError:
+                section_lines += ov_lines
+        lines += section_lines
 
     # 6. Pilot cohort intervention tables (non-C arms on pilot tasks, paired with pc)
     pilot_interventions = [r for r in pilot_rows if r['arm'] != 'C']
@@ -492,8 +675,11 @@ def build_report(rows: list[dict], *, title: str = 'FG2 Matched Results Report')
             show_f_gate=any(r['arm_family'] == 'F2' for r in pilot_interventions),
         )
 
-    # 7. Pairing & Non-Triggered Reproduction Audit
-    lines += _render_audit_flags(rows)
+    # 7. Excluded / Invalid Runs (if any)
+    lines += _render_excluded_section(excluded_rows)
+
+    # 8. Pairing & Non-Triggered Reproduction Audit
+    lines += _render_audit_flags(valid_rows)
     return '\n'.join(lines).rstrip() + '\n'
 
 

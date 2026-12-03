@@ -47,7 +47,7 @@ HISTORICAL_CONTEXT = [
     {
         'label': 'Official B (final-main, historical/unmatched)',
         'cohort': 'final-main (60 tasks x 3 seeds = 180; cached prompt prefix)',
-        'passes': '174/180 (174/174 excl. 2 judge artifacts)',
+        'passes': '174/180 (174/174 excl. two judge-artifact tasks)',
         'cold_usd_per_attempt': round(1.8496 / 180, 5),       # 0.01028
         'amortized_usd_per_attempt': round(1.8496 / 180, 5),  # 0.01028 (no per-task artifact)
         'cold_usd_per_pass': round(1.8496 / 174, 5),          # 0.01063
@@ -137,6 +137,41 @@ class LedgerIndex:
         if ledger_tag and ledger_index is not None:
             return self.by_index.get((ledger_tag, int(ledger_index)))
         return None
+
+    def find_unmatched_spec_call(
+        self,
+        *,
+        task_id: str,
+        prompt_id: str | None,
+        author_seconds: float = 0.0,
+        claimed_rids: set[str] | None = None,
+        tag: str = 'fg2',
+    ) -> dict | None:
+        """Find a completed spec-authoring ledger row not claimed by a compiled bundle/run.
+
+        Used to attribute actual paid spend for lazy spec calls that completed in the API
+        ledger but failed AST validation (e.g. ``pf-abc385_e-F2-replan-s2108`` and
+        ``f2afl-abc391_d-F2-at-fail-s2110``) so ``bank_telemetry`` saved ``cost_usd=0.0``.
+        """
+        claimed = claimed_rids or set()
+        cands: list[tuple[float, int, dict]] = []
+        for i, item in enumerate(self.rows_by_ledger.get(tag) or []):
+            if item.get('state') != 'completed':
+                continue
+            if item.get('task_id') != task_id:
+                continue
+            if prompt_id and item.get('prompt_id') != prompt_id:
+                continue
+            rid = item.get('request_id')
+            if rid and rid in claimed:
+                continue
+            lat = float(item.get('latency_seconds') or 0.0)
+            diff = abs(lat - author_seconds) if author_seconds > 0 else 0.0
+            cands.append((diff, i, self.by_index[(tag, i)]))
+        if not cands:
+            return None
+        cands.sort(key=lambda x: (x[0], x[1]))
+        return cands[0][2]
 
     def reconcile(self, tag: str = 'fg2') -> dict:
         reqs = self.rows_by_ledger.get(tag) or []
@@ -231,19 +266,22 @@ def _spec_bank_cost_and_latency(
     fg2_study: Path,
     fg1_study: Path,
     ledgers: LedgerIndex,
-) -> tuple[float, float, float, float, int]:
-    """Resolve spec bank economics: ``(economic_cost, new_spend, replay_hist, author_latency_s, requests)``.
+    claimed_spec_rids: set[str] | None = None,
+) -> tuple[float, float, float, float, int, float]:
+    """Resolve spec bank economics: ``(economic_cost, new_spend, replay_hist, author_latency_s, requests, failed_spec_usd)``.
 
     For overnight ``F-*``: always upfront ``D2_BUNDLE_V1``.
     For ``F2-at-fail-public``: no spec bank (0 cost).
-    For ``F2-*``: if lazily authored in this run, use actual ledger/telemetry cost; if reused
-    from a compiled bank, look up the underlying bundle's historical authoring cost (lean F2
+    For ``F2-*``: if lazily authored in this run, use actual ledger/telemetry cost; if lazy
+    authoring completed an API call that failed AST compilation (``status == 'error'``), resolve
+    its actual completed ledger call so failed authoring spend is accounted for explicitly; if
+    reused from a compiled bank, look up the underlying bundle's historical authoring cost (lean F2
     bundle or ``d2-api-bundles``); if gate never ran (e.g., never reached public pass), lazy
     cold cost is 0.
     """
     arm = rec['arm']
     if arm == 'F2-at-fail-public':
-        return 0.0, 0.0, 0.0, 0.0, 0
+        return 0.0, 0.0, 0.0, 0.0, 0, 0.0
 
     def _lookup_d2_bundle() -> tuple[float, float]:
         for root in (fg2_study, fg1_study):
@@ -274,38 +312,60 @@ def _spec_bank_cost_and_latency(
 
     if arm.startswith('F-'):
         c, lat = _lookup_d2_bundle()
-        return c, 0.0, c, lat, (1 if c > 0 else 0)
+        return c, 0.0, c, lat, (1 if c > 0 else 0), 0.0
 
     f2 = rec.get('f2') or {}
     bt = f2.get('bank_telemetry') or {}
     bprov = f2.get('bank_provenance') or {}
-    gate_ran = bool(f2.get('gate_runs')) or bool(bt.get('status') in ('reused', 'authored')) or bool(bprov)
+    bt_status = bt.get('status')
 
-    if bt.get('status') in ('skipped_difficulty', 'missing_bank') or not gate_ran:
-        return 0.0, 0.0, 0.0, 0.0, 0
+    # Failed lazy spec authoring (e.g., AST validation error after API call completed)
+    if bt_status == 'error':
+        auth_s = float(rec.get('spec_author_seconds') or bt.get('total_seconds') or bt.get('author_seconds') or 0.0)
+        if auth_s > 0.0 or bt.get('cost_usd'):
+            lrow = ledgers.lookup(request_id=bt.get('request_id')) if bt.get('request_id') else None
+            if lrow is None:
+                lrow = ledgers.find_unmatched_spec_call(
+                    task_id=task_id,
+                    prompt_id=bt.get('prompt_id'),
+                    author_seconds=auth_s,
+                    claimed_rids=claimed_spec_rids,
+                )
+            c = float(lrow['_std_usd'] if (lrow and lrow.get('_std_usd') is not None) else (bt.get('cost_usd') or 0.0))
+            lat = float(lrow.get('latency_seconds') if (lrow and lrow.get('latency_seconds') is not None) else auth_s)
+            if c > 0.0:
+                if lrow and lrow.get('request_id') and claimed_spec_rids is not None:
+                    claimed_spec_rids.add(lrow['request_id'])
+                return c, c, 0.0, lat, 1, c
+        return 0.0, 0.0, 0.0, 0.0, 0, 0.0
+
+    gate_ran = bool(f2.get('gate_runs')) or bool(bt_status in ('reused', 'authored', 'authored_lazy')) or bool(bprov)
+
+    if bt_status in ('skipped_difficulty', 'missing_bank') or not gate_ran:
+        return 0.0, 0.0, 0.0, 0.0, 0, 0.0
 
     if bt.get('authored_lazily'):
         row = ledgers.lookup(request_id=bt.get('request_id'))
         c = float(row['_std_usd'] if (row and row.get('_std_usd') is not None) else (bt.get('cost_usd') or 0.0))
         lat = float(bt.get('author_seconds') or bt.get('total_seconds') or 0.0)
         is_fresh = bool(bt.get('fresh_request', True)) and not bool(bt.get('cache_hit'))
-        return c, (c if is_fresh else 0.0), (0.0 if is_fresh else c), lat, 1
+        return c, (c if is_fresh else 0.0), (0.0 if is_fresh else c), lat, 1, 0.0
 
     # Reused bank (preloaded or LazyBankProvider status == 'reused')
     kind = bt.get('kind') or ('oracle' if arm == 'F2-oracle-replan' else 'property')
     # Check if bank came from lean f2 spec or d2-api
-    prompt_id = str(bprov.get('prompt_id') or '')
-    if prompt_id.startswith('F2_SPEC') or 'banks/f2' in str(bt.get('bank_path') or '').replace('\\', '/'):
+    prompt_id = str(bprov.get('prompt_id') or bprov.get('prompt_name') or '')
+    if prompt_id.startswith(('F2_SPEC', 'F2-spec')) or 'banks/f2' in str(bt.get('bank_path') or '').replace('\\', '/'):
         found = _lookup_f2_bundle(kind)
         if found is not None:
             c, lat = found
-            return c, 0.0, c, lat, 1
+            return c, 0.0, c, lat, 1, 0.0
     c, lat = _lookup_d2_bundle()
     if c == 0.0:
         found = _lookup_f2_bundle(kind)
         if found is not None:
             c, lat = found
-    return c, 0.0, c, lat, (1 if c > 0 else 0)
+    return c, 0.0, c, lat, (1 if c > 0 else 0), 0.0
 
 
 def _midrun_cost_from_ledger(rec: dict, row: dict, *, ledgers: LedgerIndex) -> tuple[float, float, float, int]:
@@ -398,6 +458,7 @@ def compute_run_economics(
     fg1_study: Path,
     ledgers: LedgerIndex,
     seeds: int = SEEDS,
+    claimed_spec_rids: set[str] | None = None,
 ) -> dict:
     """Compute per-run cold cost, amortized cost, requests, and gross/net timings."""
     arm = rec['arm']
@@ -482,8 +543,9 @@ def compute_run_economics(
         upfront_plan_hist = p1_cost
 
     # 2. Spec bank cost & latency (F / F2 arms)
-    spec_econ, spec_new, spec_hist, spec_lat, spec_reqs = _spec_bank_cost_and_latency(
-        task_id, rec, fg2_study=fg2_study, fg1_study=fg1_study, ledgers=ledgers
+    spec_econ, spec_new, spec_hist, spec_lat, spec_reqs, failed_spec_usd = _spec_bank_cost_and_latency(
+        task_id, rec, fg2_study=fg2_study, fg1_study=fg1_study, ledgers=ledgers,
+        claimed_spec_rids=claimed_spec_rids,
     )
 
     # 3. Mid-run intervention cost
@@ -497,9 +559,10 @@ def compute_run_economics(
     # Per-run gross & net timing (NEVER summed medians!)
     gross_run_s = row.get('gross_attempt_seconds')
     local_net_s = row.get('local_net_s')
-    # For lazy spec authoring, spec_author_seconds is already inside local_coding_seconds (gross_run_s).
+    # For lazy spec authoring (including failed AST attempts), spec_author_seconds is already inside gross_run_s.
     # For pre-authored/reused spec bank (not lazily authored in-run), add spec_lat to cold end-to-end latency.
-    extra_spec_cold_s = 0.0 if row.get('spec_authored_lazily') else spec_lat
+    bt_status = ((rec.get('f2') or {}).get('bank_telemetry') or {}).get('status')
+    extra_spec_cold_s = 0.0 if (row.get('spec_authored_lazily') or bt_status == 'error') else spec_lat
     gross_cold_s = (
         round(float(gross_run_s) + upfront_plan_latency + extra_spec_cold_s, 3)
         if gross_run_s is not None else None
@@ -512,10 +575,15 @@ def compute_run_economics(
         'task_id': task_id,
         'seed': row['seed'],
         'arm': arm,
+        'spec_source': row.get('spec_source'),
+        'spec_bank_status': row.get('spec_bank_status'),
+        'efficacy_valid': row.get('efficacy_valid', True),
+        'exclusion_reason': row.get('exclusion_reason'),
         'evaluated': bool(row.get('evaluated')),
         'passed': row.get('hidden') == 'pass',
         'upfront_plan_usd': round(upfront_plan_cost, 6),
         'spec_usd': round(spec_econ, 6),
+        'failed_spec_usd': round(failed_spec_usd, 6),
         'midrun_usd': round(mid_econ, 6),
         'cold_usd': cold_cost,
         'amortized_usd': amortized_cost,
@@ -541,6 +609,170 @@ def _stat_or_none(vals: list[float], fn) -> float | None:
     return round(float(fn(vals)), 2) if vals else None
 
 
+def _build_pilot_population_summary(per_run: list[dict], *, seeds: int = SEEDS) -> dict | None:
+    """Join valid pilot arms to the full 30-attempt ``pc`` population with explicit amortization policies."""
+    pc_runs = [r for r in per_run if r['batch'] == 'pc' and r['arm'] == 'C' and r.get('efficacy_valid', True)]
+    if not pc_runs:
+        return None
+    pc_map = {(r['task_id'], r['seed']): r for r in pc_runs}
+    n_pop = len(pc_map)
+    pilot_batches = ('pg', 'pc2', 'pf')
+    present = sorted({(r['batch'], r['arm']) for r in per_run if r['batch'] in pilot_batches and r.get('efficacy_valid', True)})
+    if not present:
+        return None
+
+    arm_specs: list[tuple[str, str]] = [('pc', 'C')] + [
+        (b, a) for b, a in [
+            ('pc2', 'C2-direct'),
+            ('pg', 'G2-replan'),
+            ('pg', 'G2-refresh'),
+            ('pg', 'G2-sham'),
+            ('pf', 'F2-replan'),
+            ('pf', 'F2-blind-pass'),
+        ]
+        if (b, a) in present
+    ]
+    for pair in present:
+        if pair not in arm_specs:
+            arm_specs.append(pair)
+
+    rows_out: list[dict] = []
+    f2_replan_states: list[dict] = []
+    f2_replan_policies: dict[str, dict] | None = None
+
+    for batch, arm in arm_specs:
+        arm_map = {
+            (r['task_id'], r['seed']): r
+            for r in per_run
+            if r['batch'] == batch and r['arm'] == arm and r.get('efficacy_valid', True)
+        }
+        joined = [arm_map.get(k, pc_map[k]) for k in sorted(pc_map)]
+        passes = sum(1 for r in joined if r['passed'])
+        cold_sum = sum(r['cold_usd'] for r in joined)
+        amort_mech_sum = sum(r['amortized_usd'] for r in joined)
+
+        # Actual population spend: pay each unique task's upfront plan once + each unique compiled spec once
+        # + any failed AST-error spec authoring + every mid-run call (for G2-refresh, also track task-reuse).
+        plan_by_task: dict[str, float] = {}
+        spec_ok_by_task: dict[str, float] = {}
+        failed_spec_total = 0.0
+        mid_total = 0.0
+        mid_new_total = 0.0
+        for r in joined:
+            tid = r['task_id']
+            plan_by_task.setdefault(tid, r['upfront_plan_usd'])
+            if r.get('failed_spec_usd', 0.0) > 0.0:
+                failed_spec_total += r['failed_spec_usd']
+            elif r['spec_usd'] > 0.0:
+                spec_ok_by_task.setdefault(tid, r['spec_usd'])
+            mid_total += r['midrun_usd']
+            if r['arm'] == arm and r['batch'] == batch:
+                mid_new_total += max(0.0, r['new_spend_usd'] - (r['spec_usd'] if r.get('spec_bank_status') in ('authored_lazy', 'authored', 'error') else 0.0))
+
+        actual_pop_total = sum(plan_by_task.values()) + sum(spec_ok_by_task.values()) + failed_spec_total + mid_total
+        entry: dict[str, Any] = {
+            'batch': batch,
+            'arm': arm,
+            'population_runs': n_pop,
+            'triggered_runs': len(arm_map),
+            'passes': passes,
+            'cold_usd_total': round(cold_sum, 6),
+            'cold_usd_per_attempt': round(cold_sum / n_pop, 5),
+            'cold_usd_per_pass': round(cold_sum / passes, 5) if passes else None,
+            'amortized_mechanical_usd_total': round(amort_mech_sum, 6),
+            'amortized_mechanical_usd_per_attempt': round(amort_mech_sum / n_pop, 5),
+            'amortized_mechanical_usd_per_pass': round(amort_mech_sum / passes, 5) if passes else None,
+            'actual_population_usd_total': round(actual_pop_total, 6),
+            'actual_population_usd_per_attempt': round(actual_pop_total / n_pop, 5),
+            'actual_population_usd_per_pass': round(actual_pop_total / passes, 5) if passes else None,
+        }
+        if arm == 'G2-refresh':
+            # Task-reuse denominator: actual unique refresh calls (new_spend) + 10 plan-v1s
+            unique_refresh_total = sum(plan_by_task.values()) + sum(r['new_spend_usd'] for r in arm_map.values())
+            entry['task_reuse_usd_total'] = round(unique_refresh_total, 6)
+            entry['task_reuse_usd_per_attempt'] = round(unique_refresh_total / n_pop, 5)
+            entry['task_reuse_usd_per_pass'] = round(unique_refresh_total / passes, 5) if passes else None
+        rows_out.append(entry)
+
+        if batch == 'pf' and arm == 'F2-replan':
+            cold_excl_fail = 0.0
+            mech_excl_fail = 0.0
+            for k in sorted(pc_map):
+                r = arm_map.get(k, pc_map[k])
+                in_pf = k in arm_map
+                fail_sp = float(r.get('failed_spec_usd') or 0.0)
+                ok_sp = 0.0 if fail_sp > 0.0 else float(r['spec_usd'])
+                c_no_fail = round(r['upfront_plan_usd'] + ok_sp + r['midrun_usd'], 6)
+                m_no_fail = round((r['upfront_plan_usd'] + ok_sp) / seeds + r['midrun_usd'], 6)
+                cold_excl_fail += c_no_fail
+                mech_excl_fail += m_no_fail
+                status = (
+                    'ast_error_spec' if fail_sp > 0.0 else (
+                        r.get('spec_bank_status') or ('pf_run' if in_pf else 'no_public_pass_C')
+                    )
+                )
+                f2_replan_states.append({
+                    'state_key': f"{k[0].replace('lcb-atcoder-', '')}@{k[1]}",
+                    'task_id': k[0],
+                    'seed': k[1],
+                    'source': 'pf' if in_pf else 'pc(C)',
+                    'spec_status': status,
+                    'passed': r['passed'],
+                    'plan_usd': r['upfront_plan_usd'],
+                    'spec_ok_usd': round(ok_sp, 6),
+                    'spec_failed_usd': round(fail_sp, 6),
+                    'midrun_usd': r['midrun_usd'],
+                    'cold_usd': r['cold_usd'],
+                    'amortized_mechanical_usd': r['amortized_usd'],
+                })
+            actual_excl_fail = sum(plan_by_task.values()) + sum(spec_ok_by_task.values()) + mid_total
+            f2_replan_policies = {
+                'components': {
+                    'plan_v1_unique_tasks_usd': round(sum(plan_by_task.values()), 6),
+                    'spec_compiled_unique_tasks_usd': round(sum(spec_ok_by_task.values()), 6),
+                    'spec_failed_ast_usd': round(failed_spec_total, 6),
+                    'midrun_augmentations_usd': round(mid_total, 6),
+                },
+                'cold_incl_ast_error': {
+                    'total_usd': round(cold_sum, 6),
+                    'per_attempt_usd': round(cold_sum / n_pop, 5),
+                    'per_pass_usd': round(cold_sum / passes, 5) if passes else None,
+                },
+                'cold_excl_ast_error': {
+                    'total_usd': round(cold_excl_fail, 6),
+                    'per_attempt_usd': round(cold_excl_fail / n_pop, 5),
+                    'per_pass_usd': round(cold_excl_fail / passes, 5) if passes else None,
+                },
+                'actual_3seed_spend_incl_ast_error': {
+                    'total_usd': round(actual_pop_total, 6),
+                    'per_attempt_usd': round(actual_pop_total / n_pop, 5),
+                    'per_pass_usd': round(actual_pop_total / passes, 5) if passes else None,
+                },
+                'actual_3seed_spend_excl_ast_error': {
+                    'total_usd': round(actual_excl_fail, 6),
+                    'per_attempt_usd': round(actual_excl_fail / n_pop, 5),
+                    'per_pass_usd': round(actual_excl_fail / passes, 5) if passes else None,
+                },
+                'mechanical_per_run_3seed_incl_ast_error': {
+                    'total_usd': round(amort_mech_sum, 6),
+                    'per_attempt_usd': round(amort_mech_sum / n_pop, 5),
+                    'per_pass_usd': round(amort_mech_sum / passes, 5) if passes else None,
+                },
+                'mechanical_per_run_3seed_excl_ast_error': {
+                    'total_usd': round(mech_excl_fail, 6),
+                    'per_attempt_usd': round(mech_excl_fail / n_pop, 5),
+                    'per_pass_usd': round(mech_excl_fail / passes, 5) if passes else None,
+                },
+            }
+
+    return {
+        'population_runs': n_pop,
+        'arms': rows_out,
+        'f2_replan_per_state': f2_replan_states,
+        'f2_replan_policies': f2_replan_policies,
+    }
+
+
 def summarize(
     batches: list[str] | tuple[str, ...],
     *,
@@ -555,21 +787,76 @@ def summarize(
     resolved = [analyze_fg2.resolve_batch_dir(b, fg2_study=s2, fg1_study=s1) for b in batches]
     live_c = analyze_fg2.live_c_index(fg2_study=s2, fg1_study=s1, extra_batches=resolved)
 
-    per_run: list[dict] = []
-    by_arm: dict[str, list[dict]] = defaultdict(list)
+    # First collect all request_ids already claimed by compiled bundles or non-error runs so
+    # failed AST-error spec calls match only unclaimed ledger entries.
+    claimed_spec_rids: set[str] = set()
+    for root in (s2, s1):
+        for bdir in (root / 'banks' / 'f2' / 'property' / 'bundles', root / 'banks' / 'f2' / 'oracle' / 'bundles'):
+            if bdir.is_dir():
+                for cand in bdir.glob('*.json'):
+                    try:
+                        rid = _read_json(cand).get('request_id')
+                        if rid:
+                            claimed_spec_rids.add(rid)
+                    except (OSError, ValueError):
+                        pass
+
+    raw_items: list[tuple[str, str, Path, dict, dict]] = []
     for bname, bdir, stag in resolved:
         for rp in sorted(bdir.glob('*/result.json')):
             if '.incomplete-' in rp.parent.name:
                 continue
             rec = _read_json(rp)
             row = analyze_fg2.extract_run_record(rp, batch=bname, study_tag=stag, live_c=live_c)
-            econ = compute_run_economics(row, rec, fg2_study=s2, fg1_study=s1, ledgers=ledgers, seeds=seeds)
-            per_run.append(econ)
-            by_arm[econ['arm']].append(econ)
+            bt = (rec.get('f2') or {}).get('bank_telemetry') or {}
+            if bt.get('request_id') and bt.get('status') != 'error':
+                claimed_spec_rids.add(bt['request_id'])
+            raw_items.append((bname, stag, rp, rec, row))
+
+    per_run: list[dict] = []
+    excluded_runs: list[dict] = []
+    valid_econs: list[dict] = []
+    for bname, stag, rp, rec, row in raw_items:
+        econ = compute_run_economics(
+            row, rec, fg2_study=s2, fg1_study=s1, ledgers=ledgers, seeds=seeds,
+            claimed_spec_rids=claimed_spec_rids,
+        )
+        per_run.append(econ)
+        if econ.get('efficacy_valid', True):
+            valid_econs.append(econ)
+        else:
+            excluded_runs.append(econ)
+
+    # Disambiguate arm names whenever an arm spans multiple batches or non-None spec sources so
+    # different batches/spec policies (e.g., f2af D2 vs f2afl lean, dev vs pilot) are never pooled.
+    batches_by_arm: dict[str, set[str]] = defaultdict(set)
+    specs_by_arm: dict[str, set[str]] = defaultdict(set)
+    for x in valid_econs:
+        batches_by_arm[x['arm']].add(x['batch'])
+        if x.get('spec_source'):
+            specs_by_arm[x['arm']].add(str(x['spec_source']))
+
+    by_group: dict[str, list[dict]] = defaultdict(list)
+    raw_arm_for_group: dict[str, str] = {}
+    for x in valid_econs:
+        arm = x['arm']
+        if len(batches_by_arm[arm]) > 1 or len(specs_by_arm[arm]) > 1:
+            if len(specs_by_arm[arm]) > 1 and x.get('spec_source'):
+                spec_label = {'d2_bank': 'D2 bank', 'lean_f2': 'lean lazy', 'public_only': 'public-only'}.get(
+                    str(x['spec_source']), str(x['spec_source'])
+                )
+                label = f"{arm} [{x['batch']}, {spec_label}]"
+            else:
+                label = f"{arm} [{x['batch']}]"
+        else:
+            label = arm
+        by_group[label].append(x)
+        raw_arm_for_group[label] = arm
 
     arms_summary: list[dict] = []
-    for arm in sorted(by_arm):
-        xs = by_arm[arm]
+    for group_label in sorted(by_group):
+        xs = by_group[group_label]
+        raw_arm = raw_arm_for_group[group_label]
         n = len(xs)
         n_eval = sum(x['evaluated'] for x in xs)
         passes = sum(x['passed'] for x in xs if x['evaluated'])
@@ -586,10 +873,13 @@ def summarize(
         gate_vals = [float(x['gate_s']) for x in xs if x['gross_run_s'] is not None]
         spec_vals = [float(x['spec_author_s']) for x in xs if x['gross_run_s'] is not None]
 
-        unsucc_n, unsucc_cons = ledgers.unsuccessful_for_arm(arm, tag='fg2')
+        unsucc_n, unsucc_cons = ledgers.unsuccessful_for_arm(raw_arm, tag='fg2')
 
         arms_summary.append({
-            'arm': arm,
+            'arm': group_label,
+            'raw_arm': raw_arm,
+            'batches': sorted({x['batch'] for x in xs}),
+            'spec_sources': sorted({x['spec_source'] for x in xs if x.get('spec_source')}),
             'runs': n,
             'evaluated': n_eval,
             'passes': passes,
@@ -617,10 +907,14 @@ def summarize(
             'median_spec_author_s': _stat_or_none(spec_vals, statistics.median),
         })
 
+    pilot_pop = _build_pilot_population_summary(per_run, seeds=seeds)
+
     return {
         'batches': [f'{stag}:{bname}' for bname, _, stag in resolved],
         'seeds': seeds,
         'arms': arms_summary,
+        'excluded_runs': excluded_runs,
+        'pilot_population': pilot_pop,
         'per_run': per_run,
         'ledgers': {
             'fg2': ledgers.reconcile('fg2'),
@@ -661,6 +955,90 @@ def render_markdown(summary: dict) -> str:
             f"| ${a['new_spend_usd_total']:.4f} | ${a['replayed_historical_usd_total']:.4f} "
             f"| {a['unsuccessful_ledger_calls']} |"
         )
+
+    pilot_pop = summary.get('pilot_population')
+    if pilot_pop and pilot_pop.get('arms'):
+        n_pop = pilot_pop['population_runs']
+        lines += [
+            '',
+            f'## Pilot Full-Population Economics ({n_pop} States Joined to `pc`)',
+            '',
+            '> Joins each pilot arm (`pg`, `pc2`, `pf`) to all 30 `pc` states (non-triggered states are live C by construction). '
+            '**Actual 3-seed spend** charges each task-level artifact once across the 3-seed pilot (plus any failed AST-error '
+            'spec call) plus all mid-run calls; **Mechanical 3-seed** applies per-run `upfront / 3 + midrun` (where non-triggered '
+            'C runs pay `$0` spec share).',
+            '',
+            '| Arm | Trig Runs | Passes | Cold $/att | Cold $/pass | Actual 3-seed $/att | Actual 3-seed $/pass '
+            '| Mech. 3-seed $/att | Mech. 3-seed $/pass | Alt. Task-Reuse $/att (pass) |',
+            '|' + ' --- |' * 10,
+        ]
+        for pa in pilot_pop['arms']:
+            alt = (
+                f"${pa['task_reuse_usd_per_attempt']:.4f} (${pa['task_reuse_usd_per_pass']:.4f})"
+                if pa.get('task_reuse_usd_per_attempt') is not None else '-'
+            )
+            lines.append(
+                f"| {pa['arm']} ({pa['batch']}) | {pa['triggered_runs']}/{n_pop} | {pa['passes']}/{n_pop} "
+                f"| ${pa['cold_usd_per_attempt']:.4f} | {_fmt_opt(pa['cold_usd_per_pass'], '${:.4f}')} "
+                f"| ${pa['actual_population_usd_per_attempt']:.4f} | {_fmt_opt(pa['actual_population_usd_per_pass'], '${:.4f}')} "
+                f"| ${pa['amortized_mechanical_usd_per_attempt']:.4f} | {_fmt_opt(pa['amortized_mechanical_usd_per_pass'], '${:.4f}')} "
+                f"| {alt} |"
+            )
+
+        f2_pol = pilot_pop.get('f2_replan_policies')
+        f2_states = pilot_pop.get('f2_replan_per_state') or []
+        if f2_pol and f2_states:
+            comp = f2_pol['components']
+            lines += [
+                '',
+                '### Pilot `F2-replan` Per-State Cost Calculation & Amortization Policy Comparison',
+                '',
+                f"Components across the {n_pop}-state pilot: 10 `plan-v1`s **${comp['plan_v1_unique_tasks_usd']:.6f}** + "
+                f"10 compiled `F2-spec-prop-v1`s **${comp['spec_compiled_unique_tasks_usd']:.6f}** + "
+                f"1 AST-error `F2-spec-prop-v1` (`abc385_e@2108`) **${comp['spec_failed_ast_usd']:.6f}** + "
+                f"5 `F2-replan-v2` augmentations **${comp['midrun_augmentations_usd']:.6f}**.",
+                '',
+                '| Policy / Amortization Assumption | Total USD (30 states) | $/attempt (`/30`) | $/pass (`/25`) |',
+                '| --- | --- | --- | --- |',
+            ]
+            for label, key in [
+                ('Cold single-attempt (incl. `abc385_e@2108` AST-error spec)', 'cold_incl_ast_error'),
+                ('Cold single-attempt (excl. `abc385_e@2108` AST-error spec)', 'cold_excl_ast_error'),
+                ('Actual 3-seed population spend (incl. 11th AST-error spec)', 'actual_3seed_spend_incl_ast_error'),
+                ('Actual 3-seed population spend (excl. 11th AST-error spec)', 'actual_3seed_spend_excl_ast_error'),
+                ('Mechanical per-run `upfront/3 + mid` (incl. `@2108` AST-error spec)', 'mechanical_per_run_3seed_incl_ast_error'),
+                ('Mechanical per-run `upfront/3 + mid` (excl. `@2108` AST-error spec)', 'mechanical_per_run_3seed_excl_ast_error'),
+            ]:
+                p = f2_pol[key]
+                lines.append(
+                    f"| {label} | ${p['total_usd']:.6f} | ${p['per_attempt_usd']:.5f} | {_fmt_opt(p['per_pass_usd'], '${:.5f}')} |"
+                )
+            lines += [
+                '',
+                '| State | Source | Spec Status | Pass | Plan $ | Compiled Spec $ | Failed Spec $ | Mid-Run $ | Cold $ | Mech. Amort $ |',
+                '|' + ' --- |' * 10,
+            ]
+            for st in f2_states:
+                lines.append(
+                    f"| {st['state_key']} | {st['source']} | {st['spec_status']} | {'PASS' if st['passed'] else 'FAIL'} "
+                    f"| ${st['plan_usd']:.6f} | ${st['spec_ok_usd']:.6f} | ${st['spec_failed_usd']:.6f} "
+                    f"| ${st['midrun_usd']:.6f} | ${st['cold_usd']:.6f} | ${st['amortized_mechanical_usd']:.6f} |"
+                )
+
+    excl = summary.get('excluded_runs') or []
+    if excl:
+        lines += [
+            '',
+            '## Excluded Invalid Runs (Omitted from Efficacy Aggregates; Costs Retained in Ledger)',
+            '',
+            '| Batch | Run ID | Arm | Spec Source | Exclusion Reason | Mid/Spec New $ (in ledger) |',
+            '|' + ' --- |' * 6,
+        ]
+        for ex in excl:
+            lines.append(
+                f"| {ex['batch']} | {ex['run_id']} | {ex['arm']} | {ex.get('spec_source') or '-'} "
+                f"| {ex.get('exclusion_reason') or 'invalid'} | ${ex['new_spend_usd']:.4f} |"
+            )
 
     lines += [
         '',

@@ -885,6 +885,218 @@ class TestExportFG2(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 export_fg2._verify_exports([bad_file], tmp, scan_docs=False)
 
+    def test_cross_source_separates_series_excludes_missing_bank_and_no_at_fail_fa(self):
+        with tempfile.TemporaryDirectory() as td:
+            fg2, fg1 = _build_synthetic_studies(Path(td))
+            # Add an invalid missing_bank F2-at-fail run on t_gsafe@2108 in f2af, plus a valid D2 bank on t_gfail@2108
+            # First give f2af's existing F2-at-fail explicit D2 bank provenance
+            f2af_d2 = fg2 / 'runs' / 'f2af' / 'f2af-t_gfail-F2-at-fail-s2108' / 'result.json'
+            d = json.loads(f2af_d2.read_text(encoding='utf-8'))
+            d['f2']['bank_telemetry'] = {'status': 'reused', 'kind': 'property', 'bank_path': str(fg1 / 'banks' / 'd2-api' / 'lcb-atcoder-t_gfail.bank.json')}
+            d['f2']['bank_provenance'] = {'prompt_name': 'D2_BUNDLE_V1', 'reused_d2_bank': True}
+            write_json(f2af_d2, d)
+
+            # Add missing_bank invalid run in f2af (must be excluded from efficacy aggregates)
+            _make_run(
+                fg2 / 'runs' / 'f2af', run_id='f2af-t_gsafe-F2-at-fail-s2108', task_id='lcb-atcoder-t_gsafe',
+                seed=2108, arm='F2-at-fail', state_id='Gs:t_gsafe@2108', submission_sha='sub_mb',
+                responses=['s_r0', 's_r1', 'mb_r2'],
+                f2={'schema': 'csc2108-f2-record-v2', 'mode': 'at-fail', 'prompt_id': 'F2-at-fail-v2',
+                    'triggered': True, 'frontier_requested': True, 'fresh_requests': 1, 'delivered': True,
+                    'decision': 'RETAIN', 'defect_class': 'IMPLEMENTATION', 'cost_usd': 0.011,
+                    'bank_telemetry': {'status': 'missing_bank', 'kind': 'property', 'error': 'No compiled bank'},
+                    'gate_runs': [], 'deliveries': [{'kind': 'f2_augmentation', 'decision': 'RETAIN'}]},
+                eval_data={'status': 'pass', 'passed': 40, 'total': 40},
+            )
+
+            # Add f2afl batch with lean lazy F2-at-fail: 1 AST error (ITT valid) + 1 safe state where gate fires on public-failing snapshot
+            f2afl = fg2 / 'runs' / 'f2afl'
+            _make_run(
+                f2afl, run_id='f2afl-t_gfail-F2-at-fail-s2108', task_id='lcb-atcoder-t_gfail',
+                seed=2108, arm='F2-at-fail', state_id='G:t_gfail@2108', submission_sha='sub_lean_ast',
+                responses=['c_r0', 'c_r1', 'lean_ast_r2'],
+                f2={'schema': 'csc2108-f2-record-v2', 'mode': 'at-fail', 'prompt_id': 'F2-at-fail-v2',
+                    'triggered': True, 'frontier_requested': True, 'fresh_requests': 1, 'delivered': True,
+                    'decision': 'RETAIN', 'defect_class': 'IMPLEMENTATION', 'cost_usd': 0.014,
+                    'bank_telemetry': {'status': 'error', 'kind': 'property', 'prompt_id': 'F2-spec-prop-v1',
+                                       'error': 'ValueError: Unsafe attribute: __getitem__', 'total_seconds': 15.0},
+                    'gate_runs': [], 'deliveries': [{'kind': 'f2_augmentation', 'decision': 'RETAIN'}]},
+                spec_author_seconds=15.0,
+                eval_data={'status': 'pass', 'passed': 40, 'total': 40},
+            )
+            _make_run(
+                f2afl, run_id='f2afl-t_gsafe-F2-at-fail-s2108', task_id='lcb-atcoder-t_gsafe',
+                seed=2108, arm='F2-at-fail', state_id='Gs:t_gsafe@2108', submission_sha='sub_lean_safe',
+                responses=['s_r0', 's_r1', 'lean_safe_r2'],
+                f2={'schema': 'csc2108-f2-record-v2', 'mode': 'at-fail', 'prompt_id': 'F2-at-fail-v2',
+                    'triggered': True, 'frontier_requested': True, 'fresh_requests': 1, 'delivered': True,
+                    'decision': 'RETAIN', 'defect_class': 'IMPLEMENTATION', 'cost_usd': 0.013,
+                    'bank_telemetry': {'status': 'authored_lazy', 'kind': 'property', 'authored_lazily': True,
+                                       'fresh_request': True, 'cost_usd': 0.012, 'prompt_id': 'F2-spec-prop-v1'},
+                    'bank_provenance': {'prompt_name': 'F2-spec-prop-v1', 'reused_d2_bank': False},
+                    'gate_runs': [{'seq': 1, 'fired': True, 'reason': 'postcondition', 'violation_kind': 'semantic',
+                                   'first_failure': {'reason': 'postcondition', 'post_id': 'POST-2'}}],
+                    'deliveries': [{'kind': 'f2_augmentation', 'decision': 'RETAIN'}]},
+                eval_data={'status': 'pass', 'passed': 40, 'total': 40},
+            )
+
+            rows = analyze_fg2.collect(['g2a', 'f2af', 'f2afl'], fg2_study=fg2, fg1_study=fg1)
+            by_id = {r['run_id']: r for r in rows}
+            # Missing-bank run is flagged invalid; AST-error lean run stays valid in ITT
+            self.assertFalse(by_id['f2af-t_gsafe-F2-at-fail-s2108']['efficacy_valid'])
+            self.assertEqual(by_id['f2af-t_gsafe-F2-at-fail-s2108']['exclusion_reason'], 'A6_missing_bank_defect')
+            self.assertEqual(by_id['f2af-t_gfail-F2-at-fail-s2108']['spec_source'], 'd2_bank')
+            self.assertTrue(by_id['f2af-t_gfail-F2-at-fail-s2108']['efficacy_valid'])
+            self.assertTrue(by_id['f2afl-t_gfail-F2-at-fail-s2108']['efficacy_valid'])
+            self.assertEqual(by_id['f2afl-t_gfail-F2-at-fail-s2108']['spec_source'], 'lean_f2')
+
+            md = report_fg2.build_report(rows)
+            # Three separate series + G2 overlap + Excluded section + NO Safety FA on public-fail snapshots
+            self.assertIn('| F2-at-fail-public (f2af) |', md)
+            self.assertIn('| F2-at-fail (f2afl, lean lazy) |', md)
+            self.assertIn('| F2-at-fail (f2af, D2 bank) |', md)
+            self.assertIn('| G2-replan (g2a, overlap) |', md)
+            self.assertIn('### Matched Overlap Summary', md)
+            self.assertIn('## Excluded / Invalid Runs (Omitted from Efficacy Aggregates)', md)
+            self.assertIn('f2af-t_gsafe-F2-at-fail-s2108', md)
+            self.assertIn('| F2-at-fail (f2afl, lean lazy) | 1 | 1/2 | N/A (public-fail) |', md)
+
+            # Economics filters invalid run out of arms and separates D2 vs lean
+            econ = economics_fg2.summarize(['f2af', 'f2afl'], fg2_study=fg2, fg1_study=fg1)
+            arm_names = {a['arm']: a for a in econ['arms']}
+            self.assertIn('F2-at-fail [f2af, D2 bank]', arm_names)
+            self.assertIn('F2-at-fail [f2afl, lean lazy]', arm_names)
+            self.assertEqual(arm_names['F2-at-fail [f2af, D2 bank]']['runs'], 1)
+            self.assertEqual(arm_names['F2-at-fail [f2afl, lean lazy]']['runs'], 2)
+            self.assertEqual(len(econ['excluded_runs']), 1)
+            self.assertEqual(econ['excluded_runs'][0]['run_id'], 'f2af-t_gsafe-F2-at-fail-s2108')
+
+    def test_failed_ast_spec_attribution_and_pilot_f2_population_economics(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            fg2, fg1 = _build_synthetic_studies(tmp)
+            # Add 2 more pilot C seeds for t_pilot (2109 passes public, 2110 passes public; 2108 failed public)
+            pc = fg2 / 'runs' / 'pc'
+            for seed in (2109, 2110):
+                _make_run(
+                    pc, run_id=f'pc-t_pilot-C-s{seed}', task_id='lcb-atcoder-t_pilot', seed=seed, arm='C',
+                    state_id=f'P:t_pilot@{seed}', cohort='fg2-pilot-v1', submission_sha=f'sub_pc_{seed}',
+                    plan_provenance={'prompt_id': 'plan-v1', 'cost_usd': 0.008, 'latency_seconds': 11.0,
+                                     'request_id': 'req_plan_pilot'},
+                    eval_data={'status': 'pass', 'passed': 20, 'total': 20},
+                )
+            # Add 2 F2-spec-prop-v1 ledger calls for t_pilot: 1 failed AST ($0.015), 1 compiled replacement ($0.013)
+            # plus 1 F2-replan-v2 augmentation call ($0.011)
+            led_path = fg2 / 'api-ledger-fg2.json'
+            led = json.loads(led_path.read_text(encoding='utf-8'))
+            led['requests'].extend([
+                {'task_id': 'lcb-atcoder-t_pilot', 'kind': 'f2-spec-property', 'prompt_id': 'F2-spec-prop-v1',
+                 'state': 'completed', 'request_id': 'req_pilot_spec_ast_fail', 'latency_seconds': 15.9,
+                 'cost_usd_standard': 0.015, 'bound_usd_conservative': 0.30},
+                {'task_id': 'lcb-atcoder-t_pilot', 'kind': 'f2-spec-property', 'prompt_id': 'F2-spec-prop-v1',
+                 'state': 'completed', 'request_id': 'req_pilot_spec_ok', 'latency_seconds': 14.2,
+                 'cost_usd_standard': 0.013, 'bound_usd_conservative': 0.30},
+                {'task_id': 'lcb-atcoder-t_pilot', 'kind': 'F2-replan-v2', 'arm': 'F2-replan', 'prompt_id': 'F2-replan-v2',
+                 'state': 'completed', 'request_id': 'req_pilot_aug_2110', 'latency_seconds': 9.0,
+                 'cost_usd_standard': 0.011, 'bound_usd_conservative': 0.40},
+            ])
+            write_json(led_path, led)
+            write_json(fg2 / 'banks' / 'f2' / 'property' / 'bundles' / 'lcb-atcoder-t_pilot.property.bundle.json', {
+                'task_id': 'lcb-atcoder-t_pilot', 'spec_kind': 'property', 'prompt_id': 'F2-spec-prop-v1',
+                'cost_usd': 0.013, 'seconds': 14.2, 'request_id': 'req_pilot_spec_ok',
+            })
+
+            pf = fg2 / 'runs' / 'pf'
+            # Seed 2109: failed AST spec authoring (status='error', cost_usd=0.0 in telemetry, 15.95s)
+            _make_run(
+                pf, run_id='pf-t_pilot-F2-replan-s2109', task_id='lcb-atcoder-t_pilot', seed=2109, arm='F2-replan',
+                state_id='P:t_pilot@2109', cohort='fg2-pilot-v1', submission_sha='sub_pc_2109',
+                f2={'schema': 'csc2108-f2-record-v2', 'mode': 'replan', 'prompt_id': 'F2-replan-v2',
+                    'triggered': False, 'frontier_requested': False, 'delivered': False,
+                    'bank_telemetry': {'status': 'error', 'kind': 'property', 'prompt_id': 'F2-spec-prop-v1',
+                                       'total_seconds': 15.95, 'cost_usd': 0.0, 'error': 'Unsafe attribute: __getitem__'},
+                    'gate_runs': [], 'deliveries': []},
+                spec_author_seconds=15.95,
+                eval_data={'status': 'pass', 'passed': 20, 'total': 20},
+            )
+            # Seed 2110: compiled replacement spec ($0.013) + false-alarm aug ($0.011)
+            _make_run(
+                pf, run_id='pf-t_pilot-F2-replan-s2110', task_id='lcb-atcoder-t_pilot', seed=2110, arm='F2-replan',
+                state_id='P:t_pilot@2110', cohort='fg2-pilot-v1', submission_sha='sub_pc_2110',
+                f2={'schema': 'csc2108-f2-record-v2', 'mode': 'replan', 'prompt_id': 'F2-replan-v2',
+                    'triggered': True, 'frontier_requested': True, 'fresh_requests': 1, 'delivered': True,
+                    'cost_usd': 0.011,
+                    'bank_telemetry': {'status': 'authored_lazy', 'kind': 'property', 'authored_lazily': True,
+                                       'fresh_request': True, 'cost_usd': 0.013, 'request_id': 'req_pilot_spec_ok',
+                                       'prompt_id': 'F2-spec-prop-v1'},
+                    'bank_provenance': {'prompt_name': 'F2-spec-prop-v1', 'reused_d2_bank': False},
+                    'gate_runs': [{'seq': 1, 'fired': True, 'reason': 'postcondition'}],
+                    'deliveries': [{'kind': 'f2_augmentation', 'decision': 'REVISE'}]},
+                f2_artifact={'prompt_id': 'F2-replan-v2', 'reply': {'request_id': 'req_pilot_aug_2110', 'cost_usd': 0.011}},
+                eval_data={'status': 'pass', 'passed': 20, 'total': 20},
+            )
+
+            summary = economics_fg2.summarize(['pc', 'pf'], fg2_study=fg2, fg1_study=fg1, seeds=3)
+            by_run = {r['run_id']: r for r in summary['per_run']}
+            self.assertAlmostEqual(by_run['pf-t_pilot-F2-replan-s2109']['failed_spec_usd'], 0.015, places=6)
+            self.assertAlmostEqual(by_run['pf-t_pilot-F2-replan-s2109']['spec_usd'], 0.015, places=6)
+
+            pop = summary['pilot_population']
+            self.assertIsNotNone(pop)
+            self.assertEqual(len(pop['f2_replan_per_state']), 3)
+            pol = pop['f2_replan_policies']
+            # Actual 3-seed spend: 1 plan ($0.008) + 1 ok spec ($0.013) + 1 failed spec ($0.015) + 1 aug ($0.011) = $0.047
+            self.assertAlmostEqual(pol['actual_3seed_spend_incl_ast_error']['total_usd'], 0.047, places=6)
+            self.assertAlmostEqual(pol['actual_3seed_spend_excl_ast_error']['total_usd'], 0.032, places=6)
+            md = economics_fg2.render_markdown(summary)
+            self.assertIn('### Pilot `F2-replan` Per-State Cost Calculation & Amortization Policy Comparison', md)
+
+    def test_export_normalizes_paths_writes_provenance_and_blocks_raw_path_leak(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            fg2, fg1 = _build_synthetic_studies(tmp)
+            # Plant absolute paths in plans, reports (including superseded r-full.md + r-full-v2.md), and ops-logs/chains.log
+            write_json(fg2 / 'plans' / 'pc.specs.json', {
+                'study_root': str(fg2),
+                'fg1_ref': str(fg1 / 'banks' / 'd2-api'),
+                'repo_path': r'E:\VS Code Projects\CSC2108Project\ar-fg2-run',
+            })
+            (fg2 / 'reports').mkdir(parents=True, exist_ok=True)
+            (fg2 / 'reports' / 'r-full.md').write_text('OLD SUPERSEDED\n', encoding='utf-8')
+            (fg2 / 'reports' / 'r-full-v2.md').write_text(f'Report under {fg2}\\runs\n', encoding='utf-8')
+            (fg2 / 'ops-logs').mkdir(parents=True, exist_ok=True)
+            (fg2 / 'ops-logs' / 'chains.log').write_text(
+                '2026-12-02T13:35:19 chain1 start commit=41296b5cf9189abcd37165835cfce8d31ba4afaa\n',
+                encoding='utf-8',
+            )
+
+            out_dir = tmp / 'export-out'
+            manifest = export_fg2.export_all(fg2_study=fg2, fg1_study=fg1, out_dir=out_dir, scan_docs=False)
+            files = manifest['files']
+            self.assertIn('batch_provenance.json', files)
+            self.assertIn('reports/r-full-v2.md', files)
+            self.assertNotIn('reports/r-full.md', files)
+            self.assertIn('export_policy', manifest)
+            self.assertIn('included_derived_payloads', manifest)
+
+            pc_spec_text = (out_dir / 'plans' / 'pc.specs.json').read_text(encoding='utf-8')
+            self.assertIn('<STUDY>', pc_spec_text)
+            self.assertIn('<FG1_STUDY>', pc_spec_text)
+            self.assertIn('<REPO>', pc_spec_text)
+            self.assertNotIn(str(fg2), pc_spec_text)
+            self.assertNotIn(str(fg1), pc_spec_text)
+
+            prov = json.loads((out_dir / 'batch_provenance.json').read_text(encoding='utf-8'))
+            self.assertEqual(prov['schema'], 'csc2108-fg2-batch-provenance-v1')
+            self.assertTrue(len(prov['batches']) >= 1)
+
+            # Verify raw path leak detection fails _verify_exports
+            leak_file = tmp / 'raw_path.json'
+            leak_file.write_text(json.dumps({'path': str(fg2 / 'runs')}), encoding='utf-8')
+            rules = export_fg2._build_path_rules(fg2_study=fg2, fg1_study=fg1)
+            with self.assertRaises(RuntimeError):
+                export_fg2._verify_exports([leak_file], tmp, scan_docs=False, path_rules=rules)
+
 
 if __name__ == '__main__':
     unittest.main()
