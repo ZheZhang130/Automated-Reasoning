@@ -1,4 +1,4 @@
-# FG3 confirmatory benchmark protocol (DRAFT — F/G definitions and the task manifest are filled at freeze)
+# FG3 confirmatory benchmark protocol (F/G definitions fixed by the FG3 pilot freeze A3; task manifest, budget and benchmark freeze pending user decisions)
 
 Status: draft written by the benchmark agent on 2026-12-08 (branch `fg3-bench-impl`). Everything marked
 **[FREEZE]** is completed by the orchestrator in the freeze commit, *before any confirmatory outcome exists*. After the
@@ -16,10 +16,12 @@ the same pinned runner, judge and model. No outcome is imputed from C or from an
 | primary | A | `A` | gpu | local Qwen alone, frozen `{{task}}` first message (official A) |
 | primary | B | `B` | api | `gpt-6.2-sol` is the coder through the same agent interface (official B; `fg/ab_arms.py`) |
 | primary | C | `C` | gpu | plan-v1 (one per task, shared by seeds and by C/F/G) via `inject-v1` (official C) |
-| primary | F | **[FREEZE]** `F3-verify` (expected) | gpu | final F definition, prompt/config hashes, spec reuse policy |
-| primary | G | **[FREEZE]** `G3-replan` or `G3-defer` (expected) | gpu | final G definition, trigger policy, prompt hashes |
-| control (optional) | G-refresh / G-sham | **[FREEZE]** `G3-refresh`, `G2-sham` | gpu | evidence vs plan refresh vs interruption |
-| control (optional) | F-blind / F-audit | **[FREEZE]** `F3-blind-gate`, `F3-audit-pass` | gpu | evidence value vs trigger value; deployable no-gate review |
+| primary | F | `F3-verify` | gpu | at the first authoritative public pass: lazy per-task statement-only spec `F3-spec-v1` (effort low, ≤ 2 authoring calls/task, reused by all seeds), dual-artifact admission, gate; only VERIFIED_PROPERTY_VIOLATION / BOUNDED_ORACLE_MISMATCH trigger ≤ 1 `F3-review-v1` call (KEEP/SPEC_BUG deliver nothing); ≤ 1 local recheck note; public-only rollback; stress `record` |
+| primary | G | `G3-replan` (strict) | gpu | at the first qualifying public failure (WA/RE/TLE/CE, ≥ 2 actions, a repair group and time left): ≤ 1 `G3-replan-v1` call with statement, plan-v1, `L##` candidate and structured public-failure evidence; KEEP delivers nothing; `G3-defer` rejected (offline: 5.6 % calls saved < 25 %) |
+| control (recommended) | Gcode | `G3-codeonly` | gpu | same trigger and schema as G without the execution evidence (dev: tied G 10/13) — tests whether G needs execution evidence or only failure-triggered code review |
+| control (optional, low value) | G-refresh / G-sham | `G3-refresh`, `G2-sham` | gpu | refresh mostly abstains (KEEP 18/21 on dev); sham established harmful in FG2 |
+| control (recommended) | Faudit | `F3-audit-pass` | gpu | deployable no-gate alternative: one abstaining blind review at every first public pass |
+| control (post-hoc, triggered states only) | F-blind / F-example | `F3-blind-gate`, `F3-example` | gpu | run only on the states where the F gate fired (built from the F batch with `fg.plan_f3`); evidence vs trigger value |
 
 Shared by every arm (identical to official final-main; parity audit in `E:\CSC2108Local\fg3-study\agent-status\BENCH.md`):
 frozen mini-SWE-agent 2.4.6 bytecode (`frozen-v6`, 38 verified file hashes), `qwen3.5:9b` Q4_K_M digest
