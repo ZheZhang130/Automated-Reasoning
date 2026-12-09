@@ -74,7 +74,8 @@ def g3_record(*, delivered=True, abstained=False, trig_sha=None, decision='REVIS
                   'abstention_reason': 'keep_no_defect' if abstained else None, 'decision': decision,
                   'defect_class': 'ALGORITHM' if not abstained else 'NO_DEFECT', 'error_category': error,
                   'cache_hits': 0, 'fresh_requests': 1, 'new_spend_usd': 0.01, 'replayed_historical_cost_usd': 0.0,
-                  'frontier_wait_seconds': 12.0, 'interventions': [iv], 'delivered_count': int(delivered)},
+                  'frontier_wait_seconds': 12.0, 'interventions': [iv], 'delivered_count': int(delivered),
+                  'message_sha256': _sha('[G3 plan]') if delivered else None},
             'frontier_wait_seconds': 12.0}
 
 
@@ -141,7 +142,7 @@ class AnalyzeFG3Test(unittest.TestCase):
         assert r['actions_after_trigger'] == 6
         assert r['ledger_requests'] == 1 and close(r['ledger_std_usd'], 0.01)
         assert close(r['cold_usd'], 0.013)
-        assert r['flags'] == []
+        assert r['flags'] == [] and r['trigger_request_index'] == 3
 
 
     def test_g3_trigger_hash_mismatch_and_prefix_divergence_flagged(self):

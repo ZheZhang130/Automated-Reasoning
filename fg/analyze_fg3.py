@@ -142,16 +142,31 @@ def build_c_index(*, fg3_study: Path, fg2_study: Path, fg1_study: Path,
 
 
 # --------------------------------------------------------------------------------------------- local transcripts
-def request_hashes(run_dir: Path) -> list[str]:
-    """sha256 of each local Ollama request's message list (the exact bytes the model saw)."""
+def _requests(run_dir: Path) -> list[dict]:
     paths = list(Path(run_dir).glob('agent-*/ollama-requests.json'))
     if not paths:
         return []
     try:
-        reqs = _read_json(paths[0])
+        return [r for r in _read_json(paths[0]) if isinstance(r, dict)]
     except (OSError, ValueError):
         return []
-    return [_sha(r.get('messages')) for r in reqs if isinstance(r, dict)]
+
+
+def request_hashes(run_dir: Path) -> list[str]:
+    """sha256 of each local Ollama request's message list (the exact bytes the model saw)."""
+    return [_sha(r.get('messages')) for r in _requests(run_dir)]
+
+
+def first_request_with_message(run_dir: Path, message_sha256: str | None) -> int | None:
+    """Index of the first Ollama call whose request contains the delivered intervention message (by content sha)."""
+    if not message_sha256:
+        return None
+    for i, r in enumerate(_requests(run_dir)):
+        for m in r.get('messages') or []:
+            c = m.get('content') if isinstance(m, dict) else None
+            if isinstance(c, str) and hashlib.sha256(c.encode('utf-8')).hexdigest() == message_sha256:
+                return i
+    return None
 
 
 def _attempts(run_dir: Path) -> list[dict]:
@@ -526,7 +541,12 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
     # mid-run intervention arms (G3/F3 and any FG2 arm)
     if row.get('delivered'):
         row['pairing_mode'] = 'triggered'
-        t = row.get('trigger_model_call_index')
+        msg_sha = (rec.get('g') or {}).get('message_sha256') or (rec.get('f3') or {}).get('message_sha256')
+        t_req = first_request_with_message(run_dir, msg_sha)
+        row['trigger_request_index'] = t_req
+        t = t_req if t_req is not None else row.get('trigger_model_call_index')
+        if t_req is None and msg_sha:
+            row['flags'].append('intervention_message_not_found_in_requests')
         if c['run_id'] not in c_req_cache:
             c_req_cache[c['run_id']] = request_hashes(c['dir'])
         reqs_c = c_req_cache[c['run_id']]
