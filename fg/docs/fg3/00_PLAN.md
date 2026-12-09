@@ -84,3 +84,36 @@ These are screens on small samples, not statistical tests.
 eligible tasks after FG2; HuggingFace has no LiveCodeBench release newer than the pinned revision `0fe84c39`
 (last modified 2025-06-05). The formal holdout is reserved from the freshest remainder before any FG3 pilot task is
 drawn; the pilot uses an older pinned shard disjoint from the reservation. See `02_TASK_POOL.md`.
+
+## 6. Amendment A1 (2026-12-08 ~23:55 EST, before any FG3 intervention outcome)
+
+Responds to the Codex pre-results review (`fg3-study/agent-status/CODEX_PREREVIEW.md`). Recorded before the first
+FG3 intervention run (the G3 canary queued after `cen3`).
+
+* **Budget.** User approved the fail-closed `fg3` ledger at 550 requests / $45 conservative (~23:40 EST), asking that
+  development use mocks wherever possible and that paid calls be spent when testing the conditions for real. All
+  F3/G3 code was built and tested with mocks; paid calls are limited to spec authoring for the reliability screen,
+  live dev screens, the pilot and a launch smoke test.
+* **Determinism.** `det4` reproduced 4/4 FG1/FG2 C states byte-for-byte (55 replies + submissions) on the vendored
+  0.40.19 build; `cen3` re-checks one state on the new runner commit. FG2 results on the same states therefore serve as
+  the v1 reference (`G2-replan-v1`, `G2-refresh-v1`, `G2-sham`; one draw each) — a package contrast, not re-run.
+* **Census.** `cen3` (18 consumed dev tasks × seeds 2120/2121) was fixed before any FG3 gate decision or review.
+* **Draw policy.** One independent paid draw per eligible attempt per matched arm. Repeated `G3-replan` draws (2 extra)
+  are pre-selected now on five states chosen for FG2 informativeness (outcome-informed, labelled as such):
+  `abc394_e@2109`, `arc194_c@2108`, `abc389_g@2108`, `abc380_f@2108`, `abc380_g@2110`. Task artifact reuse
+  (spec bundles, plan-v1) is reported separately from review draws.
+* **F reading rules.** Detection is reported over all PPHF states (assigned and checked denominators) and conversion
+  among firings. The ≥ 50 % conversion bar is read as informative only with ≥ 4 distinct PPHF tasks among firings;
+  otherwise "inconclusive". Minimum dev detection (gate fires) ≥ 50 % of checked PPHF states. Alerts are counted per
+  snapshot, state and task before abstention; KEEP on a false alarm is the required behaviour; KEEP on a true PPHF
+  firing is a miss. `STRESS_FAILURE` and `VERIFIER_ERROR` are never semantic firings. F3-blind-gate / F3-example run
+  on exactly the states where F3-verify's gate fired (a deterministic, pre-review function of spec and candidate).
+* **G reading rules.** `G3-defer` is not run live if the exact offline defer simulation (deterministic runs make
+  non-firing states identical to C) shows < 25 % call savings on the combined C states including `cen3`; strict then
+  stays by the pre-stated rule. Valid KEEP replies are tracked separately from invalid replies, timeouts and ledger
+  refusals. Same eligible states for G3-refresh and G3-codeonly.
+* **Operational limits recorded per arm:** action/repair-limit exits vs C, p95 gross latency, outer-timeout kills,
+  validation failures. A sparse cohort (< 4 tasks in a cell) is labelled inconclusive.
+* **Pilot.** Tasks from test3/test4, disjoint from the holdout reservation committed at `6a987b4` (04:10:47Z) before
+  the pilot draw. Pilot A and C may run before the freeze with hidden evaluation sealed; only public trajectories may be
+  inspected before the freeze (trigger census). Every pilot arm that changes behaviour runs live.
