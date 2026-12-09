@@ -117,3 +117,24 @@ FG3 intervention run (the G3 canary queued after `cen3`).
 * **Pilot.** Tasks from test3/test4, disjoint from the holdout reservation committed at `6a987b4` (04:10:47Z) before
   the pilot draw. Pilot A and C may run before the freeze with hidden evaluation sealed; only public trajectories may be
   inspected before the freeze (trigger census). Every pilot arm that changes behaviour runs live.
+
+## 7. Amendment A2 (2026-12-09 ~09:25 EST, before any F3 live-screen or pilot intervention outcome)
+
+* **Incident.** Windows Update (TrustedInstaller, planned OS upgrade) rebooted the host at 03:32:16 EST, killing the
+  GPU chain during `g3d1x` (run `g3d1x-abc389_g-G3-replan-s2108-d3`, partial; rerun by the resumable runner with its
+  paid review served from the bound cache) and this orchestration session; work resumed 09:05. GPU driver 610.88, OS
+  build 26300 and vendored Ollama 0.40.19 were unchanged; `det5` reproduced two det4 states byte-for-byte after the
+  reboot. Codex/Gemini delegation through T3 was unavailable after the restart; the local Codex CLI
+  (`gpt-6.2-sol`) is used for the independent audit.
+* **Decisions from dev evidence (pre-stated rules):**
+  * F3 spec effort stays `low`: offline, F3-spec-v1 compiled on 23/23 dev tasks (24 calls, 1 AST rejection
+    recovered), admitted a reference on 22/23, raised 0 false alarms on 82 hidden-passing candidates and detected
+    17/23 PPHF candidates; the medium-effort comparison would only run if low failed the screen.
+  * `G3-defer` is not run live: the exact offline simulation over 159 C states (incl. `cen3` and sealed `pilot-c`
+    public trajectories) saves 4/71 calls (5.6 %) < 25 %. Strict `G3-replan` stays.
+  * G dev screen (`g3d1r`/`g3d1c`) cleared the pre-stated bar: `G3-replan` 10/13 rescues, 0/13 regressions vs FG2
+    `G2-replan-v1` 10/13, 0 regressions on the same states. `G3-codeonly` also rescued 10/13 (0/8); `G3-refresh`
+    returned KEEP on 18/21 and rescued 1/13.
+* **Pilot interventions** run on the frozen commit: G arms on the 11 pilot-C states with a qualifying public
+  failure, F arms on the 30 states with a public pass (both lists derived from public trajectories only; hidden
+  evaluation of `pilot-a`, `pilot-b`, `pilot-c` stays sealed until all pilot intervention batches finish).
