@@ -107,6 +107,10 @@ F3_ARMS = {'F3-verify': 'verify', 'F3-blind-gate': 'blind-gate', 'F3-example': '
            'F3-audit-pass': 'audit-pass'}
 ARMS |= {arm: (None, None, False) for arm in F3_ARMS}
 # --- end F3 arms ---
+# --- A/B arms ---
+from .ab_arms import AB_ARMS  # noqa: E402  official A (local only) and B (frontier coder), see fg/ab_arms.py
+ARMS |= {arm: (None, None, False) for arm in AB_ARMS}
+# --- end A/B arms ---
 F_DELIVERY_POLICY = {'F-property-v2': 'v2', 'F-sham-v2': 'v2', 'F-oracle-v2': 'v2'}
 VERIFY_DIR = '/workspace/.verify'
 
@@ -325,6 +329,11 @@ def _recipe_upfront(spec, statement, plan_text):
 
 
 def _load_plan(spec, statement, task_id):
+    # --- A/B arms ---
+    if spec.get('arm') in AB_ARMS:
+        from . import ab_arms
+        return ab_arms.load_plan(spec)
+    # --- end A/B arms ---
     # --- G2/C2 arms ---
     c2_mode = G2_C2_ARMS.get(spec.get('arm'), (None, None, None))[0]
     if c2_mode is not None:
@@ -489,6 +498,12 @@ def run_attempt(spec):
     gate = controller = loop_breaker = None
     if ARMS[arm][2]:
         record['interface'] = 'lb-v1'
+    # --- A/B arms ---
+    b_coder = None
+    if arm in AB_ARMS:
+        record['injection'] = None  # official A/B: no guidance block
+        record['guidance'] = {'kind': None, 'triggered': False, 'delivered': False, 'error': None}
+    # --- end A/B arms ---
     started = time.monotonic()
     agent_dir = out / ('agent-' + spec['run_id'])
     try:
@@ -506,15 +521,32 @@ def run_attempt(spec):
         runtime = backend.frozen_runtime(host)
         base, adapter = backend.host_base_function(runtime, host)
         judge = backend.judge_client(study, 'public')
+        # --- A/B arms ---
+        if (spec.get('bench') or {}).get('lane') == 'api':
+            # API lane (B beside a GPU batch): its own judge-public container (same image, same suite bytes), so
+            # its up()/recreate can never kill a GPU run's in-flight judgement.
+            judge.name += '-api'
+        # --- end A/B arms ---
         info = judge.up()
         if task_id not in info.get('tasks', []):
             raise RuntimeError('judge-public does not hold this task')
         record['judge_public'] = {k: info.get(k) for k in ('judge_version', 'suite', 'tests_sha256', 'fingerprint')}
+        # --- bench provenance ---
+        record['judge_public']['container'] = judge.name
+        from . import ab_arms
+        ab_arms.provenance(record, spec, judge)
+        # --- end bench provenance ---
         agent_cls, env_cls = make_classes(runtime, judge=judge, task_id=task_id, attempts=attempts,
                                           guidance_text=plan_text, template=template, gate=gate, controller=controller,
                                           loop_breaker=loop_breaker, f2_controller=f2_controller)
         extra, model_name, lock = {}, MODEL, True
-        if spec.get('coder'):
+        # --- A/B arms ---
+        if arm in AB_ARMS:
+            b_coder, extra, model_name, lock = ab_arms.coder_globals(spec, study, out, base, runtime, record)
+        elif (spec.get('coder') or {}).get('provider') not in (None, 'scripted'):
+            raise ValueError('only arm B may substitute a frontier coder')
+        # --- end A/B arms ---
+        if spec.get('coder') and b_coder is None:
             # Labelled TEST DEVICE only: a scripted coder replaces the local model (no GPU) to exercise the hooks
             # end to end in the real sandbox and judge. Never used for experimental runs.
             if spec['coder'].get('provider') != 'scripted':
@@ -653,6 +685,13 @@ def run_attempt(spec):
         record['frozen_error'] = {k: frozen.get(k) for k in ('error_type', 'error') if frozen.get(k)}
         record['n_actions'], record['n_repairs'] = frozen.get('actions', 0), frozen.get('repairs', 0)
         record['usage']['coding'] = coding_usage(agent_dir)
+        # --- A/B arms ---
+        if b_coder is not None:
+            ab_arms.finalize(record, b_coder)
+        ab_arms.provenance(record, spec, judge, frozen)
+        if arm in AB_ARMS:
+            record['guidance']['delivered'] = False
+        # --- end A/B arms ---
         for key in ('format_errors', 'model_calls', 'token_telemetry_complete', 'sampler_wire_verified', 'inference',
                     'context_events', 'elapsed_seconds', 'profile_config'):
             record[key] = frozen.get(key)
@@ -667,6 +706,11 @@ def run_attempt(spec):
     finally:
         record['wall_seconds'] = round(time.monotonic() - started, 2)
         record['finished_utc'] = utc_now()
+        # --- A/B arms ---
+        if b_coder is not None and 'requests' not in (record.get('coder') or {}):
+            from . import ab_arms
+            ab_arms.finalize(record, b_coder)  # a run that raised still accounts every paid call
+        # --- end A/B arms ---
         (out / 'attempts.jsonl').write_text(''.join(json.dumps(a) + '\n' for a in attempts), encoding='utf-8')
         record['public_attempts'] = len(attempts)
         record['public_trace'] = [{'action': a['action'], 'status': a['result'].get('status'),
