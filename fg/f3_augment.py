@@ -52,6 +52,7 @@ DEFAULT_F3_TIMEOUT = 300
 MAX_WITNESS_INPUT_CHARS = 1_800
 MAX_WITNESS_OUTPUT_CHARS = 900
 MAX_WORDS_VALID = g2_replan.MAX_WORDS_VALID
+MAX_RECHECK_GATE_RUNS = 3  # bounds excluded wall time after a delivered review
 
 VERDICTS = ('KEEP', 'REPAIR')
 ABSTAIN_CLASSES = ('NONE', 'SPEC_BUG')
@@ -744,6 +745,10 @@ class F3Controller:
             self.record['rechecks'].append({'candidate_sha256': cand_sha, 'label': None, 'note': False})
             return None
         if any(r['candidate_sha256'] == cand_sha for r in self.record['rechecks']):
+            return None
+        if sum(r.get('label') is not None for r in self.record['rechecks']) >= MAX_RECHECK_GATE_RUNS:
+            self.record['rechecks'].append({'candidate_sha256': cand_sha, 'label': None, 'note': False,
+                                            'skipped': 'recheck_cap'})
             return None
         res = self._gate(source)
         entry = {'candidate_sha256': cand_sha, 'label': res.get('label'), 'triggering': res.get('triggering'),

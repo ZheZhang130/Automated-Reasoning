@@ -143,7 +143,63 @@ binding (`F3CachedProvider`, fail-closed on mismatch/tamper).
 
 ## 7. Offline reliability (no API spent by this agent)
 
-RESULTS_PLACEHOLDER
+**Status: the paid F3-spec-v1 authoring has NOT been run** — `fg3-study/BUDGET_APPROVED` was absent and the
+`fg3` ledger profile did not yet exist on `origin/feat/csc2108-fg3-final`, so no ledger was touched and $0 was spent.
+What was run (no API): all **28 historical statement-only bundles** re-admitted under the F3 rules and gated on every
+hidden-evaluated, locally public-passing C/B submission for those tasks (FG1/FG2 live C, official C and official B
+from `final-study`; ≤ 6 hidden-pass + ≤ 8 hidden-fail candidates per task; stress policy `record`).
+Artifacts: `E:\CSC2108Local\fg3-study\f3\offline-legacy\f3_offline.{json,md}` (+ compiled banks).
+Command: `python -m fg.f3_offline evaluate --tasks <25 tasks> --sources F2-spec-prop-v1,D2_BUNDLE_V1
+--out E:\CSC2108Local\fg3-study\f3\offline-legacy` (~12 min of sequential light Docker).
+
+| Source (re-admitted under F3 rules) | Tasks | Compile + admission | Ref admitted | Props admitted / quarantined | Hidden-pass states (FA) | PPHF states (detected) | Stress-only labels safe / PPHF |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| FG1 `D2_BUNDLE_V1` (medium, with brute-force reference) | 9 (7 clean + 2 judge-defect) | 9/9 | 9/9 | 54 / 0 | **31 (0)** | **21 (17)** | 0 / 1 |
+| FG2 `F2-spec-prop-v1` (low, property-only, no reference) | 19 | 19/19 | 0 (`unverified`) | 84 / 0 | 64 (**6**: abc383_d 3/3, abc385_e 3/3) | 16 (10) | 1 / 2 |
+
+Judge-defect tasks (abc388_d, abc392_f; D2 source) are excluded above: all 16 of their "hidden-fail" candidates
+(including all three official B submissions at 38/40) gate `PASS`, consistent with the known judge artifacts.
+
+Reading (screening evidence, not population estimates):
+
+* **Compile reliability:** 28/28 historical bundles pass the hardened AST checker and admission (FG2 build failures
+  were 2/21 `__getitem__`; the failing raw responses were not persisted, so the fix is covered by unit tests).
+* **False alarms come from specs without an admitted reference.** With a public-validated brute force (D2 source)
+  the gate raised 0 false alarms on 31 hidden-passing states while detecting 17/21 PPHF states (misses: abc394_f
+  three 38/40 near-pass states; one abc387_f TLE-only state recorded as `STRESS_FAILURE`). The property-only lean
+  bundles reproduce FG2's two bad specs exactly (abc383_d "N ≤ 256" literal and abc385_e "path ⇒ N−5"): admission
+  cannot catch a hand-computed literal without an independent reference, which is why `F3-spec-v1` requires
+  `reference_small` and forbids literals in properties. On this cohort the D2 references never conflicted with a
+  D2 property, so **the quarantine path itself is exercised only by unit tests** (synthetic abc383_d-like case) —
+  its real-world value is the main open question for the F3-spec-v1 authoring run.
+* **Stress policy (decided from evidence):** stress-only failures flagged 3 PPHF states (abc387_f 33/40, arc192_e
+  35/40 ×2) and 1 hidden-passing state (arc196_a 40/40, a Docker-timing TLE). Combined with FG1's live
+  `F-stress` conversion of 0/8 and the absence of a minimal witness, `STRESS_FAILURE` stays non-triggering
+  (`record`); `stress_policy='trigger'` is an implemented, unscreened, separately labelled variant.
+* Against the pre-stated spec-reliability screen (00_PLAN §3: compile ≥ 90 %, FA ≤ 5 % of checked states and on
+  ≤ 1 task): the reference-bearing D2 source passes (100 %, 0/31); the property-only source fails (6/64 = 9.4 % on
+  2 tasks). **F3-spec-v1 itself is unmeasured until the authoring run below.**
+
+### Pending paid step (orchestrator; ≤ 45 calls, ~$0.5–0.9 expected at FG2 lean-to-D2 unit costs)
+
+Requires `E:\CSC2108Local\fg3-study\BUDGET_APPROVED` and the `fg3` ledger profile/ledger from the integration branch
+(the CLI refuses otherwise and never creates a ledger). Low effort on 23 dev tasks (≤ 2 attempts each, every call
+counted, hard cap 45 via `fg3-study\f3\offline_author_calls.json`), medium on 6 for the effort comparison:
+
+```
+set CSC2108_LEDGER_PROFILE=fg3
+set T23=abc376_a,abc376_c,abc379_c,abc380_f,abc380_g,abc382_f,abc383_d,abc384_b,abc385_e,abc387_f,abc389_g,abc391_d,abc393_f,abc394_e,abc394_f,abc397_b,abc398_g,abc399_b,arc186_a,arc191_a,arc191_d,arc192_e,arc196_a
+set T6=abc383_d,abc385_e,abc391_d,abc394_f,abc397_b,abc398_g
+python -m fg.f3_offline author --tasks %T23% --effort low --max-attempts 2
+python -m fg.f3_offline author --tasks %T6% --effort medium --max-attempts 1 --spec-root E:\CSC2108Local\fg3-study\f3\specs-medium
+python -m fg.f3_offline evaluate --tasks %T23% --sources F3-spec-v1 --out E:\CSC2108Local\fg3-study\f3\offline-f3-low
+python -m fg.f3_offline evaluate --tasks %T6% --sources F3-spec-v1 --spec-root E:\CSC2108Local\fg3-study\f3\specs-medium --out E:\CSC2108Local\fg3-study\f3\offline-f3-medium
+```
+
+Choose effort from evidence: keep `low` unless `medium` removes a false alarm or a compile/admission failure on the
+6-task overlap at < 2× cost. Low-effort bundles land in `fg3-study\f3\specs\bundles` and are reused by the live
+screen (cost already paid; the live record reports `reused_bank`/`compiled_cached_bundle` with cost 0 and the bundle
+keeps its historical cost).
 
 ## 8. Literature notes (motivation only; our claims are hypotheses)
 
@@ -171,3 +227,20 @@ RESULTS_PLACEHOLDER
 * The gate runs once (first public pass); a later different candidate is only rechecked after a delivered review.
 * Finite checks are never proof of correctness; `PASS` means "no admitted evidence of a defect".
 * The live F screen (orchestrator GPU runs) is still required for conversion, regressions and calibration of KEEP.
+
+## 10. Live F screen launch (orchestrator)
+
+States: `E:\CSC2108Local\fg3-study\f3\states-dev.json` (FG2 f2s1 8 PPHF + 5 safety states, plus the 5 FG2 pilot
+FA-task safety states abc383_d@2108–2110 / abc385_e@2109–2110 to test KEEP on wrong specs); `role` is a research
+label only. Build and run (after the authoring step, or with lazy authoring inside the runs):
+
+```
+python -m fg.plan_f3 f3dev --states-json E:\CSC2108Local\fg3-study\f3\states-dev.json --study E:\CSC2108Local\fg3-study --out E:\CSC2108Local\fg3-study\plans\f3dev.specs.json
+set CSC2108_LEDGER_PROFILE=fg3
+python -m fg batch E:\CSC2108Local\fg3-study\plans\f3dev.specs.json --outer-timeout 1600
+```
+
+72 specs (18 states × 4 arms). `--outer-timeout 1600` because excluded wall time (≤ 2 spec authorings × 180 s, gate,
+≤ 300 s review, ≤ 3 recheck gates) can push a worst-case run past the default 1100 s. Use `--arms` to subset
+(e.g. `F3-verify,F3-blind-gate` first). Integration smoke (no GPU/API): `set FG_INTEGRATION=1 &&
+set CSC2108_STUDY_ROOT=E:\CSC2108Local\fg3-study && python -m unittest -v fg.test_f3_integration` (3/3 OK).
