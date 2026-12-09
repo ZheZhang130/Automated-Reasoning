@@ -807,7 +807,7 @@ class F3Controller:
                 try:
                     res = public_judge(final_bytes)
                     rec['judged_after_run'] = True
-                    if res.get('code_sha256') not in (None, rec['final_sha256']):
+                    if res.get('code_sha256') != rec['final_sha256']:  # FG3 audit fix: missing digest -> reject
                         status = 'hash_mismatch'
                     else:
                         status = res.get('status')
@@ -851,7 +851,10 @@ def build_controller_from_spec(*, arm: str, spec: dict, study: Path, out_dir: Pa
     name = prov.get('provider', 'api')
     cache_dir = None
     if prov.get('cache', True) and name != 'fixed':
-        cache_dir = Path(prov.get('cache_dir') or study / 'f3' / 'artifacts' / 'review' / name)
+        # FG3 audit fix: one independent review draw per (arm, seed, draw); a byte-identical candidate on another
+        # seed must not replay a review drawn for a different attempt (resume of the same run still replays).
+        cache_dir = (Path(prov.get('cache_dir') or study / 'f3' / 'artifacts' / 'review' / name)
+                     / f"{arm}-s{spec.get('seed')}-d{int(spec.get('draw_index') or 1)}")
     provider = make_provider(name, cache_dir=cache_dir, allow_new=prov.get('allow_new', True),
                              model=prov.get('model', DEFAULT_F3_MODEL), effort=prov.get('effort', DEFAULT_F3_EFFORT),
                              max_completion_tokens=prov.get('max_completion_tokens', DEFAULT_F3_MAX_TOKENS),

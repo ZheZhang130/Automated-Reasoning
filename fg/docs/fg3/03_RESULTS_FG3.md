@@ -1,0 +1,87 @@
+# FG3 — Final F/G development cycle: results and readiness (2026-12-08/09)
+
+**Status:** development screens on consumed tasks plus a fresh 13-task × 3-seed pilot, all on the vendored Ollama
+0.40.19 build (`qwen3.5:9b` digest `56671c2a…3c90`, frozen-v6, 20 actions / 3 repair groups / 600 s / 180 s), frontier
+`gpt-6.2-sol` through the fail-closed `fg3` ledger (user-approved 550 requests / $45 conservative). Counts are small;
+no statistical significance or population pass@1 is claimed. Plan, pre-stated screens and amendments:
+[`00_PLAN.md`](00_PLAN.md) (A1 before any intervention outcome, A2 before any F3 live or pilot intervention outcome).
+
+<!-- SECTIONS FILLED IN ORDER OF EVIDENCE; see the end of the file for what is still pending. -->
+
+## 1. Environment and integrity
+
+* The desktop Ollama app had auto-updated the shared install to 0.40.21. FG3 vendors the official `v0.40.19`
+  Windows release (asset sha256 `0114b9f1…a308`) under `E:\CSC2108Local\vendor\ollama-0.40.19` and serves it on
+  `127.0.0.1:11435`; the user's app (0.40.21, port 11434) was not touched.
+* `det4` reproduced four FG1/FG2 C states byte-for-byte (55 replies + submissions); after the 03:32 Windows Update
+  reboot `det5` reproduced two of them again. Earlier C states are therefore valid matched baselines on this build,
+  and FG2's v1 results on the same states serve as a (one-draw) v1 reference.
+* Incident (A2): Windows Update rebooted the host at 03:32:16 EST; the chain died inside `g3d1x`, the orchestration
+  session stopped until 09:05 (it had also hit the Claude usage limit). The resumable runner renamed the partial run
+  aside and reran it; its review was served from the bound cache.
+* The G3 dev screen passed the analyzer's integrity checks on 67/68 runs (byte-identical local prefix to the paired
+  C run up to the trigger, judged-candidate binding); the 68th, a KEEP run, differs from its FG1 C run only in the
+  `ls -la` dates printed after the trigger (workspace re-created on a different day), with identical submission,
+  exit and hidden verdict. Replayed states are byte-identical only until a timestamp is printed.
+
+## 2. Task pool and holdout (`02_TASK_POOL.md`)
+
+No LiveCodeBench release is newer than the pinned revision. test6 is exhausted by the official study; test5 has
+21 easy / 7 medium / 34 hard unconsumed eligible tasks (6 mediums after the 512 KiB output screen). The holdout
+reservation (103 tasks: all 65 test5/test6 remainders + test4/test3 supplements) was committed (`6a987b4`,
+04:10:47Z) before the pilot draw. Candidate 60-task manifests: **H-fresh** 21/6/33 (test5/test6 only),
+**H-balanced** 20/20/20 (14 mediums from test3/test4: medium difficulty confounded with shard age),
+**H-recent** 20/14/26, **H-hard-heavy** 10/20/30. The user chooses one before any holdout run. The 13 pilot tasks
+(2 E / 5 M from test3, 6 H from test4) are disjoint from the reservation and now consumed. Hidden-input validity
+(the `abc392_f` defect class) is not screened; the protocol pre-registers an arm-blind judge-validity sensitivity.
+
+## 3. Condition F — specification reliability (offline, paid authoring only)
+
+`F3-spec-v1` (statement-only, effort low; properties may not contain hand-computed answers; a literal brute-force
+`reference_small` is required) was authored once per task for 23 consumed dev tasks and admitted locally
+(reference must reproduce every public example it answers; each property must accept every public pair and every
+(generated input, reference output) pair). The gate was then run on every hidden-evaluated public-passing C/B
+candidate available for those tasks (FG1/FG2 live C, official C and B).
+
+| Source | Tasks | Compiled | Ref admitted | Props admitted / quarantined | Hidden-pass states (false alarms) | PPHF states (detected) | Stress-only safe / PPHF | Calls (failed) | $ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **F3-spec-v1 (FG3)** | 23 | 23 | 22 | 89 / 0 | **82 (0)** | **23 (17)** | 0 / 3 | 24 (1) | 0.348 |
+| FG2 `F2-spec-prop-v1` re-gated under F3 rules | 19 | 19 | 0 | 84 / 0 | 64 (6, on 2 tasks) | 16 (10) | 1 / 2 | — | — |
+| FG1 `D2_BUNDLE_V1` (medium, with reference) | 9 | 9 | 9 | 54 / 0 | 31 (0) | 21 (17) | 0 / 1 | — | — |
+
+* The two FG2 false-alarm tasks (`abc383_d`, `abc385_e`) gave 0/6 false alarms under F3-spec-v1. The FG2
+  `__getitem__` AST failures are fixed; the one F3 rejection (`abc391_d`, an `__import_placeholder` name) recovered on
+  the second authoring call, which is counted.
+* No property was quarantined, so the cross-validation rule never had to act on these tasks: the gain over FG2 cannot
+  be attributed to admission versus the prompt's reference requirement and no-literal rule.
+* Mean authoring cost ≈ $0.0145 per task (vs $0.0139 FG2 lean, $0.0302 FG1 D2). Screen (00_PLAN §3): compile
+  ≥ 90 % ✓ (23/23 tasks), false alarms ≤ 5 % ✓ (0/82), detection ≥ 50 % ✓ (17/23). Low effort kept (A2).
+
+## 4. Condition G — dev screen (consumed FG2 states; in-sample for the v2 rules)
+
+States: FG2 `g2a` (8 C-fail + 3 C-pass) and FG2 `pg` (5 C-fail + 10 self-recovering), all det-verified; v1 reference
+= FG2's own runs on the same states (one draw each). Matched controls ran on all 13 C-fail states + 8 pass states
+(3 `g2a` + 5 `pg` self-recoverers chosen by hash). One paid draw per attempt; no cross-seed reuse.
+
+| Arm | Rescues / 13 C-fail | Regressions / C-pass | Decisions | Paid calls | Med gross s |
+|---|---:|---:|---|---:|---:|
+| **`G3-replan`** (v2 rules, strict) | **10/13** | **0/13** | RETAIN 23, REVISE 3, KEEP 0 | 26 | 48.8 |
+| `G3-codeonly` (code, no execution evidence) | 10/13 | 0/8 | RETAIN 18, REVISE 3 | 21 | 52.3 |
+| `G3-refresh` (statement + plan only) | 1/13 | 0/8 | **KEEP 18**, REVISE 3 | 21 | 120.5 |
+| FG2 `G2-replan-v1` (same states, FG2 draw) | 10/13 | 0/13 | — | — | — |
+| FG2 `G2-refresh-v1` | 7/13 | 1/8 | — | — | — |
+| FG2 `G2-sham` | 2/13 | 4/13 | — | — | — |
+
+* **Screen (00_PLAN §3):** `G3-replan` ≥ `G2-replan` − 1 with ≤ 1 regression ✓. The v2 rules neither helped nor hurt
+  measurably on these in-sample states; the two persistent non-rescues (`abc389_g@2108` 9/40, `arc194_c@2108`)
+  and the anchoring case `abc394_e@2109` (14 → 9/40) were not fixed by the anti-anchoring rule.
+* **Evidence vs code visibility:** `G3-codeonly` matched `G3-replan` on every C-fail state. On these states the
+  rescue signal is reproduced by reviewing the failing candidate code against the plan, without the failure
+  report: the public-failure *trigger* still selects the state, but the execution *evidence* added nothing
+  measurable. This is a dev, in-sample, n = 13 contrast.
+* **Refresh with an abstention exit mostly abstains:** asked only for statement + plan, the frontier judged the plan
+  sound and returned KEEP on 18/21 states (nothing delivered, trajectory = C). FG2's v1 refresh, which had to
+  rewrite, rescued 7/13 here; part of that earlier effect therefore looks like a re-delivery/reset effect rather
+  than new information. Matched refresh is a cheap but nearly inert control in this form.
+* **Defer:** the exact offline simulation over 159 deterministic C states saves 4/71 calls (5.6 %), below the 25 %
+  bar; `G3-defer` was not run live and strict stays (A2).
