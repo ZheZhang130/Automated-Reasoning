@@ -108,9 +108,8 @@ F3_ARMS = {'F3-verify': 'verify', 'F3-blind-gate': 'blind-gate', 'F3-example': '
 ARMS |= {arm: (None, None, False) for arm in F3_ARMS}
 # --- end F3 arms ---
 # --- F4 arms ---
-# F4 (FG4): statement-only spec feedback inside the local check loop (fg/f4_tdd.py); rides the F2 hook slot plus one
-# call in _public_judge that may append a section and change only the AGENT-VISIBLE returncode.
-F4_ARMS = {'F4-tdd': 'tdd', 'F4-stress': 'stress', 'F4-tdd-esc': 'tdd-esc'}
+# Statement-only spec feedback in the local check loop.
+from .f4_tdd import F4_ARMS, wait_allowance as f4_wait_allowance  # noqa: E402
 ARMS |= {arm: (None, None, False) for arm in F4_ARMS}
 # --- end F4 arms ---
 # --- A/B arms ---
@@ -151,7 +150,7 @@ def write_workspace_files(container_id, files, timeout=20):
 
 
 def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, gate=None, controller=None,
-                 loop_breaker=None, f2_controller=None):
+                 loop_breaker=None, f2_controller=None, f4_controller=None):
     v3 = runtime.v3
 
     class FGAgent(runtime.Agent):
@@ -189,6 +188,12 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
                 if f2_added:
                     observations = observations + f2_added
             # --- end F2 arms ---
+            # --- F4 arms ---
+            if f4_controller is not None and f4_controller.pending is not None:
+                additions = f4_controller.deliver(
+                    self, write_files_fn=lambda wf: write_workspace_files(self.env.container_id, wf))
+                observations = observations + (additions or [])
+            # --- end F4 arms ---
             if loop_breaker is not None:
                 lb_added = loop_breaker.after_step(self, message, attempts=attempts, evidence_event=ev,
                                                    suppress_delivery=bool(g_added))
@@ -222,6 +227,10 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
             if f2_controller is not None:
                 extra += int(f2_controller.max_wait_seconds) + 300
             # --- end F2 arms ---
+            # --- F4 arms ---
+            if f4_controller is not None:
+                extra += f4_wait_allowance(f4_controller.arm) + 300
+            # --- end F4 arms ---
             if extra and isinstance(kwargs.get('container_timeout'), str):
                 seconds = int(kwargs['container_timeout'].rstrip('s'))
                 kwargs['container_timeout'] = f'{seconds + extra}s'
@@ -258,20 +267,21 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
         # --- F4 arms ---
         def _f4_check(self, result, source, digest, returncode):
             """One F4 call: ``(extra_text, agent_returncode)``; its wall time is excluded from the local clocks."""
-            started_mono, started_wall = time.monotonic(), time.time()
-            extra, visible = '', returncode
+            from .f4_tdd import compose_output
+            started = time.perf_counter()
             try:
-                extra, visible = f2_controller.on_public_check(
-                    result=result, source=source or b'', digest=digest or '', budget=self.budget,
-                    deadline=self.deadline, write_files_fn=lambda wf: write_workspace_files(self.container_id, wf))
+                extra, visible = f4_controller.on_public_check(
+                    result=result, source=source, digest=digest, budget=self.budget, deadline=self.deadline)
+                return compose_output(result.get('report', ''), extra), visible, bool(extra)
             except Exception as error:  # never break the run: C's output, logged
-                f2_controller.record['errors'].append(f'runner: {type(error).__name__}: {error}'[:300])
-                extra, visible = '', returncode
+                f4_controller.record['errors'].append(f'runner: {type(error).__name__}: {error}'[:300])
+                return result.get('report', ''), returncode, False
             finally:
-                self.deadline += time.monotonic() - started_mono
-                if self.fg_agent is not None and hasattr(self.fg_agent, '_start_time'):
-                    self.fg_agent._start_time += time.time() - started_wall
-            return extra, (visible if extra else returncode)
+                elapsed = time.perf_counter() - started
+                f4_controller.hook_seconds += elapsed
+                self.deadline += elapsed
+                if isinstance(getattr(self.fg_agent, '_start_time', None), (int, float)):
+                    self.fg_agent._start_time += elapsed
         # --- end F4 arms ---
 
         def _public_judge(self, command):
@@ -309,12 +319,10 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
                     report = report.rstrip() + '\n\n' + text.strip() + '\n'
             visible_returncode, f4_info = returncode, None
             # --- F4 arms ---
-            if f2_controller is not None and getattr(f2_controller, 'is_f4', False):
-                from .f4_tdd import compose_output
-                f4_extra, visible_returncode = self._f4_check(result, source, digest, returncode)
-                report = compose_output(report, f4_extra)
+            if f4_controller is not None:
+                report, visible_returncode, delivered = self._f4_check(result, source, digest, returncode)
                 f4_info = {'public_returncode': returncode, 'agent_returncode': visible_returncode,
-                           'report': bool(f4_extra)}
+                           'report': delivered}
             # --- end F4 arms ---
             output = {'output': report, 'returncode': visible_returncode, 'exception_info': ''}
             event = {'command': command, 'action': self.budget.actions, 'elapsed_seconds': time.monotonic() - started,
@@ -515,7 +523,6 @@ def _f3_finish(record, f3c, agent_dir, judge, task_id):
 
 # --- F4 arms ---
 def _build_f4_hook(spec, study, out, statement, plan_text, task_id):
-    """F4 controller (duck-typed like the F2/F3 controllers; rides the F2 hook slot)."""
     if spec['arm'] not in F4_ARMS:
         return None
     from . import f4_tdd
@@ -524,24 +531,25 @@ def _build_f4_hook(spec, study, out, statement, plan_text, task_id):
 
 
 def _f4_finish(record, f4c, agent_dir, judge, task_id):
-    """Relabel the F4 record and apply spec-aware acceptance (public + spec evidence only) to agent_dir/solution.py."""
-    prev = record.pop('f2', None) or {}
+    """Apply public and spec acceptance before the runner writes submission.py."""
     solution = agent_dir / 'solution.py'
     final = solution.read_bytes() if solution.exists() else None
     chosen, acc = f4c.choose_submission(final, public_judge=lambda b: judge.run(task_id, b, timeout=120.0))
-    if acc.get('replaced') and chosen:
+    if acc['replaced'] and chosen is not None:
         if final is not None:
             shutil.copyfile(solution, agent_dir / 'solution.pre_f4_select.py')
         solution.write_bytes(chosen)
-    record['f4'] = f4c.finalize() | {k: prev.get(k) for k in ('trajectory_message_count', 'event_count')}
-    f4 = record['f4']
-    record['gate_seconds'] = f4.get('gate_seconds')
-    record['guidance'] = dict(record.get('guidance') or {}) | {
-        'kind': 'f4:' + f4c.arm, 'reports_delivered': f4.get('reports_delivered', 0),
-        'components': f4.get('components'), 'escalation_reached': f4.get('escalation_reached'),
-        'escalated': bool((f4.get('escalation') or {}).get('requested')),
-        'delivered': bool(f4.get('delivered')), 'replaced_by_acceptance': bool(acc.get('replaced')),
-        'differs_from_public_only': bool(acc.get('differs_from_public_only'))}
+    f4 = record['f4'] = f4c.finalize(gross=record.get('local_coding_seconds'),
+                                    net=record.get('local_coding_seconds_net'))
+    esc = f4['escalation'] or {}
+    record.update(gate_seconds=f4['gate_seconds'], spec_author_seconds=f4['spec_author_seconds'],
+                  frontier_wait_seconds=f4['frontier_wait_seconds'])
+    record['guidance'] = {
+        'kind': 'f4:' + f4c.arm, 'reports_delivered': f4['reports_delivered'], 'components': f4['components'],
+        'escalation_reached': bool(f4['escalation_point']), 'escalated': bool(esc.get('requested')),
+        'delivered': bool(f4['reports_delivered'] or esc.get('delivered')),
+        'replaced_by_acceptance': acc['replaced'], 'differs_from_public_only': acc['differs_from_public_only']}
+    record['usage']['guidance'] = f4c.usage_guidance
 # --- end F4 arms ---
 
 
@@ -563,7 +571,7 @@ def run_attempt(spec):
               'usage': {'coding': [], 'guidance': []}, 'host_identity': host_identity(), 'host_backend': host.backend,
               'started_utc': utc_now(), 'source': source_state(), 'injection': 'inject-v1'}
     attempts = []
-    gate = controller = loop_breaker = None
+    gate = controller = loop_breaker = f4_controller = None
     if ARMS[arm][2]:
         record['interface'] = 'lb-v1'
     # --- A/B arms ---
@@ -587,8 +595,7 @@ def run_attempt(spec):
             f2_controller = _build_f3_hook(spec, study, out, statement, plan_text, task_id)
         # --- end F3 arms ---
         # --- F4 arms ---
-        if f2_controller is None:
-            f2_controller = _build_f4_hook(spec, study, out, statement, plan_text, task_id)
+        f4_controller = _build_f4_hook(spec, study, out, statement, plan_text, task_id)
         # --- end F4 arms ---
         runtime = backend.frozen_runtime(host)
         base, adapter = backend.host_base_function(runtime, host)
@@ -610,7 +617,8 @@ def run_attempt(spec):
         # --- end bench provenance ---
         agent_cls, env_cls = make_classes(runtime, judge=judge, task_id=task_id, attempts=attempts,
                                           guidance_text=plan_text, template=template, gate=gate, controller=controller,
-                                          loop_breaker=loop_breaker, f2_controller=f2_controller)
+                                          loop_breaker=loop_breaker, f2_controller=f2_controller,
+                                          f4_controller=f4_controller)
         extra, model_name, lock = {}, MODEL, True
         # --- A/B arms ---
         if arm in AB_ARMS:
@@ -751,10 +759,14 @@ def run_attempt(spec):
             _f3_finish(record, f2_controller, agent_dir, judge, task_id)
         # --- end F3 arms ---
         # --- F4 arms ---
-        if f2_controller is not None and getattr(f2_controller, 'is_f4', False):
-            _f4_finish(record, f2_controller, agent_dir, judge, task_id)
+        if f4_controller is not None:
+            excluded += f4_controller.hook_seconds
         # --- end F4 arms ---
         record['local_coding_seconds_net'] = round(record['local_coding_seconds'] - excluded, 2)
+        # --- F4 arms ---
+        if f4_controller is not None:
+            _f4_finish(record, f4_controller, agent_dir, judge, task_id)
+        # --- end F4 arms ---
         record['frozen_result'] = str(agent_dir / 'result.json')
         record['raw_exit_status'] = frozen.get('status')
         record['exit_status'] = exit_status(frozen)
@@ -779,6 +791,11 @@ def run_attempt(spec):
             record['submission_sha256'] = sha256_file(out / 'submission.py')
     except Exception as error:
         record['setup_error'] = f'{type(error).__name__}: {error}'
+        # --- F4 arms ---
+        if f4_controller is not None and 'f4' not in record:
+            record['f4'] = f4_controller.finalize()
+            record['usage']['guidance'] = f4_controller.usage_guidance
+        # --- end F4 arms ---
     finally:
         record['wall_seconds'] = round(time.monotonic() - started, 2)
         record['finished_utc'] = utc_now()
@@ -798,6 +815,10 @@ def run_attempt(spec):
 
 
 def run_child(spec, timeout=1100):
+    # --- F4 arms ---
+    if spec.get('arm') in F4_ARMS:
+        timeout += f4_wait_allowance(spec['arm'])
+    # --- end F4 arms ---
     out = Path(spec['output'])
     out.parent.mkdir(parents=True, exist_ok=True)
     spec_path = out.parent / (out.name + '.spec.json')
