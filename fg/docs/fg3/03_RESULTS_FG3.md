@@ -113,3 +113,44 @@ Specs were the offline-authored F3-spec-v1 bundles (one lazy authoring for `abc3
   0 false alarms ✓. Integrity: 32/32 pairing checks (byte-identical prefix to C through the first public pass).
 * Economics: 15 reviews, $0.0144 mean (11.3 s median latency); specs $0.0145 per task, authored once per task.
 * Mechanism controls (`F3-blind-gate`, `F3-example` on the same 15 fired states) are reported in §7.
+
+## 6. Fresh pilot (13 outcome-blind tasks × 3 seeds = 39 attempts; frozen at `36f1a69`, hidden scores sealed until all intervention batches finished)
+
+Tasks: 2 easy / 5 medium (test3) and 6 hard (test4), disjoint from the reserved holdout. Every arm that changes
+behaviour ran live on the states where its trigger can fire (G: 11 states with a qualifying public failure; F: 30
+states with a public pass); the other cells are identical to C by construction and are carried forward, listed in
+`fg3-study\plans\pilot-carry-forward.json`. Pairing: every delivered G/F run reproduced C byte-for-byte up to its
+trigger; one non-delivered `G3-refresh` run hit an Ollama connection reset on its final call (submission and hidden
+result identical to C; logged as an infra incident).
+
+| Arm | Full-pilot passes | Δ vs C | Rescues / C-fail | Regressions / C-pass | Paid calls | Actual amortized $/att | Cold $/att |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| B (frontier writes code) | **39/39** | +13 | 13/13 | 0/26 | 118 | 0.0093 | 0.0093 |
+| C (plan-v1) | 26/39 | — | — | — | 0 (+13 plans) | 0.0031 | 0.0094 |
+| **G = `G3-replan`** | **35/39** | **+9** | 9/11 triggered (9/13) | 0/0 triggered | 11 | **0.0067** | 0.0130 |
+| `G3-codeonly` | 36/39 | +10 | 10/11 | 0/0 | 11 | 0.0067 | 0.0129 |
+| `G2-replan-v1` (fresh draws) | 34/39 | +8 | 8/11 | 0/0 | 11 | 0.0064 | 0.0127 |
+| `G3-refresh` | 26/39 | 0 | 0/11 (KEEP 11/11) | 0 | 11 | 0.0055 | 0.0118 |
+| **F = `F3-verify`** | **26/39** | **0** | 0/4 PPHF (gate: STRESS_FAILURE on all 4, not a trigger) | 0/26 | 0 (+12 specs) | 0.0073 | 0.0193 |
+| `F3-audit-pass` | 30/39 | +4 | 4/4 PPHF | **0/26** (KEEP 26/26) | 30 | 0.0093 | 0.0153 |
+
+Amortized = actual pilot spend (plan-v1 once per task, specs once per task, every review) / 39; cold = every attempt
+pays its task's full artifacts. Token-derived standard USD. A (local alone) is reported in §6.2 when scored.
+
+### 6.1 Reading against the pre-stated pilot screens (00_PLAN §3)
+
+* **G — ready.** G3-replan rescued 9/11 triggered C failures (≥ 50 % and ≥ 2 ✓); no eligible C-pass state triggered,
+  so the regression bar is vacuously met (0/0) and pilot harm is unmeasured beyond the 28 untouched states; it beat
+  G3-refresh on net passes (35 vs 26 ✓). G2-sham was not re-run (FG2 established it as harmful). The two
+  non-rescues hit the repair limit (`abc370_e@2108`, `arc182_d@2108`).
+* **v1 vs v2 on fresh draws:** G3-replan 9/11 vs G2-replan-v1 8/11 — a one-state difference, within draw noise.
+* **Execution evidence vs code review:** G3-codeonly 10/11 vs G3-replan 9/11 on the pilot and 10/13 vs 10/13 on dev.
+  Across 24 triggered states, withholding the failure report did not reduce rescues. G's effect is reproduced by a
+  failure-*triggered* frontier code review; the execution *details* are not shown to matter.
+* **F — reliable but did not act on the pilot.** Specs compiled for 12/12 public-passing tasks (12 calls, 0
+  failures), 0 false alarms on 26 hidden-passing states (✓), 0 regressions (✓). All 4 pilot PPHF states were
+  timeouts on large inputs (`abc372_f` ×2, `arc182_e` ×2: C 6/25 and 3/25 hidden); the gate labelled exactly these 4
+  `STRESS_FAILURE`, which the pre-registered `record` policy does not act on. Semantic PPHF detection on the fresh
+  pilot is therefore 0/4 and F3-verify's pilot conversion is unmeasured (no firing).
+* **The deployable no-gate review behaved well with its abstention exit:** `F3-audit-pass` returned KEEP on 26/26
+  passing states (FG2's blind-pass without KEEP regressed 2/25) and repaired 4/4 PPHF states, at 30 calls.
