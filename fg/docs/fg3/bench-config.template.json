@@ -5,38 +5,122 @@
  "study": "E:\\CSC2108Local\\fg3-bench-study",
  "cohort": "fg3-bench-v1",
  "task_manifest": "E:\\CSC2108Local\\fg3-bench-study\\freeze\\task-manifest.json",
- "seeds": [2108, 2109, 2110],
+ "seeds": [
+  2108,
+  2109,
+  2110
+ ],
  "ledger_profile": "fg3-bench",
  "plan_dir": "E:\\CSC2108Local\\fg3-bench-study\\guidance\\bench-plans",
  "state_prefix": "BENCH",
- "include": ["A", "B", "C", "F", "G"],
+ "include": [
+  "A",
+  "B",
+  "C",
+  "F",
+  "G"
+ ],
  "arms": {
-  "A": {"arm": "A"},
-  "B": {"arm": "B", "lane": "api", "coder": {"provider": "api", "max_requests": 28, "purpose": "fg3 bench B"}},
-  "C": {"arm": "C", "plan": true},
-  "F": {"arm": "F3-verify", "plan": true, "outer_timeout_extra": 600,
-        "extra": {"f3": {"prompt_id": "F3-review-v1",
-                         "prompt_sha256": "b8786749ca360403bcc8f96384083ec1e8c710516f09b4177708ca316dc96ecc",
-                         "stress_policy": "record", "max_recheck_notes": 1, "judge_time_limit_s": 6.0,
-                         "provider": {"provider": "api", "model": "gpt-6.2-sol", "effort": "medium", "cache": true,
-                                      "allow_new": true, "api_model": "gpt-6.2-sol"},
-                         "spec_prompt_id": "F3-spec-v1",
-                         "spec_prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
-                         "lazy_author": true, "spec_effort": "low", "max_author_attempts": 2,
-                         "spec_dir": "{study}\\f3\\specs"}}},
-  "G": {"arm": "G3-replan", "plan": true, "outer_timeout_extra": 330,
-        "extra": {"draw_index": 1,
-                  "g3": {"trigger_policy": "strict", "draw_index": 1,
-                         "provider": {"provider": "api", "purpose": "fg3-bench G3-replan"}}}},
-  "Gcode": {"arm": "G3-codeonly", "plan": true, "role": "control", "outer_timeout_extra": 330,
-            "extra": {"draw_index": 1,
-                      "g3": {"trigger_policy": "strict", "draw_index": 1,
-                             "provider": {"provider": "api", "purpose": "fg3-bench G3-codeonly"}}}},
-  "Faudit": {"arm": "F3-audit-pass", "plan": true, "role": "control", "outer_timeout_extra": 600,
-             "extra": {"f3": {"prompt_id": "F3-review-blind-v1",
-                              "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
-                              "stress_policy": "record", "max_recheck_notes": 1, "judge_time_limit_s": 6.0,
-                              "provider": {"provider": "api", "model": "gpt-6.2-sol", "effort": "medium",
-                                           "cache": true, "allow_new": true, "api_model": "gpt-6.2-sol"}}}}
+  "A": {
+   "arm": "A"
+  },
+  "B": {
+   "arm": "B",
+   "lane": "api",
+   "coder": {
+    "provider": "api",
+    "max_requests": 28,
+    "purpose": "fg3 bench B"
+   }
+  },
+  "C": {
+   "arm": "C",
+   "plan": true
+  },
+  "F": {
+   "arm": "F3-verify",
+   "plan": true,
+   "outer_timeout_extra": 600,
+   "extra": {
+    "f3": {
+     "prompt_id": "F3-review-v1",
+     "prompt_sha256": "b8786749ca360403bcc8f96384083ec1e8c710516f09b4177708ca316dc96ecc",
+     "stress_policy": "trigger",
+     "max_recheck_notes": 1,
+     "judge_time_limit_s": 6.0,
+     "provider": {
+      "provider": "api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "cache": true,
+      "allow_new": true,
+      "api_model": "gpt-6.2-sol"
+     },
+     "spec_prompt_id": "F3-spec-v1",
+     "spec_prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+     "lazy_author": true,
+     "spec_effort": "low",
+     "max_author_attempts": 2,
+     "spec_dir": "{study}\\f3\\specs"
+    }
+   },
+   "_note": "A4: stress_policy trigger (pre-registered record policy is reconstructed exactly: = C on STRESS_FAILURE-only cells)"
+  },
+  "G": {
+   "arm": "G3-replan",
+   "plan": true,
+   "outer_timeout_extra": 330,
+   "extra": {
+    "draw_index": 1,
+    "g3": {
+     "trigger_policy": "strict",
+     "draw_index": 1,
+     "provider": {
+      "provider": "api",
+      "purpose": "fg3-bench G3-replan"
+     }
+    }
+   }
+  },
+  "Gcode": {
+   "arm": "G3-codeonly",
+   "plan": true,
+   "role": "control",
+   "outer_timeout_extra": 330,
+   "extra": {
+    "draw_index": 1,
+    "g3": {
+     "trigger_policy": "strict",
+     "draw_index": 1,
+     "provider": {
+      "provider": "api",
+      "purpose": "fg3-bench G3-codeonly"
+     }
+    }
+   }
+  },
+  "Faudit": {
+   "arm": "F3-audit-pass",
+   "plan": true,
+   "role": "control",
+   "outer_timeout_extra": 600,
+   "extra": {
+    "f3": {
+     "prompt_id": "F3-review-blind-v1",
+     "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
+     "stress_policy": "record",
+     "max_recheck_notes": 1,
+     "judge_time_limit_s": 6.0,
+     "provider": {
+      "provider": "api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "cache": true,
+      "allow_new": true,
+      "api_model": "gpt-6.2-sol"
+     }
+    }
+   }
+  }
  }
 }

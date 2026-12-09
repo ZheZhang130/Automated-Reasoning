@@ -157,3 +157,20 @@ FG3 intervention run (the G3 canary queued after `cen3`).
   stricter post-run digest check; in f3dv there were 0 review cache hits and 1 rollback,
   `abc394_f@2110`, whose final candidate had an in-run public verdict (`candidate_failure`), so the digest change
   would not have altered it; correction recorded 11:20 after checking the run records).
+
+## 9. Amendment A4 — benchmark F definition (2026-12-09 ~14:30 EST, after the pilot was unsealed; OUTCOME-INFORMED)
+
+* Pilot: all 4 public-pass/hidden-fail states were large-input timeouts, labelled `STRESS_FAILURE` by the F3 gate and
+  left alone under the pre-registered `record` policy (F3-verify 26/39 = C). Across F3-spec-v1 evidence the stress
+  label has so far marked only hidden failures: offline 3 stress-only labels, all on PPHF candidates, and 0 on 82
+  hidden-passing candidates; dev live 0 on 15 safety states; pilot 4/4 PPHF and 0/26 hidden-passing states.
+* Outcome-informed dev screen `f3ds` (consumed pilot states, labelled, not pilot evidence): `F3-verify` with
+  `stress_policy='trigger'` repaired 4/4 of those states (2 tasks).
+* **Recommendation for the benchmark:** primary F = `F3-verify` with `stress_policy='trigger'` (a stress failure on a
+  validated maximum-size input also triggers the single review; its packet names the timeout and the input head, never
+  a full stress input). The pre-registered `record` policy is reported as a secondary F arm reconstructed *exactly* from
+  the same runs: on cells whose gate label is `STRESS_FAILURE` it equals C (nothing delivered; deterministic
+  identical prefix), elsewhere the runs are identical. Risks disclosed: the choice is informed by 4 states on 2 consumed
+  tasks; Docker timing could raise false stress alarms on passing programs (backstops: KEEP and public-only rollback);
+  stress-triggered conversion has not been seen on fresh tasks.
+* No other definition changes. G stays `G3-replan` strict.
