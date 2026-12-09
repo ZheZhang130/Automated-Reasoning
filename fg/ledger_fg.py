@@ -28,11 +28,20 @@ PROFILES = {
     'fg': (40, 10.0, Path(r'E:\CSC2108Local\fg-study\api-ledger-fg.json')),
     'fg2': (250, 25.0, Path(r'E:\CSC2108Local\fg2-study\api-ledger-fg2.json')),
 }
-PROFILE = os.environ.get('CSC2108_LEDGER_PROFILE', 'fg')
+# --- FG3 bench profiles ---
+# PROPOSED hard caps (ceilings, not spend), added by the benchmark agent; they take effect only if no other FG3 block
+# defines the same name, and paid launches stay gated by the orchestrator's BUDGET_APPROVED marker (preflight).
+# 'fg3' = dev screens + 13-task pilot (A/B/C/F/G live); 'fg3-bench' = the 60-task x 3-seed benchmark
+# (estimates: fg/docs/fg3/04_BENCHMARK_PROTOCOL.md section 9). Raising a cap is a reviewed code change.
+PROFILES.setdefault('fg3', (600, 60.0, Path(r'E:\CSC2108Local\fg3-study\api-ledger-fg3.json')))
+PROFILES.setdefault('fg3-bench', (2000, 150.0, Path(r'E:\CSC2108Local\fg3-bench-study\api-ledger-fg3-bench.json')))
+# --- end FG3 bench profiles ---
+PROFILE =os.environ.get('CSC2108_LEDGER_PROFILE', 'fg')
 if PROFILE not in PROFILES:
     raise RuntimeError(f'Unknown CSC2108_LEDGER_PROFILE={PROFILE!r}')
 HARD_MAX_REQUESTS, HARD_MAX_USD, CANONICAL_LEDGER = PROFILES[PROFILE]
 MAX_INPUT_CHARS = 60000
+B_MAX_INPUT_CHARS = 240000  # A/B arms: ~ official budget.WORST_INPUT_TOKENS['coder'] (30k tokens) at >= 4 chars/token
 PINNED_API_MODEL = 'gpt-6.2-sol'
 MAX_COMPLETION_TOKENS = 8000
 SCHEMA = 'csc2108-fg-ledger-v1'
@@ -171,13 +180,19 @@ def _transport(request, timeout):  # replaced in tests; the only network call in
 
 
 def api_chat(*, messages, entry, ledger_path=CANONICAL_LEDGER, max_completion_tokens=6000, effort='medium',
-             timeout=300, allow_noncanonical=False, transport=None):
-    """One reserved, ledgered chat completion. No retries and no fallback; failures stay counted."""
+             timeout=300, allow_noncanonical=False, transport=None, max_input_chars=None):
+    """One reserved, ledgered chat completion. No retries and no fallback; failures stay counted.
+
+    ``max_input_chars`` (A/B arms): condition B sends the whole agent transcript each turn, as official B did, so it
+    may raise the input cap up to ``B_MAX_INPUT_CHARS``; the conservative bound still prices every input byte."""
     if not isinstance(max_completion_tokens, int) or not 0 < max_completion_tokens <= MAX_COMPLETION_TOKENS:
         raise LedgerRefusal(f'max_completion_tokens must be in (0, {MAX_COMPLETION_TOKENS}]')
+    cap = MAX_INPUT_CHARS if max_input_chars is None else max_input_chars
+    if (not isinstance(cap, int) or isinstance(cap, bool) or not 0 < cap <= B_MAX_INPUT_CHARS):
+        raise LedgerRefusal(f'max_input_chars must be in (0, {B_MAX_INPUT_CHARS}]')
     characters = sum(len(m.get('content') or '') for m in messages)
-    if characters > MAX_INPUT_CHARS:
-        raise LedgerRefusal(f'input {characters} characters exceeds cap {MAX_INPUT_CHARS}')
+    if characters > cap:
+        raise LedgerRefusal(f'input {characters} characters exceeds cap {cap}')
     if transport is None and allow_noncanonical:
         raise LedgerRefusal('non-canonical ledgers are for tests with a fake transport only')
     ledger = FGLedger(ledger_path, allow_noncanonical=allow_noncanonical)
