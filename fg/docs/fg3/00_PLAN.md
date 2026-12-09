@@ -174,3 +174,10 @@ FG3 intervention run (the G3 canary queued after `cen3`).
   tasks; Docker timing could raise false stress alarms on passing programs (backstops: KEEP and public-only rollback);
   stress-triggered conversion has not been seen on fresh tasks.
 * No other definition changes. G stays `G3-replan` strict.
+
+## 10. Correction to A4 (2026-12-09 ~15:10 EST, after the final Codex audit)
+
+The A4 text calls the `record`-policy secondary "reconstructed exactly". It is a matched-C counterfactual: it assumes
+deterministic, delivery-free trajectories on stress-only cells and stable gate classifications, and it cannot recover
+that policy's own latency or verifier telemetry. If an exact comparison is required, run `record` live as a control.
+Amendment timestamps in UTC are tabulated in `03_RESULTS_FG3.md` §11.

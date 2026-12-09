@@ -633,11 +633,17 @@ class Preflight(Tmp):
         bundle = self.study / 'bundles' / task
         bundle.mkdir(parents=True)
         (bundle / 'task.json').write_text('{"x": 1}', encoding='utf-8')
-        (self.study / 'judge' / 'tasks' / task).mkdir(parents=True)
+        (self.study / 'judge' / 'tasks' / task / 'tests' / 'public').mkdir(parents=True)
+        (self.study / 'judge' / 'tasks' / task / 'tests' / 'public' / '01.in').write_text('1\n', encoding='utf-8')
         (self.study / 'judge' / 'hidden' / task).mkdir(parents=True)
+        (self.study / 'judge' / 'hidden' / task / '01.in').write_text('2\n', encoding='utf-8')
+        from guided_agent.tasks import build_data_module
+        bd = build_data_module()
         digest = hashlib.sha256((bundle / 'task.json').read_bytes()).hexdigest()
         (self.study / 'tasks-manifest.json').write_text(json.dumps({'tasks': {task: {
-            'bundle_sha256': {'task.json': digest}, 'public_sha256': 'p', 'hidden_sha256': 'h'}}}), encoding='utf-8')
+            'bundle_sha256': {'task.json': digest},
+            'public_sha256': bd.sha256_dir(self.study / 'judge' / 'tasks' / task / 'tests' / 'public'),
+            'hidden_sha256': bd.sha256_dir(self.study / 'judge' / 'hidden' / task)}}}), encoding='utf-8')
         self.specs = [{'run_id': 'r1', 'task_id': task, 'arm': 'A', 'seed': 2108, 'batch': 'b', 'study': str(self.study),
                        'ledger_profile': 'fg3', 'output': str(self.study / 'runs' / 'b' / 'r1'),
                        'bench': {'lane': 'gpu'}}]
@@ -672,7 +678,9 @@ class Preflight(Tmp):
         (self.tmp / 'fg').mkdir(exist_ok=True)
         (self.tmp / 'fg' / 'prompt.txt').write_text('frozen', encoding='utf-8')
         self.tm = self.tmp / 'task-manifest.json'
-        self.tm.write_text(json.dumps({'tasks': [{'task_id': 'lcb-atcoder-abc001_a', 'hidden_sha256': 'h'}]}),
+        built = json.loads((self.study / 'tasks-manifest.json').read_text(encoding='utf-8'))['tasks']
+        self.tm.write_text(json.dumps({'tasks': [{'task_id': 'lcb-atcoder-abc001_a',
+                                                  'hidden_sha256': built['lcb-atcoder-abc001_a']['hidden_sha256']}]}),
                            encoding='utf-8')
         self.specs_path = self.tmp / 'bench-gpu-s2108.specs.json'
         self.specs_path.write_text(json.dumps(self.specs), encoding='utf-8')

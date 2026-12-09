@@ -20,7 +20,7 @@ abstaining blind review at every public pass (`F3-audit-pass`) is a separately l
    (`<task>.f3.fail<k>.json`) and counted, and a task whose authorings all failed is never re-paid by later seeds.
    Spec authoring, compilation and gate wall time are excluded from the local clock (deadline and agent start move
    forward) and recorded as `spec_author_seconds` / `verification_seconds`.
-3. **Admission (deterministic, public examples only, §3).** Two independently written statement-only artifacts —
+3. **Admission (deterministic, public examples only, §3).** Two statement-only artifacts written in the same authoring response —
    relational properties and a literal brute-force reference — must agree with the public examples and with each
    other before either may trigger anything.
 4. **Gate (§4)** classifies the candidate into exactly one of six labels; only verified property violations and
@@ -93,7 +93,7 @@ subprocess (with its own timeout) per call.
 | each `POST-k` | accepts every public (input, expected) pair and, when the reference is admitted, every (generated input, reference output) pair | quarantined (`rejects_public_example` / `rejects_reference_output`); an exception on any admission pair quarantines every property |
 | reference vs properties | — | if the admitted reference conflicts with a strict majority (≥ 2 properties) of the publicly admitted properties, the **reference** is quarantined instead (two independent artifacts disagree; the property set is the larger body of evidence) |
 
-This dual-artifact cross-validation is our core reliability hypothesis. It is *motivated by*, not established by,
+This dual-artifact cross-validation is our core reliability hypothesis. Note (FG3 final audit): validator, properties and reference come from one model response, so their agreement checks internal consistency, not independent confirmation; a shared misreading of the statement can pass admission. It is *motivated by*, not established by,
 prior work (§8). Quarantine never deletes anything: banks keep `declared`, `admitted`, `quarantined` with reasons
 and witnesses, so a SPEC_BUG is auditable.
 
@@ -168,7 +168,7 @@ Reading (screening evidence, not population estimates):
   the gate raised 0 false alarms on 31 hidden-passing states while detecting 17/21 PPHF states (misses: abc394_f
   three 38/40 near-pass states; one abc387_f TLE-only state recorded as `STRESS_FAILURE`). The property-only lean
   bundles reproduce FG2's two bad specs exactly (abc383_d "N ≤ 256" literal and abc385_e "path ⇒ N−5"): admission
-  cannot catch a hand-computed literal without an independent reference, which is why `F3-spec-v1` requires
+  cannot catch a hand-computed literal without a separately written reference, which is why `F3-spec-v1` requires
   `reference_small` and forbids literals in properties. On this cohort the D2 references never conflicted with a
   D2 property, so **the quarantine path itself is exercised only by unit tests** (synthetic abc383_d-like case) —
   its real-world value is the main open question for the F3-spec-v1 authoring run.

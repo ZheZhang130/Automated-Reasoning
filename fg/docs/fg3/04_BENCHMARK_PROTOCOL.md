@@ -16,7 +16,7 @@ the same pinned runner, judge and model. No outcome is imputed from C or from an
 | primary | A | `A` | gpu | local Qwen alone, frozen `{{task}}` first message (official A) |
 | primary | B | `B` | api | `gpt-6.2-sol` is the coder through the same agent interface (official B; `fg/ab_arms.py`) |
 | primary | C | `C` | gpu | plan-v1 (one per task, shared by seeds and by C/F/G) via `inject-v1` (official C) |
-| primary | F | `F3-verify` | gpu | at the first authoritative public pass: lazy per-task statement-only spec `F3-spec-v1` (effort low, ≤ 2 authoring calls/task, reused by all seeds), dual-artifact admission, gate; only VERIFIED_PROPERTY_VIOLATION / BOUNDED_ORACLE_MISMATCH (and, under A4, STRESS_FAILURE on a validated max-size input) trigger ≤ 1 `F3-review-v1` call (KEEP/SPEC_BUG deliver nothing); ≤ 1 local recheck note; public-only rollback; **stress `trigger`** (A4, outcome-informed; the pre-registered `record` policy is a secondary F arm reconstructed exactly from the same runs: = C on cells whose gate label is STRESS_FAILURE) |
+| primary | F | `F3-verify` | gpu | at the first authoritative public pass: lazy per-task statement-only spec `F3-spec-v1` (effort low, ≤ 2 authoring calls/task, reused by all seeds), dual-artifact admission, gate; only VERIFIED_PROPERTY_VIOLATION / BOUNDED_ORACLE_MISMATCH (and, under A4, STRESS_FAILURE on a validated max-size input) trigger ≤ 1 `F3-review-v1` call (KEEP/SPEC_BUG deliver nothing); ≤ 1 local recheck note; public-only rollback; **stress `trigger`** (A4, outcome-informed; the pre-registered `record` policy is a secondary F arm computed as a matched-C counterfactual: = C on cells whose gate label is STRESS_FAILURE, valid under the determinism and stable-gate assumptions; it cannot recover that policy's own latency/verifier telemetry) |
 | primary | G | `G3-replan` (strict) | gpu | at the first qualifying public failure (WA/RE/TLE/CE, ≥ 2 actions, a repair group and time left): ≤ 1 `G3-replan-v1` call with statement, plan-v1, `L##` candidate and structured public-failure evidence; KEEP delivers nothing; `G3-defer` rejected (offline: 5.6 % calls saved < 25 %) |
 | control (recommended) | Gcode | `G3-codeonly` | gpu | same trigger and schema as G without the execution evidence (dev: tied G 10/13) — tests whether G needs execution evidence or only failure-triggered code review |
 | control (optional, low value) | G-refresh / G-sham | `G3-refresh`, `G2-sham` | gpu | refresh mostly abstains (KEEP 18/21 on dev); sham established harmful in FG2 |
@@ -226,13 +226,21 @@ $repo='E:\VS Code Projects\CSC2108Project\ar-fg3-run'; $study='E:\CSC2108Local\f
 # 0. Freeze commit pushed; pin the runner (no GPU_BATCH_ACTIVE anywhere); record the move
 git -C $repo fetch origin; git -C $repo checkout --detach <FREEZE_COMMIT>
 Add-Content -Encoding utf8 "$study\ops-logs\chains.log" "$(Get-Date -Format s) bench @<FREEZE_COMMIT> pinned"
-# 1. Build the 60 tasks into the bench study root (pool tooling) and author the 60 plan-v1 artifacts (60 paid requests)
-#    into $study\guidance\bench-plans (write-once, statement-bound; never regenerated after outcomes)
-#    NOTE: run step 2 (fg3-bench ledger init + BUDGET_APPROVED) BEFORE these 60 paid plan requests; the approved dev
-#    profile (fg3, 550 req / $45) must not fund the formal run
-# 2. Ledger + approval
-Set-Location $repo; $env:CSC2108_STUDY_ROOT=$study; $env:CSC2108_LEDGER_PROFILE='fg3-bench'; & $py -m fg ledger init
-New-Item -ItemType File "$study\ops-logs\BUDGET_APPROVED"     # after the user approved section 9's reservation
+# 1. Build the user-chosen 60-task manifest into the bench study root (no model sees it; ~20 s); writes
+#    $study\freeze\task-manifest.json with per-task public/hidden sha256 (bound by freeze + preflight)
+Set-Location $repo; $env:PYTHONUTF8='1'
+& $py -I -X utf8 fg\pool_fg3.py prepare-holdout H-balanced $study        # or H-fresh | H-recent | H-hard-heavy
+# 2. Budget: only after the user approves the reservation (05_HANDOFF.md section 4) set the approved caps for
+#    'fg3-bench' in fg/ledger_fg.py (part of the freeze commit), then create the ledger and the approval marker
+$env:CSC2108_STUDY_ROOT=$study; $env:CSC2108_LEDGER_PROFILE='fg3-bench'; & $py -m fg ledger init
+New-Item -ItemType Directory -Force "$study\ops-logs" | Out-Null; New-Item -ItemType File "$study\ops-logs\BUDGET_APPROVED"
+# 2b. plan-v1 for the 60 tasks (60 paid requests on the fg3-bench ledger; write-once, statement-bound, prompt hash
+#     identical to the official plans)
+& $py -m fg.author_plans --cohort "$study\freeze\task-manifest.json"
+# 2c. Config: copy fg\docs\fg3\bench-config.template.json to $study\freeze\bench-config.json (its task_manifest and
+#     plan_dir already point into $study); a second copy with batch_prefix 'benchctl' and include ["Gcode","Faudit"]
+#     builds the optional controls
+Copy-Item "$repo\fg\docs\fg3\bench-config.template.json" "$study\freeze\bench-config.json"
 # 3. Specs from the frozen config (primary first; controls in a second config with its own batch_prefix)
 & $py -m fg.bench build "$study\freeze\bench-config.json" --out-dir "$study\plans"
 # 3b. Freeze manifest (after the specs and plans exist; binds task manifest, specs, plans, Ollama binary, model
@@ -248,8 +256,8 @@ Copy-Item "$study\plans\bench-gpu-s2110.specs.json" "$study\queue-gpu\030-bench-
 Copy-Item "$study\plans\bench-api-s2108.specs.json" "$study\queue-api\010-bench-api-s2108.json"
 Copy-Item "$study\plans\bench-api-s2109.specs.json" "$study\queue-api\020-bench-api-s2109.json"
 Copy-Item "$study\plans\bench-api-s2110.specs.json" "$study\queue-api\030-bench-api-s2110.json"
-& E:\CSC2108Local\ops\detach.ps1 "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$repo\fg\ops\queue_bench.ps1`" -Lane gpu -Study $study -FreezeManifest $study\freeze\freeze-manifest.json -TaskManifest $study\freeze\task-manifest.json"
-& E:\CSC2108Local\ops\detach.ps1 "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$repo\fg\ops\queue_bench.ps1`" -Lane api -Study $study -FreezeManifest $study\freeze\freeze-manifest.json -TaskManifest $study\freeze\task-manifest.json"
+& E:\CSC2108Local\ops\detach.ps1 "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$repo\fg\ops\queue_bench.ps1`" -Lane gpu -Repo `"$repo`" -Study $study -FreezeManifest $study\freeze\freeze-manifest.json -TaskManifest $study\freeze\task-manifest.json"
+& E:\CSC2108Local\ops\detach.ps1 "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$repo\fg\ops\queue_bench.ps1`" -Lane api -Repo `"$repo`" -Study $study -FreezeManifest $study\freeze\freeze-manifest.json -TaskManifest $study\freeze\task-manifest.json"
 # 6. Monitor: $study\ops-logs\queue-<lane>.log, bench-<batch>.log, bench-<batch>.python.log; status (done / infra /
 #    ledger_refused / partial / remaining / quarantined per arm):
 & $py -m fg.bench status "$study\plans\bench-gpu-s2108.specs.json"

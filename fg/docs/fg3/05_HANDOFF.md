@@ -18,13 +18,14 @@ tomorrow's benchmark; neither is shown better than B, and the evidence is small-
   calls (exact offline simulation) and was not adopted.
 * **F = `F3-verify`.** New statement-only specs (property + brute-force reference, cross-validated locally) compiled on
   36/36 tasks (37 calls, one AST rejection retried) and raised 0 false alarms in 123 checks of hidden-passing candidates (FG2: 5/24 false alarms). Dev:
-  the gate fired on 15/17 public-pass/hidden-fail states and the single review repaired 13 (independent new-seed
-  states 7/9), 0 regressions on 15 safety states, with one public-only rollback working as designed. A same-trigger
+  the gate fired on 15/17 public-pass/hidden-fail states and the single review repaired 13 (new seeds on consumed tasks:
+  7/9), 0 regressions on 15 safety states, with one public-only rollback working as designed. A same-trigger
   blind review repaired 14/15: F's value is the executable gate's *selection*, not its counterexample. Fresh pilot:
   all 4 PPHF states were large-input timeouts that the gate labelled `STRESS_FAILURE` but, by the pre-registered
   policy, did not act on (F = C = 26/39); a labelled, outcome-informed screen with the stress label as a trigger
-  repaired 4/4. **Recommendation (A4): benchmark F with the stress trigger**, reporting the pre-registered policy as an
-  exactly reconstructed secondary arm. The blind review at every public pass with a KEEP exit (`F3-audit-pass`) kept
+  repaired 4/4. **Recommendation (A4): benchmark F with the stress trigger**, reporting the pre-registered `record` policy as a
+  matched-C counterfactual secondary arm (valid under the determinism and stable-gate assumptions; it cannot recover
+  that policy's own latency or verifier behaviour, so run `record` live if an exact comparison is required). The blind review at every public pass with a KEEP exit (`F3-audit-pass`) kept
   26/26 passing pilot states and repaired 4/4 PPHF — a strong deployable control.
 * **Benchmark readiness.** Vendored Ollama 0.40.19 with byte-identical determinism re-checks (det4/5/6), A/B/C/F/G in
   one runner, strict freeze manifest and preflight, fail-closed ledgers and exit codes (Codex audit fixes), resumable
@@ -56,7 +57,7 @@ tomorrow's benchmark; neither is shown better than B, and the evidence is small-
 
 | Label | Arm | Prompt / artifact SHA-256 |
 |---|---|---|
-| F | `F3-verify`, `stress_policy=trigger` (A4) | spec `F3-spec-v1` `3652fe19…7f92` (effort low); review `F3-review-v1` `b8786749…6ecc`; secondary: pre-registered `record` policy reconstructed exactly (= C on stress-only cells) |
+| F | `F3-verify`, `stress_policy=trigger` (A4) | spec `F3-spec-v1` `3652fe19…7f92` (effort low); review `F3-review-v1` `b8786749…6ecc`; secondary: pre-registered `record` policy as a matched-C counterfactual (= C on stress-only cells, under the determinism assumption) |
 | G | `G3-replan` (strict) | `G3-replan-v1` `d518ca92…d300`; delivery `DELIVERY_G3_MATCHED` `c17e0e87…6689` |
 | C | `C` | plan-v1 prompt `f4f830d2…6da6` (identical to official and FG2) |
 | A, B | `A`, `B` | official definitions through `fg/ab_arms.py` (B: `gpt-6.2-sol`, effort medium, ≤ 28 turns, ledgered) |
@@ -98,7 +99,7 @@ in the API lane (≈ 1 h) concurrently. API (`gpt-6.2-sol`, token-derived standa
 |---|---:|---:|---|
 | plan-v1 (60 tasks) | 60 [63] | 0.56 | $0.0094/plan |
 | B (180 attempts) | 550 [810] | 1.67 | pilot 3.03 req/att, $0.0093/att (official 3.17) |
-| G = G3-replan | 63 [90] | 0.96 | trigger 28 % pilot / 21.7 % final-main → assume 35 %; $0.0153/call |
+| G = G3-replan | 63 [90] | 0.96 | trigger 28 % pilot / 21.7 % final-main → assume 35 %; $0.0148/call |
 | F = F3-verify | 85 [175] | 1.23 | specs ≈ 58 × $0.0145; reviews ≈ 15 % × $0.0144 |
 | **Primary total** | **≈ 760 [≈ 1,140]** | **≈ 4.4** | conservative ≈ $27 expected, ≈ $80 reserved |
 | + `G3-codeonly` | 63 [90] | 0.88 | as G |

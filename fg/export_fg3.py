@@ -518,9 +518,10 @@ def verify_exports(files: list[Path], *, rules: PathRules, scan_docs: bool = Tru
                 if hits:
                     leaks.append({'file': str(doc), 'hits': hits[:5]})
                 # Committed docs intentionally name the study / runner locations: reported, not fatal.
-                raw = [m.group(0) for pat, _, _ in rules for m in pat.finditer(text)]
+                # FG3 final audit: record only the placeholder classes, never the absolute paths themselves
+                raw = [repl for pat, repl, _ in rules if pat.search(text)]
                 if raw:
-                    docs_notes[str(doc.relative_to(ddir)).replace('\\', '/')] = sorted(set(raw))[:10]
+                    docs_notes[str(doc.relative_to(ddir)).replace('\\', '/')] = sorted(set(map(str, raw)))[:10]
     if leaks:
         raise RuntimeError(f'Privacy / path-leak scan failed on {len(leaks)} file(s): {leaks[:5]}')
     return docs_notes

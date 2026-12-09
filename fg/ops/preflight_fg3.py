@@ -323,6 +323,30 @@ def task_problems(specs, study, task_manifest=None):
             for key in ('public_sha256', 'hidden_sha256'):
                 if pin.get(key) and pin.get(key) != entry.get(key):
                     problems.append(f'{task_id}: {key} differs from the benchmark task manifest')
+            # FG3 final audit: hash the live judge suites, not only the recorded digests
+            try:
+                from guided_agent.tasks import build_data_module
+                bd = build_data_module()
+                live = {'public_sha256': bd.sha256_dir(study / 'judge' / 'tasks' / task_id / 'tests' / 'public'),
+                        'hidden_sha256': bd.sha256_dir(study / 'judge' / 'hidden' / task_id)}
+                for key, digest in live.items():
+                    want = pin.get(key) or entry.get(key)
+                    if want and digest != want:
+                        problems.append(f'{task_id}: live {key} {digest[:12]} != pinned {want[:12]}')
+            except Exception as error:  # noqa: BLE001 - a failed hash is a problem, not a warning
+                problems.append(f'{task_id}: could not hash live judge suites: {type(error).__name__}: {error}')
+    if task_manifest and pinned:
+        # FG3 final audit: every (arm, seed) in this specs file must cover exactly the manifest's tasks
+        cover = {}
+        for s in specs:
+            cover.setdefault((s['arm'], int(s['seed'])), []).append(s['task_id'])
+        want = set(pinned)
+        for (arm, seed), ids in sorted(cover.items()):
+            if len(ids) != len(set(ids)):
+                problems.append(f'schedule: duplicate tasks for {arm} seed {seed}')
+            if set(ids) != want:
+                problems.append(f'schedule: {arm} seed {seed} covers {len(set(ids))} tasks, manifest has {len(want)}'
+                                f' (missing {len(want - set(ids))}, extra {len(set(ids) - want)})')
     plans = {s['plan'] for s in specs if s.get('plan')}
     for plan in sorted(plans):
         if not Path(plan).is_file():

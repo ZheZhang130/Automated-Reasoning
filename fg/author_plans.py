@@ -24,7 +24,9 @@ from . import ledger_fg
 
 # profile -> (default study root, artifact directory under guidance/)
 PROFILE_LAYOUT = {'fg2': (r'E:\CSC2108Local\fg2-study', 'pilot-plans'),
-                  'fg3': (r'E:\CSC2108Local\fg3-study', 'pilot-plans-fg3')}
+                  'fg3': (r'E:\CSC2108Local\fg3-study', 'pilot-plans-fg3'),
+                  # FG3 benchmark (only after the user approves the fg3-bench ledger): 60 holdout plan-v1 artifacts
+                  'fg3-bench': (r'E:\CSC2108Local\fg3-bench-study', 'bench-plans')}
 TAG = ledger_fg.PROFILE if ledger_fg.PROFILE in PROFILE_LAYOUT else 'fg2'
 STUDY = Path(os.environ.get('CSC2108_STUDY_ROOT') or PROFILE_LAYOUT[TAG][0])
 OUT = STUDY / 'guidance' / PROFILE_LAYOUT[TAG][1]
@@ -65,7 +67,7 @@ def main(argv=None):
     p.add_argument('--dry-run', action='store_true')
     a = p.parse_args(argv)
     if ledger_fg.PROFILE not in PROFILE_LAYOUT and not a.dry_run:
-        raise SystemExit('set CSC2108_LEDGER_PROFILE=fg2 or fg3')
+        raise SystemExit('set CSC2108_LEDGER_PROFILE=fg2, fg3 or fg3-bench')
     if sha256_text(guidance.PROMPTS['plan-v1'][1]) != PLAN_V1_SHA256:
         raise SystemExit('plan-v1 prompt differs from the frozen prompt of the official plans')
     tasks = a.tasks + ([t['task_id'] for t in read_json(a.cohort)['tasks']] if a.cohort else [])

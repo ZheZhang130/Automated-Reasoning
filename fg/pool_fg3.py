@@ -425,7 +425,53 @@ def specs():
     print(out, 'official A plan', len(official['attempts']))
 
 
+# --------------------------------------------------------------------------- 6. benchmark holdout preparation
+def prepare_holdout():
+    """python -I -X utf8 fg/pool_fg3.py prepare-holdout <H-fresh|H-balanced|H-recent|H-hard-heavy> [STUDY_ROOT]
+
+    Builds the user-chosen candidate manifest of the committed reservation into the benchmark study root
+    (judge/tasks, judge/hidden, bundles, tasks-manifest.json) and writes <study>/freeze/task-manifest.json, the file
+    bound by fg.freeze_fg3 and preflight --task-manifest. Refuses duplicates, pilot overlap and unreserved tasks.
+    """
+    if len(sys.argv) < 3:
+        raise SystemExit('usage: pool_fg3.py prepare-holdout <manifest name> [study root]')
+    name = sys.argv[2]
+    study = Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / 'fg3-bench-study'
+    res = read_json(RESERVATION)
+    cands = res['candidate_manifests']
+    if name not in cands:
+        raise SystemExit(f'unknown manifest {name!r}; choose one of {sorted(cands)}')
+    tasks = cands[name]['tasks']
+    ids = [t['task_id'] for t in tasks]
+    pilot_ids = {t['task_id'] for t in read_json(PILOT)['tasks']}
+    if len(ids) != 60 or len(set(ids)) != 60:
+        raise SystemExit(f'{name}: expected 60 unique tasks, got {len(ids)} ({len(set(ids))} unique)')
+    if set(ids) & pilot_ids:
+        raise SystemExit(f'{name}: overlaps the consumed FG3 pilot: {sorted(set(ids) & pilot_ids)}')
+    if not set(ids) <= set(res['reserved_task_ids']):
+        raise SystemExit(f'{name}: tasks outside the committed reservation')
+    study.mkdir(parents=True, exist_ok=True)
+    manifest = {}
+    for shard in sorted({t['shard'] for t in tasks}):
+        manifest = tasks_v2.prepare_tasks_v2([t['task_id'] for t in tasks if t['shard'] == shard], study,
+                                             shard_name=shard, host_root=ROOT)
+    built = manifest.get('tasks', {}) if isinstance(manifest, dict) else {}
+    missing = [i for i in ids if i not in built]
+    if missing:
+        raise SystemExit(f'not built: {missing}')
+    doc = {'schema': 'csc2108-fg3-bench-task-manifest-v1', 'created_utc': utc_now(), 'manifest': name,
+           'reservation_sha256': sha256_file(RESERVATION), 'split': cands[name].get('split'),
+           'contest_date_range': cands[name].get('contest_date_range'),
+           'tasks': [{'task_id': t['task_id'], 'difficulty': t['difficulty'], 'shard': t['shard'],
+                      'public_sha256': built[t['task_id']].get('public_sha256'),
+                      'hidden_sha256': built[t['task_id']].get('hidden_sha256')} for t in tasks],
+           'replacement_order': cands[name].get('replacement_order'),
+           'note': 'FG3 benchmark holdout chosen by the user; replacements only by the pre-registered arm-blind rule'}
+    write_json(study / 'freeze' / 'task-manifest.json', doc)
+    print('prepared', len(ids), name, '->', study / 'freeze' / 'task-manifest.json', doc['split'])
+
+
 if __name__ == '__main__':
     commands = {'audit': audit, 'census': census, 'table': table, 'reserve': reserve, 'pilot': pilot,
-                'prepare': prepare, 'specs': specs}
+                'prepare': prepare, 'specs': specs, 'prepare-holdout': prepare_holdout}
     commands[sys.argv[1]]()

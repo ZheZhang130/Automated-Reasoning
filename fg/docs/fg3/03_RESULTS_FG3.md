@@ -65,16 +65,21 @@ States: FG2 `g2a` (8 C-fail + 3 C-pass) and FG2 `pg` (5 C-fail + 10 self-recover
 
 | Arm | Rescues / 13 C-fail | Regressions / C-pass | Decisions | Paid calls | Med gross s |
 |---|---:|---:|---|---:|---:|
-| **`G3-replan`** (v2 rules, strict) | **10/13** | **0/13** | RETAIN 23, REVISE 3, KEEP 0 | 26 | 48.8 |
-| `G3-codeonly` (code, no execution evidence) | 10/13 | 0/8 | RETAIN 18, REVISE 3 | 21 | 52.3 |
-| `G3-refresh` (statement + plan only) | 1/13 | 0/8 | **KEEP 18**, REVISE 3 | 21 | 120.5 |
+| **`G3-replan`** (v2 rules, strict) | **10/13** | **0/13** | RETAIN 23, REVISE 3, KEEP 0 | 26 | 49.5 |
+| `G3-codeonly` (code, no execution evidence) | 10/13 | 0/8 | RETAIN 18, REVISE 3 | 21 | 53.0 |
+| `G3-refresh` (statement + plan only) | 1/13 | 0/8 | **KEEP 18**, REVISE 3 | 21 | 121.2 |
 | FG2 `G2-replan-v1` (same states, FG2 draw) | 10/13 | 0/13 | — | — | — |
 | FG2 `G2-refresh-v1` | 7/13 | 1/8 | — | — | — |
 | FG2 `G2-sham` | 2/13 | 4/13 | — | — | — |
 
 * **Screen (00_PLAN §3):** `G3-replan` ≥ `G2-replan` − 1 with ≤ 1 regression ✓. The v2 rules neither helped nor hurt
   measurably on these in-sample states; the two persistent non-rescues (`abc389_g@2108` 9/40, `arc194_c@2108`)
-  and the anchoring case `abc394_e@2109` (14 → 9/40) were not fixed by the anti-anchoring rule.
+  and the anchoring case `abc394_e@2109` (C 14/40; G3-replan draw 1 0/40) were not fixed on the first draw.
+* **Repeat draws (pre-selected, A1):** two extra G3-replan draws on 5 states rescued 6/10 scheduled (6/9 excluding the
+  reboot-hit `g3d1x-abc389_g-...-d3`, which replayed its paid review and ended `infra_error`). `abc394_e@2109`
+  failed on draw 1 but passed 40/40 on both repeats; `abc389_g@2108` and `arc194_c@2108` failed on all three draws;
+  `abc380_f@2108` and `abc380_g@2110` passed on all three. Single-draw contrasts between arms are therefore noisy at
+  the level of one or two states. Median gross seconds use the runner's outer `wall_seconds`.
 * **Evidence vs code visibility:** `G3-codeonly` matched `G3-replan` on every C-fail state. On these states the
   rescue signal is reproduced by reviewing the failing candidate code against the plan, without the failure
   report: the public-failure *trigger* still selects the state, but the execution *evidence* added nothing
@@ -107,11 +112,11 @@ Specs were the offline-authored F3-spec-v1 bundles (one lazy authoring for `abc3
 * Non-conversions: `abc397_b@2109` (8/40 kept) and `abc394_f@2110`, where the repaired program failed the public tests
   and the public-only rollback restored the pre-intervention candidate (36/40, = C). Gate misses: two late-pass
   states (`abc394_f@2121` 38/40, `abc399_e@2121` 39/40) whose remaining defects the tiny-input checks did not expose.
-* Same FG2 states: FG2 `F2-replan` 6/8 → F3-verify 6/8 (same six rescued). The new evidence is the independent
-  `cen3` seeds: 7/9 hidden-fail public-pass states repaired, 6/6 of the pass-first ones.
+* Same FG2 states: FG2 `F2-replan` 6/8 → F3-verify 6/8 (same six rescued). The new evidence is the new-seed
+  `cen3` states (new seeds on consumed tasks): 7/9 hidden-fail public-pass states repaired, 6/6 of the pass-first ones.
 * Screen (00_PLAN §3 + A1): detection 15/17 ≥ 50 % ✓, conversion 13/15 ≥ 50 % with 5 tasks ✓, 0 regressions ✓,
   0 false alarms ✓. Integrity: 32/32 pairing checks (byte-identical prefix to C through the first public pass).
-* Economics: 15 reviews, $0.0144 mean (11.3 s median latency); specs $0.0145 per task, authored once per task.
+* Economics: 15 reviews, $0.0144 mean (11.3 s median latency); specs $0.0145 per authoring call ($0.0151 per task offline incl. the retried AST rejection), authored once per task.
 * Mechanism controls (`F3-blind-gate`, `F3-example` on the same 15 fired states) are reported in §7.
 
 ## 6. Fresh pilot (13 outcome-blind tasks × 3 seeds = 39 attempts; frozen at `36f1a69`, hidden scores sealed until all intervention batches finished)
@@ -131,8 +136,8 @@ result identical to C; logged as an infra incident).
 | `G3-codeonly` | 36/39 | +10 | 10/11 | 0/0 | 11 | 0.0067 | 0.0129 |
 | `G2-replan-v1` (fresh draws) | 34/39 | +8 | 8/11 | 0/0 | 11 | 0.0064 | 0.0127 |
 | `G3-refresh` | 26/39 | 0 | 0/11 (KEEP 11/11) | 0 | 11 | 0.0055 | 0.0118 |
-| **F = `F3-verify`** | **26/39** | **0** | 0/4 PPHF (gate: STRESS_FAILURE on all 4, not a trigger) | 0/26 | 0 (+12 specs) | 0.0073 | 0.0193 |
-| `F3-audit-pass` | 30/39 | +4 | 4/4 PPHF | **0/26** (KEEP 26/26) | 30 | 0.0093 | 0.0153 |
+| **F = `F3-verify`** | **26/39** | **0** | 0/4 PPHF (gate: STRESS_FAILURE on all 4, not a trigger) | 0/26 | 0 (+12 specs) | 0.0073 | 0.0196 |
+| `F3-audit-pass` | 30/39 | +4 | 4/4 PPHF | **0/26** (KEEP 26/26) | 30 | 0.0093 | 0.0155 |
 
 Amortized = actual pilot spend (plan-v1 once per task, specs once per task, every review) / 39; cold = every attempt
 pays its task's full artifacts. Token-derived standard USD. A (local alone) is reported in §6.2 when scored.
@@ -178,13 +183,13 @@ A (local Qwen alone, live, sealed until scored): **17/39**. Pilot ordering: A 17
 ## 8. Economics, latency and ledger
 
 * **Ledger `fg3`** (approved 550 / $45 conservative): at the end of the pilot and controls, 373 completed requests
-  after the F controls and the launch smoke, 0 failed or pending, **$3.49 standard / $20.94 conservative** (`f3-spec` 37 incl. 1 AST rejection; F3 reviews 65;
-  G3/G2 reviews 122; B coder 118; plan-v1 13). Token-derived standard prices, not invoices.
+  after the F controls and the launch smoke, 0 failed or pending, **$3.49 standard / $20.94 conservative** (`f3-spec` 38 incl. 1 AST rejection and 1 smoke spec; F3 reviews 79 = 19 verify + 45 blind/audit + 15 example;
+  G3/G2 reviews 122; B coder turns 121 incl. 3 smoke; plan-v1 13). Token-derived standard prices, not invoices.
 * **Per call (standard):** plan-v1 $0.0094; F3 spec $0.0142 per call (≈ one per task); F3 review $0.0142; F3 blind/audit review
   $0.0100; G3-replan $0.0148; G3-codeonly $0.0135; G3-refresh $0.0089; B $0.0031 per coder turn
   (3.03 turns/attempt, $0.0093/attempt).
 * **Pilot per attempt (population, §6):** C $0.0031 amortized / $0.0094 cold; G3-replan $0.0067 / $0.0130;
-  F3-verify $0.0073 / $0.0193 (spec authoring with no review); F3-audit-pass $0.0093 / $0.0153; B $0.0093 / $0.0093.
+  F3-verify $0.0073 / $0.0196 (spec authoring with no review); F3-audit-pass $0.0093 / $0.0155; B $0.0093 / $0.0093.
   On this pilot G3-replan reached 35/39 at about 72 % of B's per-attempt API cost (amortized) but at higher cold cost
   and lower accuracy than B's 39/39: an accuracy–cost trade-off, not Pareto dominance; local GPU time is extra
   (triggered G runs: median gross 34 s, p95 92 s; B median 11 s).
@@ -213,3 +218,25 @@ p = 0.125 with 5 discordant tasks: not demonstrated at this size) and the benchm
   resumed from clean stop points with determinism re-checks. One pilot control run had an Ollama connection reset
   on its last call (no outcome effect).
 * Hidden-input validity of the holdout is not screened (pre-registered arm-blind sensitivity instead).
+
+## 11. Timeline (UTC) and disclosures from the final audit
+
+Times from git commits, `ops-logs\chains.log` and run records (Codex final audit, `agent_reports/2026-12-09_codex_final_audit.md`):
+
+| Event | UTC (2026-12-09) |
+|---|---|
+| Holdout reservation committed (`6a987b4`) | 04:10:47 |
+| A1 committed | 04:50:50 |
+| `pilot-b` started (sealed) / G dev screen started | 04:52:51 / 06:03:59 |
+| Windows Update reboot (host local 03:32 EST) | 08:32 |
+| A2 committed / F dev screen started | 14:12:02 / 14:33:05 |
+| Pilot freeze manifest written / A3 committed / first pilot intervention | 16:02:01 / 16:14:27 / 16:14:35 |
+| Last pilot intervention finished / unseal logged / first pilot hidden verdict | 18:16:21 / 18:16:56 / 18:17:26 |
+| A4 committed (after unsealing and the stress screen) | 19:25:56 |
+
+Disclosures: pilot B and C ran before the pilot freeze on earlier commits (`e9ab5da`, `9bc51c5`), with hidden scores
+sealed; the carry-forward list was written before the interventions but is not bound in the freeze manifest; the
+analyzer's G2-extraction/pairing/ledger-join fix (`40664b7`) was made after unsealing (it changed G2-v1's displayed
+pairing flags, not any pass count); `reports/ana-pilot.md` in the export is an earlier snapshot taken while the
+pilot was sealed; the A4 "record" secondary is a matched-C counterfactual, not an exact reconstruction; the G dev
+gross medians were corrected to outer `wall_seconds`.
