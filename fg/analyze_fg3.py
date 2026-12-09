@@ -44,6 +44,7 @@ FG1_STUDY = analyze_fg2.FG1_STUDY
 FG3_C_BATCHES = ('cen3', 'pilot-c')  # new FG3 live-C states (lower priority than FG2's pairing)
 G3_ARMS = ('G3-replan', 'G3-defer', 'G3-refresh', 'G3-codeonly')
 F3_ARMS = ('F3-verify', 'F3-blind-gate', 'F3-example', 'F3-audit-pass')
+F4_ARMS = ('F4-tdd', 'F4-stress', 'F4-tdd-esc')
 F3_GATE_ARMS = ('F3-verify', 'F3-blind-gate', 'F3-example')
 F3_TRIGGER_LABELS = ('VERIFIED_PROPERTY_VIOLATION', 'BOUNDED_ORACLE_MISMATCH')
 FG2_REFERENCE_ARMS = ('G2-replan', 'G2-refresh', 'G2-sham')
@@ -79,6 +80,8 @@ def arm_kind(arm: str) -> str:
         return 'G3'
     if arm in F3_ARMS:
         return 'F3'
+    if arm in F4_ARMS:
+        return 'F4'
     if arm == 'C':
         return 'C'
     if arm in ('A', 'B'):
@@ -99,6 +102,8 @@ def state_source(state_id: str | None) -> str:
     prefix = str(state_id or '').split(':', 1)[0] if ':' in str(state_id or '') else ''
     if prefix == 'cen3':
         return 'fg3:cen3'
+    if prefix == 'f4v':
+        return 'fg3:f4v-c'
     if prefix in ('P3', 'pilot3', 'pilot-fg3') or prefix.startswith('P3'):
         return 'fg3:pilot-c'
     if prefix in ('pg', 'pilot', 'P'):
@@ -138,7 +143,16 @@ def build_c_index(*, fg3_study: Path, fg2_study: Path, fg1_study: Path,
                   analyzed: list[tuple[str, Path, str]] = ()) -> dict:
     extra = [(b, fg3_study / 'runs' / b, 'fg3') for b in FG3_C_BATCHES]
     extra += [x for x in analyzed if x[2] in ('fg3', 'custom')]
-    return analyze_fg2.live_c_index(fg2_study=fg2_study, fg1_study=fg1_study, extra_batches=extra)
+    index = analyze_fg2.live_c_index(fg2_study=fg2_study, fg1_study=fg1_study, extra_batches=extra)
+    # F4 spans several C cohorts. Preserve an entry by source when task/seed also appears in another cohort.
+    sources = [(b, fg3_study / 'runs' / b, 'fg3') for b in (*FG3_C_BATCHES, 'f4v-c')]
+    sources += [(b, fg1_study / 'runs' / b, 'fg1') for b in analyze_fg.C_REFERENCE_BATCHES]
+    for batch, directory, study in sources:
+        entries = {}
+        analyze_fg2._index_c_batch(directory, batch, study, entries)
+        for (task, seed), entry in entries.items():
+            index.setdefault((task, seed, _c_source_tag(entry)), entry)
+    return index
 
 
 # --------------------------------------------------------------------------------------------- local transcripts
@@ -440,6 +454,33 @@ def _expected_c_hash(kind: str, row: dict, c: dict) -> str | None:
     return None
 
 
+def extract_f4(rec: dict) -> dict:
+    f4 = rec.get('f4') or {}
+    reports = f4.get('reports') or []
+    point = f4.get('escalation_point')
+    review = f4.get('escalation') or {}
+    spec = f4.get('spec_telemetry') or {}
+    return {
+        'triggered': bool(reports or point), 'requested': bool(review.get('requested')),
+        'delivered': bool(reports or review.get('delivered')),
+        'abstained': bool(review.get('abstained')), 'decision': review.get('decision'),
+        'defect_class': review.get('defect_class'),
+        'review_status': review.get('error_category') or review.get('verdict'),
+        'reports_delivered': f4.get('reports_delivered', len(reports)),
+        'report_components': dict(Counter(r['component'] for r in reports)),
+        'escalation_point': point, 'escalation_delivered': bool(review.get('delivered')),
+        'escalation_matches_source': review.get('matches_source_point'),
+        'acceptance': f4.get('acceptance'), 'messages_sha256': review.get('messages_sha256'),
+        'request_ids': [review['request_id']] if review.get('request_id') else [],
+        'cache_hits': int(bool(review.get('cache_hit'))),
+        'fresh_requests': int(bool(review.get('requested') and not review.get('cache_hit')
+                                   and (review.get('request_id') or review.get('error_category') == 'api_error'))),
+        'new_spend_usd': float(review.get('cost_usd') or 0.0),
+        'replayed_historical_cost_usd': float(review.get('historical_cost_usd') or 0.0),
+        'spec_cost_usd': float(spec.get('cost_usd') or 0.0),
+    }
+
+
 def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, ledger: Ledger,
                 c_req_cache: dict) -> dict:
     run_dir = result_path.parent
@@ -466,6 +507,8 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
         ctrl = extract_g3(rec, run_dir)
     elif kind == 'F3':
         ctrl = extract_f3(rec, run_dir)
+    elif kind == 'F4':
+        ctrl = extract_f4(rec)
     else:
         ctrl = {'triggered': False, 'requested': False, 'delivered': False, 'review_status': None,
                 'abstained': False, 'trigger_model_call_index': None, 'request_ids': [], 'cache_hits': 0,
@@ -492,7 +535,8 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
         'wall_s': rec.get('wall_seconds'),
         'frontier_wait_s': float(rec.get('frontier_wait_seconds') or (rec.get('f3') or {}).get('frontier_wait_seconds')
                                  or (rec.get('g') or {}).get('frontier_wait_seconds') or 0.0),
-        'gate_s': float(rec.get('verification_seconds') or (rec.get('f3') or {}).get('verification_seconds') or 0.0),
+        'gate_s': float((rec.get('f4') or {}).get('gate_seconds') or rec.get('verification_seconds')
+                        or (rec.get('f3') or {}).get('verification_seconds') or 0.0),
         'spec_author_s': float(rec.get('spec_author_seconds') or (rec.get('f3') or {}).get('spec_author_seconds')
                                or 0.0),
     }
@@ -502,7 +546,7 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
     # ---- ledger join
     if kind in ('G3', 'G2'):
         lrows = ledger.g3_rows(row, row['purpose'], list(ctrl.get('request_ids') or []))
-    elif kind == 'F3':
+    elif kind in ('F3', 'F4'):
         lrows = ledger.f3_rows(row, ctrl.get('messages_sha256'), list(ctrl.get('request_ids') or []))
     else:
         lrows = ledger.run_rows(rec['run_id'])
@@ -514,7 +558,7 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
     row['ledger_tokens_out'] = sum(int((r.get('usage') or {}).get('completion_tokens') or 0) for r in lrows)
     row['ledger_indices'] = [r['_index'] for r in lrows]
     # spec cost for cold accounting: every f3-spec ledger row of this task (incl. failed), priced at historical cost
-    if kind == 'F3' and arm in F3_GATE_ARMS:
+    if arm in (*F3_GATE_ARMS, *F4_ARMS):
         srows = ledger.spec_rows_for_task(task_id)
         row['spec_cold_usd'] = round(sum(r['_std'] for r in srows), 6) if srows else round(
             float(row.get('spec_cost_usd') or 0.0), 6)
@@ -536,7 +580,7 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
     review_new = row['ledger_std_usd'] if lrows else float(row.get('new_spend_usd') or 0.0)
     row['review_cold_usd'] = round(review_new + review_hist, 6)
     row['cold_usd'] = round(row['plan_cost_usd'] + row['spec_cold_usd'] + row['review_cold_usd'], 6)
-    row['actual_new_usd'] = round(review_new, 6)
+    row['actual_new_usd'] = round(review_new + (ctrl['spec_cost_usd'] if kind == 'F4' else 0.0), 6)
 
     agent_dirs = sorted(run_dir.glob('agent-*'))
     if agent_dirs:
@@ -554,6 +598,8 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
     # ---- pairing to live C
     c = live_c.get((task_id, seed))
     expected_src = state_source(row['state_id'])
+    if kind == 'F4' and expected_src != 'any':
+        c = live_c.get((task_id, seed, expected_src)) or (c if c and _c_source_tag(c) == expected_src else None)
     row |= {'c_run': c['run_id'] if c else None, 'c_batch': c['batch'] if c else None,
             'c_source': _c_source_tag(c) if c else None, 'c_source_expected': expected_src,
             'c_hidden': c['hidden'] if c else None, 'c_passed': c['hidden_passed'] if c else None,
@@ -565,6 +611,8 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
         row['flags'].append('eval_unbound:' + eval_problem)
     if row['ledger_refused']:
         row['flags'].append('ledger_refused')
+    if row.get('escalation_matches_source') is False:
+        row['flags'].append('f4_escalation_point_differs_from_source')
     if c and expected_src not in ('any', row['c_source']) and not (expected_src == 'fg1' and c['study'] == 'fg1'):
         row['flags'].append(f"pairing_source:{row['c_source']}!={expected_src}")
     row['outcome_vs_c'] = 'unpaired'
@@ -588,6 +636,11 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
             row['partial_delta'] = int(hp) - int(c['hidden_passed'])
     else:
         row['outcome_vs_c'] = 'unevaluated'
+
+    if kind == 'F4':
+        row['pairing_mode'] = 'matched_state'
+        row['pairing_ok'] = True
+        return row
 
     if kind == 'C' or kind in ('A', 'B'):
         if kind == 'C' and c['run_id'] != rec['run_id']:
@@ -831,6 +884,18 @@ def _arm_summary(rows: list[dict]) -> dict:
         out[key + '_median'] = _median(vals)
         out[key + '_p95'] = _p95(vals)
     out['c_gross_s_median'] = _median([r.get('c_gross_s') for r in rows])
+    if rows and rows[0].get('kind') == 'F4':
+        components = Counter()
+        for row in rows:
+            components.update(row['report_components'])
+        out['f4'] = {
+            'reports_delivered': sum(r['reports_delivered'] for r in rows),
+            'components': dict(components), 'escalation_points': sum(bool(r['escalation_point']) for r in rows),
+            'escalations_requested': out['requested'],
+            'escalations_delivered': sum(r['escalation_delivered'] for r in rows),
+            'acceptance_differs_from_public_only': sum(
+                bool((r['acceptance'] or {}).get('differs_from_public_only')) for r in rows),
+        }
     return out
 
 
@@ -1020,6 +1085,16 @@ def render_markdown(rows: list[dict], summ: dict, *, fg2_ref: dict | None, title
         L += ['', '## F3 gate alerts (before abstention) and spec telemetry', '']
         for arm, a in summ['f3_alerts'].items():
             L.append(f'* **{arm}**: ' + '; '.join(f'{k}={v}' for k, v in a.items()))
+    f4 = {arm: s['f4'] for arm, s in summ['by_arm_all_batches'].items() if 'f4' in s}
+    if f4:
+        L += ['', '## F4 feedback and acceptance', '',
+              '| arm | reports | components | escalation points / requests / messages | picks differing from public-only |',
+              '|---|---:|---|---|---:|']
+        for arm, s in f4.items():
+            components = ', '.join(f'{k} × {v}' for k, v in sorted(s['components'].items()))
+            L.append(f"| {arm} | {s['reports_delivered']} | {components} | {s['escalation_points']} / "
+                     f"{s['escalations_requested']} / {s['escalations_delivered']} | "
+                     f"{s['acceptance_differs_from_public_only']} |")
     if summ['draws']:
         L += ['', '## Repeated draws (per draw and pooled)', '']
         for arm, d in summ['draws'].items():
