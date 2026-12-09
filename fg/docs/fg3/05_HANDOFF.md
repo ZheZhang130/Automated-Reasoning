@@ -32,7 +32,7 @@ tomorrow's benchmark; neither is shown better than B, and the evidence is small-
   queue, task-clustered analysis with Holm and explicit carry-forward rules, sanitized exporter; 245 offline tests.
   The holdout (103 tasks) was reserved before the pilot draw; **the user must pick the 60-task manifest and approve the
   benchmark budget** (§3–4). Paid FG3 spend: 373 requests, $3.49 standard / $20.94 conservative of the approved
-  550 / $45 (0 failed calls). The exact launch path was smoke-tested live at `cd7a441` on both lanes.
+  550 / $45 (0 failed calls). The exact launch path was smoke-tested live at `cd7a441` and at the final commit `4cc7956` (strict preflight incl. live judge-suite hashing; A/B/C/F/G all 40/40 on `abc387_a@2108`). Final `fg3` ledger: 376 requests, $3.49 standard / $20.97 conservative, 0 failed.
 * **Incidents.** Windows Update rebooted the host at 03:32 (chain resumed after determinism re-check); the orchestrator
   hit a usage limit overnight; the user paused GPU work 09:47–10:38. No run was lost or double-billed.
 
@@ -53,7 +53,7 @@ tomorrow's benchmark; neither is shown better than B, and the evidence is small-
   runner; one benchmark launcher with strict freeze manifest, preflight, resume/quarantine and fail-closed exits;
   task-clustered analysis tooling; holdout reservation before any pilot draw; sanitized exporter.
 
-## 2. Recommended final definitions (pilot frozen at `36f1a69`, manifest `freeze/pilot-freeze.json`; benchmark launch path smoke-tested at `cd7a441` with A4)
+## 2. Recommended final definitions (pilot frozen at `36f1a69`, manifest `freeze/pilot-freeze.json`; benchmark launch path smoke-tested at `cd7a441` and again at the final commit `4cc7956`, both lanes, strict preflight)
 
 | Label | Arm | Prompt / artifact SHA-256 |
 |---|---|---|
