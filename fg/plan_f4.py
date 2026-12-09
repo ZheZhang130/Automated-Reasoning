@@ -11,8 +11,8 @@ artifact; default ``c2_plans.plan_v1_path_for``), optional ``role`` and ``state_
 ``F4-tdd-esc`` is identical to ``F4-tdd`` up to its escalation point, so it is only built with
 ``--escalation-from <F4-tdd batch dir>``: a state gets an ``F4-tdd-esc`` spec only when its ``F4-tdd`` record
 (``result.json`` -> ``f4.escalation_point.reached``) shows that the point was reached (deterministic fork).
-Every spec pins the F3-spec-v1 sha256 and the F4 feedback-template sha256 (and the F3-review-v1 sha256 for the
-escalation arm); the runner refuses a mismatch.  Specs never contain hidden outcomes.
+Every spec pins the plan artifact, F3-spec-v1 and F4 feedback-template SHA-256 digests. Escalation specs also pin
+F3-review-v1 and the source public-check trajectory through the escalation point. Specs never contain hidden outcomes.
 """
 
 from __future__ import annotations
@@ -54,7 +54,8 @@ def escalation_states(batch_dir: str | Path) -> dict[tuple[str, int, str], dict]
         rec = json.loads(rp.read_text(encoding='utf-8'))
         if rec.get('arm') != 'F4-tdd' or rec.get('setup_error') or rec.get('exit_status') == 'infra_error':
             continue
-        point = (rec.get('f4') or {}).get('escalation_point') or {}
+        f4 = rec.get('f4') or {}
+        point = f4.get('escalation_point') or {}
         if point.get('reached') and isinstance(point.get('action'), int) and point.get('candidate_sha256'):
             key = _state_key(rec)
             if key in out:
@@ -62,6 +63,9 @@ def escalation_states(batch_dir: str | Path) -> dict[tuple[str, int, str], dict]
             out[key] = dict(point, source_run_id=rec.get('run_id'), source_batch=rec.get('batch') or batch_dir.name,
                             cohort=rec.get('cohort'),
                             plan_sha256=(rec.get('plan_provenance') or {}).get('artifact_sha256'))
+            if 'checks' in f4:
+                out[key]['check_prefix'] = f4_tdd.check_trajectory(
+                    [check for check in f4['checks'] if check['action'] <= point['action']])
     return out
 
 
