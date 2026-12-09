@@ -492,10 +492,12 @@ def exit_code(summary, done):
         return 6
     if summary.get('deferred'):
         return 3
-    if summary.get('ledger_refused') or (done or {}).get('ledger_refused'):
+    if summary.get('ledger_refused'):
         return 9
     if summary.get('stopped'):
         return 7
+    if (done or {}).get('ledger_refused'):
+        return 9
     if done is None or done['missing'] or done['infra']:
         return 8
     return 0
