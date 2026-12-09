@@ -77,6 +77,17 @@ G2_C2_ARMS = {
 }
 # --- end G2/C2 arms ---
 
+# --- G3 arms ---
+# arm -> (g3_mode, g3_trigger_policy)
+G3_ARMS = {
+    'G3-replan': ('replan', 'strict'),
+    'G3-defer': ('replan', 'defer'),
+    'G3-refresh': ('refresh', 'strict'),
+    'G3-codeonly': ('codeonly', 'strict'),
+}
+ARMS |= {arm: (None, None, False) for arm in G3_ARMS}
+# --- end G3 arms ---
+
 # --- F2 arms ---
 F2_ARMS = {
     'F2-replan': 'replan',
@@ -168,6 +179,21 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
                 if lb_added:
                     observations = observations + lb_added
             return observations
+
+        # --- G3 arms ---
+        def add_messages(self, *messages):
+            added = super().add_messages(*messages)
+            if (controller is not None
+                    and getattr(controller, 'handle_format_error_inline', False)
+                    and not any(isinstance(m, dict) and m.get('role') == 'exit' for m in messages)
+                    and any(isinstance(m, dict) and (m.get('extra') or {}).get('interrupt_type') == 'FormatError'
+                            for m in messages)):
+                if controller.observe_format_error(self) and controller.pending is not None:
+                    g_added = controller.deliver(self) or []
+                    if g_added:
+                        added = added + g_added
+            return added
+        # --- end G3 arms ---
 
     class FGEnvironment(runtime.Environment):
         def __init__(self, *args, **kwargs):
@@ -368,6 +394,27 @@ def _build_hooks(spec, study, out, statement, plan_text, task_id):
             max_wait_seconds=g2spec.get('timeout', 300),
         )
     # --- end G2/C2 arms ---
+    # --- G3 arms ---
+    g3_arm_cfg = G3_ARMS.get(spec['arm'])
+    if g3_arm_cfg is not None:
+        from . import g3_replan
+        g3_mode, g3_policy = g3_arm_cfg
+        g3spec = spec.get('g3') or spec.get('g2') or spec.get('g') or {}
+        if 'trigger_policy' in g3spec and g3spec['trigger_policy'] != g3_policy:
+            raise ValueError(f"arm {spec['arm']!r} requires trigger_policy={g3_policy!r}")
+        draw_index = int(g3spec.get('draw_index', spec.get('draw_index', 1)))
+        seed = int(spec.get('seed', SEED))
+        provider = g3_replan.make_provider(
+            g3spec.get('provider') or {}, study, mode=g3_mode, arm=spec['arm'],
+            seed=seed, draw_index=draw_index,
+        )
+        controller = g3_replan.GController3(
+            mode=g3_mode, provider=provider, statement=statement, plan_text=plan_text, task_id=task_id,
+            out_dir=out / 'g3', trigger_policy=g3_policy, arm=spec['arm'],
+            seed=seed, draw_index=draw_index,
+            max_wait_seconds=g3spec.get('timeout', 300),
+        )
+    # --- end G3 arms ---
     if lb_enabled:
         from . import interface_lb
         lbspec = spec.get('lb') or {}
@@ -503,6 +550,34 @@ def run_attempt(spec):
                                                     'latency_seconds': resp.get('latency_seconds'),
                                                     'provider': resp.get('provider')}]
             # --- end G2/C2 arms ---
+            # --- G3 arms ---
+            if record['g'].get('version') == 'g3-v1':
+                record['guidance'] = {
+                    'kind': 'g3:' + controller.mode,
+                    'arm': record['g'].get('arm'),
+                    'trigger_policy': record['g'].get('trigger_policy'),
+                    'triggered': record['g']['trigger_observed'],
+                    'requested': record['g']['frontier_requested'],
+                    'delivered': record['g']['delivered'],
+                    'abstained': record['g'].get('abstained', False),
+                    'abstention_reason': record['g'].get('abstention_reason'),
+                    'delivered_count': record['g'].get('delivered_count', 0),
+                    'trigger_model_call_index': record['g'].get('trigger_model_call_index'),
+                    'trigger_model_call_indices': record['g'].get('trigger_model_call_indices') or [],
+                    'decision': record['g'].get('decision'),
+                    'defect_class': record['g'].get('defect_class'),
+                    'draw_index': record['g'].get('draw_index'),
+                    'error': record['g']['error_category'],
+                }
+                g3_usage = []
+                for iv in record['g'].get('interventions') or []:
+                    iv_resp = iv.get('response') or {}
+                    if iv_resp:
+                        g3_usage.append({'usage': iv_resp.get('usage'), 'cost_usd': iv_resp.get('cost_usd'),
+                                         'latency_seconds': iv_resp.get('latency_seconds'),
+                                         'provider': iv_resp.get('provider'), 'intervention_index': iv.get('index')})
+                record['usage']['guidance'] = g3_usage
+            # --- end G3 arms ---
         if loop_breaker is not None:
             record['interface'] = loop_breaker.interface
             record['lb'] = loop_breaker.summary()
