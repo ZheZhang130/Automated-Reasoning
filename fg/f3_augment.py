@@ -844,8 +844,9 @@ def build_controller_from_spec(*, arm: str, spec: dict, study: Path, out_dir: Pa
         raise ValueError('F3 spec prompt sha256 mismatch')
     prov = dict(cfg.get('provider') or {})
     name = prov.get('provider', 'api')
-    cache_dir = prov.get('cache_dir') or (study / 'f3' / 'artifacts' / 'review' / name) if prov.get('cache', True) \
-        and name != 'fixed' else None
+    cache_dir = None
+    if prov.get('cache', True) and name != 'fixed':
+        cache_dir = Path(prov.get('cache_dir') or study / 'f3' / 'artifacts' / 'review' / name)
     provider = make_provider(name, cache_dir=cache_dir, allow_new=prov.get('allow_new', True),
                              model=prov.get('model', DEFAULT_F3_MODEL), effort=prov.get('effort', DEFAULT_F3_EFFORT),
                              max_completion_tokens=prov.get('max_completion_tokens', DEFAULT_F3_MAX_TOKENS),
@@ -859,7 +860,8 @@ def build_controller_from_spec(*, arm: str, spec: dict, study: Path, out_dir: Pa
             effort=cfg.get('spec_effort', f3_specs.DEFAULT_F3_SPEC_EFFORT),
             max_completion_tokens=int(cfg.get('spec_max_completion_tokens', f3_specs.DEFAULT_F3_SPEC_MAX_TOKENS)),
             max_author_attempts=int(cfg.get('max_author_attempts', f3_specs.DEFAULT_MAX_AUTHOR_ATTEMPTS)),
-            ledger_path=cfg.get('spec_ledger_path'), docker_runner=docker_runner)
+            ledger_path=cfg.get('spec_ledger_path'), docker_runner=docker_runner,
+            allowed_sources=tuple(cfg.get('allowed_spec_sources') or (f3_specs.F3_SPEC_PROMPT_ID,)))
     return F3Controller(arm=arm, provider=provider, statement=statement, plan_text=plan_text, task_id=task_id,
                         out_dir=out_dir, spec=lazy, judge_time_limit_s=float(cfg.get('judge_time_limit_s', 6.0)),
                         stress_policy=cfg.get('stress_policy', 'record'),

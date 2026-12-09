@@ -554,6 +554,21 @@ class TestProvidersAndLazySpec(unittest.TestCase):
             _, tel4 = spec4.resolve()
             self.assertEqual((tel4['status'], tel4['author_attempts']), ('author_failed_previously', 0))
 
+    def test_legacy_bank_refused_unless_allowed(self):
+        with tempfile.TemporaryDirectory() as d:
+            tdir = Path(d)
+            (tdir / 'public_tests.json').write_text(json.dumps(PUBLIC), encoding='utf-8')
+            legacy = fs.bundle_from_legacy({'contract_md': 'POST-1: one integer', 'module_code': GOOD_MODULE,
+                                            'prompt_id': 'F2-spec-prop-v1'}, task_id='t1', statement=STATEMENT)
+            (tdir / 's' / 'banks').mkdir(parents=True)
+            bank = fs.compile_f3_bank(legacy, PUBLIC, docker_runner=fake_runner)
+            (tdir / 's' / 'banks' / 't1.f3.bank.json').write_text(json.dumps(bank), encoding='utf-8')
+            spec = fs.F3LazySpec(task_id='t1', statement=STATEMENT, task_bundle_dir=tdir, spec_dir=tdir / 's')
+            self.assertEqual(spec.resolve()[1]['status'], 'source_not_allowed')
+            spec = fs.F3LazySpec(task_id='t1', statement=STATEMENT, task_bundle_dir=tdir, spec_dir=tdir / 's',
+                                 allowed_sources=('F2-spec-prop-v1',))
+            self.assertEqual(spec.resolve()[1]['status'], 'reused_bank')
+
     def test_lazy_spec_statement_binding(self):
         with tempfile.TemporaryDirectory() as d:
             tdir = Path(d)

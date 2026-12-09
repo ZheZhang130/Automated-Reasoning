@@ -305,7 +305,8 @@ def author(tasks: list[str], *, effort: str, cap: int = AUTHOR_CAP, max_attempts
         if (SPEC_DIR / 'bundles' / f'{task}.f3.bundle.json').exists():
             log(f'{task}: bundle exists, skipped (no new call)')
             continue
-        for attempt in range(1, max_attempts + 1):
+        prior = len(list((SPEC_DIR / 'bundles').glob(f'{task}.f3.fail*.json')))
+        for attempt in range(prior + 1, prior + max_attempts + 1):
             used = _author_calls_used()
             if used >= cap:
                 raise SystemExit(f'refused: offline authoring cap reached ({used}/{cap})')
@@ -330,12 +331,17 @@ def main(argv=None) -> int:
     p_e.add_argument('--sources', default='F3-spec-v1,F2-spec-prop-v1,D2_BUNDLE_V1')
     p_e.add_argument('--stress-policy', default='record', choices=f3_gate.STRESS_POLICIES)
     p_e.add_argument('--out', default=str(F3_DIR / 'offline'))
+    p_e.add_argument('--spec-root', help='F3 spec dir (default fg3-study/f3/specs; e.g. f3/specs-medium)')
     p_a = sub.add_parser('author')
     p_a.add_argument('--tasks', required=True)
     p_a.add_argument('--effort', default='low', choices=('low', 'medium'))
     p_a.add_argument('--max-attempts', type=int, default=1)
+    p_a.add_argument('--spec-root', help='F3 spec dir (default fg3-study/f3/specs; e.g. f3/specs-medium)')
     args = ap.parse_args(argv)
     tasks = [t.strip() for t in args.tasks.split(',') if t.strip()]
+    global SPEC_DIR
+    if getattr(args, 'spec_root', None):
+        SPEC_DIR = Path(args.spec_root)
     if args.cmd == 'candidates':
         cs = discover_candidates({full_task(t) for t in tasks})
         for task in sorted({c['task_id'] for c in cs}):

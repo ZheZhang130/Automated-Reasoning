@@ -703,7 +703,7 @@ class F3LazySpec:
                  allow_author: bool = False, model=DEFAULT_F3_SPEC_MODEL, effort=DEFAULT_F3_SPEC_EFFORT,
                  max_completion_tokens=DEFAULT_F3_SPEC_MAX_TOKENS, max_author_attempts=DEFAULT_MAX_AUTHOR_ATTEMPTS,
                  ledger_path=None, allow_noncanonical=False, transport=None, fixed_responses: list[str] | None = None,
-                 docker_runner=None):
+                 docker_runner=None, allowed_sources: tuple[str, ...] = (F3_SPEC_PROMPT_ID,)):
         self.task_id, self.statement = task_id, statement
         self.task_bundle_dir = Path(task_bundle_dir)
         self.spec_dir = Path(spec_dir)
@@ -713,6 +713,7 @@ class F3LazySpec:
         self.ledger_path, self.allow_noncanonical, self.transport = ledger_path, allow_noncanonical, transport
         self.fixed_responses = list(fixed_responses) if fixed_responses is not None else None
         self.docker_runner = docker_runner
+        self.allowed_sources = tuple(allowed_sources)
         self._resolved = False
         self._bank: dict | None = None
         self.telemetry: dict = {'status': 'unresolved', 'task_id': task_id, 'prompt_id': F3_SPEC_PROMPT_ID,
@@ -762,13 +763,21 @@ class F3LazySpec:
         started = time.monotonic()
         try:
             if self.bank_path.exists():
-                self._bank = load_f3_bank(self.bank_path, task_id=self.task_id, statement=self.statement)
+                bank = load_f3_bank(self.bank_path, task_id=self.task_id, statement=self.statement)
                 self.telemetry['bank_path'] = str(self.bank_path)
+                if bank.get('source_prompt_id') not in self.allowed_sources:
+                    # e.g. a legacy-derived bank in a frozen F3-spec-v1 run: refuse (fail closed, no gate)
+                    return self._finish('source_not_allowed', started,
+                                        error=f"bank source {bank.get('source_prompt_id')!r} not allowed")
+                self._bank = bank
                 return self._finish('reused_bank', started)
             bpath = self.bundle_dir / f'{self.task_id}.f3.bundle.json'
             if bpath.exists():
                 bundle = verify_f3_bundle(json.loads(bpath.read_text(encoding='utf-8')), task_id=self.task_id,
                                           statement=self.statement)
+                if bundle.get('source_prompt_id') not in self.allowed_sources:
+                    return self._finish('source_not_allowed', started,
+                                        error=f"bundle source {bundle.get('source_prompt_id')!r} not allowed")
                 self._bank = self._compile(bundle)
                 return self._finish('compiled_cached_bundle', started)
             prior_failures = sorted(self.bundle_dir.glob(f'{self.task_id}.f3.fail*.json'))
