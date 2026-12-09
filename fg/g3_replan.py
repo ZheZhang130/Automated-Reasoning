@@ -1154,7 +1154,8 @@ class GController3:
         if first_line:
             for i in range(len(msgs) - 1, -1, -1):
                 m = msgs[i]
-                if m.get('role') == 'user' and first_line in str(m.get('content') or ''):
+                if (m.get('role') == 'user' and not is_format_error_message(m)
+                        and first_line in str(m.get('content') or '')):
                     split_idx = i
                     break
         if split_idx is not None:
