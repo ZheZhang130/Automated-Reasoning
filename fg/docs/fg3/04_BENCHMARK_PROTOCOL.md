@@ -116,6 +116,28 @@ analyses are reported; conclusions that differ between them are stated as such.
   cache, so a rerun never re-spends a completed API call; G/F frontier calls are bound by their own caches.
 * A run still infra after the cap counts as a **failure** in the primary analysis and is excluded in a sensitivity
   analysis. Context overflow and agent errors are failures (official decision 3), never infra.
+* **A batch is never silently complete.** `fg.bench run` exits 0 only when every scheduled run has a `result.json`
+  for the identical spec and classifies `done`; a missing run or a run still infra after the cap exits **8**, so the
+  batch is *not* hidden-scored automatically and the queue stops for a human. The human inspects the quarantine log,
+  records the decision in §12, then scores the batch with `python -m fg.bench evaluate <batch_dir>` (infra-after-cap
+  rows score as failures, as above).
+* **Ledger refusal / budget exhaustion is a distinct status, never an abstention.** A B coder call refused by the
+  ledger, a G controller ending `budget_exhausted`, an F controller ending `ledger_refusal`, or an F3 spec authoring
+  refused before sending makes the run `ledger_refused` (`bench_status`/`ledger_refusal` written into its
+  `result.json`). The batch stops at once (exit **9**); after an approved raise the resumed batch quarantines the
+  run as `ledger-refused` and reruns it (outcome-blind, decided before any outcome; it does not consume the infra
+  rerun cap). The analysis flags any remaining `ledger_refused` cell and counts it as infra (failure in the primary,
+  excluded in the infra sensitivity).
+* **Hidden scoring must succeed.** `fg.bench evaluate` exits **10** when a run lacks a verdict or a verdict is a
+  judge infrastructure error; `run_bench.ps1` then exits 10 without writing `DONE_<batch>`, and `queue_bench.ps1`
+  moves a batch to `done\` only on exit 0 *and* an existing `DONE_<batch>` marker (removed at each batch start).
+  Every other non-zero exit moves the item to `failed\` and stops the worker, except the protocol's bounded retry
+  paths (3 deferred, 6 Ollama restart ≤ 3 per batch) and 7 (STOP file: item stays queued, worker exits).
+* **Verdict reuse is bound.** A stored hidden verdict is reused only when it is a hidden-suite verdict for the same
+  run id and task, its `submission_sha256` equals the run record's *and* the sha256 of `submission.py` read now (and
+  the judge's own `code_sha256`), and its `judge_tests_sha256` equals the live hidden judge's; an
+  `infrastructure_error` verdict is always re-scored. A judge `code_sha256` that differs from the submitted bytes is
+  recorded as an infrastructure error.
 * Ollama unhealthy → the batch stops before the next run (exit 6); the queue restarts the vendored 0.40.19 build
   (never the shared 0.40.21 install) at most 3 times per batch, then stops for a human.
 * No retuning, prompt change, arm change or task change after the freeze. Every environment incident (build
@@ -124,12 +146,29 @@ analyses are reported; conclusions that differ between them are stated as such.
 
 ## 8. Freeze contents **[FREEZE]**
 
-`E:\CSC2108Local\fg3-bench-study\freeze\freeze-manifest.json` (schema used by `fg/ops/preflight_fg3.py`):
-`{commit, arms: [...], files: {repo path: sha256} (runner, ab_arms, bench, F/G modules, prompts), prompts: {...},
-task_manifest_sha256, seeds, ledger_profile, budgets}`; the specs files produced by `python -m fg.bench build` from the
-frozen `bench-config.json` (its sha256 is in every spec's `bench.config_sha256`); every batch binds commit, code hash,
-specs hash, freeze-manifest hash, ledger profile, Ollama version and model digest in `bench-provenance.json` and
-refuses to resume with a different binding.
+`E:\CSC2108Local\fg3-bench-study\freeze\freeze-manifest.json`, written by `python -m fg.freeze_fg3` **after**
+`fg.bench build` (schema `csc2108-fg3-freeze-v2`, verified by `fg/ops/preflight_fg3.py`):
+`{commit, arms, files: {repo path: sha256} (every execution-path file: runner, ab_arms, bench, F/G modules, ops
+scripts), prompt_ids, settings, task_manifest_sha256, specs: {specs file: sha256}, plans: {plan-v1 path: sha256},
+ollama_binary_sha256, ollama_version, model_digest, images: {image: docker image ID}}`. The specs files are produced
+by `python -m fg.bench build` from the frozen `bench-config.json` (its sha256 is in every spec's
+`bench.config_sha256`); binding their bytes fixes the exact 60 × 3 × arm schedule. The freeze refuses a dirty
+execution path and a specs file whose plan artifact is missing.
+
+**The preflight is strict by default:** without `--freeze-manifest` (or with a manifest lacking any required
+binding) it fails; `--dev` (pilot/dev only, never the benchmark) downgrades those to warnings. Strict checks, all
+live: runner HEAD == `commit` (a missing commit is a failure); every `files` hash; specs arms ⊆ `arms`; the
+`--task-manifest` file hashes to `task_manifest_sha256`; every frozen plan hashes as recorded and every plan a spec
+uses is in `plans`; every given specs file hashes to one of `specs` (matched by content, so the queued copy is
+accepted); the executable that owns the 127.0.0.1:11435 listening socket (`Get-NetTCPConnection` → `OwningProcess`
+→ path) is the vendored binary and hashes to `ollama_binary_sha256` (if it cannot be determined, that is a problem);
+the live qwen3.5:9b digest equals `model_digest`; the live judge/sandbox image IDs equal `images`. The Ollama checks
+apply to **both lanes**: B's runtime runs the frozen `local_agent.cli.verify` against the project Ollama before its
+agent starts, so the API lane needs 11435 up too (the GPU-lane queue keeps it running; an API-lane preflight fails
+with exit 5 if it is down).
+
+Every batch additionally binds commit, code hash, specs hash, freeze-manifest hash, ledger profile, Ollama version
+and model digest in `bench-provenance.json` and refuses to resume with a different binding.
 
 ## 9. Resource estimates (from `python -m fg.bench_estimates`; constants and sources in `fg/bench_estimates.py`)
 
@@ -169,6 +208,14 @@ G3-refresh 2.5 h / 39 req (90 res.) / $0.54 std; G2-sham 2.5 h / 0 req; F3-blind
   becomes an infra failure to rerun after an approved raise).
 * **With all optional controls:** + ~8 h GPU per control trio, + ~400 requests / ~$4 std / ~$40 conservative
   reservation; run only after the primary arms complete.
+* **Preflight headroom covers all outstanding work.** Before every batch the preflight compares the ledger's
+  remaining requests / conservative USD with the reservation for (a) the batch's runs that have no result, a
+  retryable infra result or a `ledger_refused` result, plus (b) the same for every specs file still queued in
+  `queue-gpu\` and `queue-api\` (both lanes share one ledger; de-duplicated by run id). A shortfall fails the
+  preflight (exit 5) instead of letting a treatment go undelivered mid-batch.
+* B's per-run ceiling is 28 coder requests, above the 4.5 requests/attempt planning allowance: the per-attempt
+  reservation is an average, and the ledger's hard caps (requests and conservative USD) are the binding bound. A
+  request past a cap is refused, the run becomes `ledger_refused` and the batch stops (§7).
 
 ## 10. Launch sequence (benchmark day)
 
@@ -179,12 +226,17 @@ git -C $repo fetch origin; git -C $repo checkout --detach <FREEZE_COMMIT>
 Add-Content -Encoding utf8 "$study\ops-logs\chains.log" "$(Get-Date -Format s) bench @<FREEZE_COMMIT> pinned"
 # 1. Build the 60 tasks into the bench study root (pool tooling) and author the 60 plan-v1 artifacts (60 paid requests)
 #    into $study\guidance\bench-plans (write-once, statement-bound; never regenerated after outcomes)
+#    NOTE: run step 2 (fg3-bench ledger init + BUDGET_APPROVED) BEFORE these 60 paid plan requests; the approved dev
+#    profile (fg3, 550 req / $45) must not fund the formal run
 # 2. Ledger + approval
 Set-Location $repo; $env:CSC2108_STUDY_ROOT=$study; $env:CSC2108_LEDGER_PROFILE='fg3-bench'; & $py -m fg ledger init
 New-Item -ItemType File "$study\ops-logs\BUDGET_APPROVED"     # after the user approved section 9's reservation
 # 3. Specs from the frozen config (primary first; controls in a second config with its own batch_prefix)
 & $py -m fg.bench build "$study\freeze\bench-config.json" --out-dir "$study\plans"
-# 4. Preflight every batch (read-only; must print "ready": true)
+# 3b. Freeze manifest (after the specs and plans exist; binds task manifest, specs, plans, Ollama binary, model
+#     digest and judge/sandbox image IDs; read-only docker image inspect, no Ollama call)
+& $py -m fg.freeze_fg3 --arms A,B,C,<F>,<G> --label fg3-bench --out "$study\freeze\freeze-manifest.json" --task-manifest "$study\freeze\task-manifest.json" --specs (Get-ChildItem "$study\plans\bench-*.specs.json").FullName
+# 4. Preflight every batch (read-only, strict; must print "ready": true; never pass --dev here)
 Get-ChildItem "$study\plans\bench-*.specs.json" | ForEach-Object { & $py -m fg.ops.preflight_fg3 --specs $_.FullName --repo $repo --freeze-manifest "$study\freeze\freeze-manifest.json" --task-manifest "$study\freeze\task-manifest.json" }
 # 5. Queue: GPU lane seed-major (Williams-balanced A/C/F/G inside each task-seed block), B in the API lane
 New-Item -ItemType Directory -Force "$study\queue-gpu","$study\queue-api" | Out-Null
@@ -196,10 +248,27 @@ Copy-Item "$study\plans\bench-api-s2109.specs.json" "$study\queue-api\020-bench-
 Copy-Item "$study\plans\bench-api-s2110.specs.json" "$study\queue-api\030-bench-api-s2110.json"
 & E:\CSC2108Local\ops\detach.ps1 "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$repo\fg\ops\queue_bench.ps1`" -Lane gpu -Study $study -FreezeManifest $study\freeze\freeze-manifest.json -TaskManifest $study\freeze\task-manifest.json"
 & E:\CSC2108Local\ops\detach.ps1 "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$repo\fg\ops\queue_bench.ps1`" -Lane api -Study $study -FreezeManifest $study\freeze\freeze-manifest.json -TaskManifest $study\freeze\task-manifest.json"
-# 6. Monitor: $study\ops-logs\queue-<lane>.log, bench-<batch>.log, bench-<batch>.python.log; status:
+# 6. Monitor: $study\ops-logs\queue-<lane>.log, bench-<batch>.log, bench-<batch>.python.log; status (done / infra /
+#    ledger_refused / partial / remaining / quarantined per arm):
 & $py -m fg.bench status "$study\plans\bench-gpu-s2108.specs.json"
-# 7. Each batch is hidden-scored when it completes; then the analysis (task-clustered, section 4) and economics.
+# 7. Each batch is hidden-scored only when every run finished (bench exit 0) and gets DONE_<batch> only when scoring
+#    succeeded; a batch in queue-<lane>\failed\ (exit 5/8/9/10/...) waits for a human (section 7). Then the analysis:
+#    analyze_fg3 (pairing, eval binding, integrity flags) and bench_analysis (task-clustered, section 4), e.g.
+& $py -m fg.bench_analysis bench-gpu-s2108 bench-gpu-s2109 bench-gpu-s2110 bench-api-s2108 bench-api-s2109 bench-api-s2110 --study $study --ledger "$study\api-ledger-fg3-bench.json" --task-manifest "$study\freeze\task-manifest.json" --primary F,G --out "$study\reports\bench.md" --json "$study\reports\bench.json"
 ```
+
+Analysis population rules (`fg/bench_analysis.py`): a cell is (arm label, task, seed) at draw 1 and must be unique
+(duplicates are an error, never overwritten); the pre-declared Holm family {F − C, G − C} is never shrunk (a missing
+primary arm or a contrast without paired evaluated tasks is an error); a verdict counts only if its eval record binds
+to the run (hidden suite, run/task id, submission digest equal to the record and to `submission.py`, not an infra
+error — otherwise the cell is unevaluated and flagged `eval_unbound:*`); integrity flags from `analyze_fg3`
+(pre-trigger prefix, request logs, trigger/judged/C hashes, non-delivered identity, ledger refusal) are carried per
+cell — the primary analysis stays intention-to-treat on all cells, every integrity-failed cell is listed in the report,
+and the pre-specified sensitivity `excluding_integrity_failures` drops the affected (task, seed) pairs from both arms.
+On a triggered run, missing request-log, trigger-hash or judged-hash evidence is an integrity failure, never a pass.
+Carry-forward is not used in FG3; for historical smoke tests only, `--carry-forward-manifest` lists the exact cells
+(with source arm and reason) that may be filled. Gross latency is the runner's outer `wall_seconds` (frozen
+verification, frontier waits, spec authoring/verification and the post-run F3 rollback public judging included).
 
 Running B concurrently with GPU batches: B never takes the GPU lock and never calls `exclusive_gpu` (which would
 unload the project model); its judge-public container is separate (`…-api`), so judge restarts cannot interrupt GPU
@@ -216,7 +285,40 @@ GPU lane after the primary GPU batches (+~1 h).
 * Live (orchestrator, ~10 min GPU, ≤ 8 B requests + ≤ 2 F/G requests): one pilot-consumed task × seed 2108 × every
   primary arm, built with `fg.bench build` from a config whose `task_manifest` lists only that task and whose
   `batch_prefix` is `livesmoke`, run through `run_bench.ps1` with the `fg3` ledger profile (see BENCH.md for the exact
-  config).
+  config). A live smoke is a dev run: pass `-Dev` to `run_bench.ps1` (preflight `--dev`) unless a smoke freeze
+  manifest was written for it.
+* Offline unit tests (no GPU/API/Docker/Ollama; fixtures and mocks) cover the launch hardening: strict/dev preflight
+  and every freeze binding (`fg.test_bench.Preflight`, including a `fg.freeze_fg3` → preflight round trip), exit
+  codes 8/9/10 and the ledger-refused status (`fg.test_bench.Launcher`), bound verdict reuse (`fg.test_bench.EvalReuse`),
+  eval binding / missing trigger evidence / gross latency (`fg.test_analyze_fg3`) and the analysis population rules
+  (`fg.test_bench_analysis`).
+
+### 11.1 Responses to the Codex code audit (2026-12-09, `agent_reports/2026-12-09_codex_code_audit.md`)
+
+1. **Complete freeze before dispatch — fixed.** `fg.freeze_fg3` binds task manifest, specs files, plans, Ollama
+   binary hash, model digest and image IDs; the preflight requires the manifest (unless `--dev`) and verifies every
+   binding live, including the hash of the executable actually serving 11435, for both lanes (§8).
+2. **Propagate incomplete runs and evaluations — fixed.** `bench run` exits 8/9 on missing/infra/ledger-refused runs,
+   `evaluate` exits 10 on unscored or infra verdicts, `run_bench.ps1` writes no DONE marker on failed scoring and the
+   queue moves to `done\` only with it; `ledger_refused` is a distinct status; the reservation covers retryable rows
+   and both queued lanes (§7, §9). B's 28-turn ceiling vs the 4.5-turn allowance is documented (ledger caps bind).
+3. **Bind verdicts and enforce the analysis population — fixed.** Verified reuse in `runner_fg.evaluate`; eval binding
+   and strict trigger evidence in `analyze_fg3`; unique cells, unshrinkable Holm family, integrity sensitivity and a
+   manifest-only carry-forward in `bench_analysis` (§7, §10).
+4. **Durable logical request IDs / replay after a crash — documented, deferred.** The ledger still caps spend and
+   retains charges for failed/pending calls; a crash between reservation/response and cache persistence can cause one
+   extra charge, and F3 review caches lack a seed/draw key. Changing request identity would touch the frozen F3/G3/B
+   paid paths, so it is a known limitation; unresolved (`pending`) ledger rows are counted against headroom and are
+   reported by the analysis.
+5. **Trigger binding, rollback and latency parity — partly fixed.** Gross latency now uses the runner's outer wall
+   time (includes the post-run F3 rollback judging). Missing judged-hash evidence on a triggered run fails pairing.
+   F3's late public-only acceptance rule (it does not re-check remaining or inconclusive spec violations) is frozen
+   F3 behaviour and is documented, not changed.
+6. **Correlated F3 spec errors — documented, deferred.** One response authors properties, validator and bounded
+   oracle, so a shared misreading can pass admission; disputed-check suspension and an explicit `STRESS_FAILURE`
+   policy pin would change the F3 arm and are a known limitation (offline screen: 0/82 false alarms, 17/23
+   detections; repair conversion unmeasured).
+7. **Hidden-data isolation — verified;** plan provenance across resumes is now bound by the freeze `plans` map.
 
 ## 12. Deviations log
 

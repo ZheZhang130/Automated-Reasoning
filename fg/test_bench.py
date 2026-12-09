@@ -311,6 +311,83 @@ class Launcher(Tmp):
         st = bench.status(specs)
         self.assertEqual(sum(v['done'] for v in st.values()), 2)
         self.assertEqual(sum(v['infra'] for v in st.values()), 1)
+        # audit #2: a run still infra after the cap makes `bench run` exit non-zero (8), never 0
+        done = bench.completion(specs)
+        self.assertEqual(done, {'missing': [], 'infra': [specs[2]['run_id']], 'ledger_refused': []})
+        self.assertEqual(bench.exit_code(s2, done), 8)
+
+    def test_exit_codes_and_missing_runs(self):
+        specs = self._specs(2)
+        empty = {'ran': 0, 'skipped': 0, 'infra': [], 'ledger_refused': [], 'stopped': False, 'deferred': None,
+                 'unhealthy': None}
+        self.assertEqual(bench.completion(specs)['missing'], [s['run_id'] for s in specs])
+        self.assertEqual(bench.exit_code(empty, bench.completion(specs)), 8)
+        for spec in specs:
+            out = Path(spec['output'])
+            out.mkdir(parents=True)
+            (out / 'spec.json').write_text(json.dumps(spec), encoding='utf-8')
+            (out / 'result.json').write_text(json.dumps({'exit_status': 'submitted'}), encoding='utf-8')
+        self.assertEqual(bench.exit_code(empty, bench.completion(specs)), 0)
+        self.assertEqual(bench.exit_code(empty | {'stopped': True}, bench.completion(specs)), 7)
+        self.assertEqual(bench.exit_code(empty | {'unhealthy': 'x'}, None), 6)
+        self.assertEqual(bench.exit_code(empty | {'deferred': 'r'}, None), 3)
+        self.assertEqual(bench.exit_code(empty | {'ledger_refused': ['r']}, None), 9)
+        # a changed spec counts as missing
+        (Path(specs[0]['output']) / 'spec.json').write_text(json.dumps(specs[0] | {'seed': 1}), encoding='utf-8')
+        self.assertEqual(bench.completion(specs)['missing'], [specs[0]['run_id']])
+
+    def test_ledger_refusal_distinct_status_stops_batch_and_rerun_after_raise(self):
+        specs = self._specs(3)
+        refuse = {'on': True}
+        ran = []
+
+        def child(spec, timeout):
+            ran.append(spec['run_id'])
+            out = Path(spec['output'])
+            out.mkdir(parents=True)
+            (out / 'spec.json').write_text(json.dumps(spec), encoding='utf-8')
+            rec = {'run_id': spec['run_id'], 'exit_status': 'submitted', 'g': {'error_category': None}}
+            if spec is specs[1] and refuse['on']:
+                rec['g'] = {'error_category': 'budget_exhausted', 'delivered': False}
+            (out / 'result.json').write_text(json.dumps(rec), encoding='utf-8')
+            return rec
+        s = bench.run_specs(specs, run_child=child, gpu_wait=lambda: 0, log=lambda m: None, max_infra_reruns=1)
+        self.assertEqual(s['ledger_refused'], [specs[1]['run_id']])
+        self.assertEqual(ran, [specs[0]['run_id'], specs[1]['run_id']])   # stopped at once, specs[2] not started
+        rec = json.loads((Path(specs[1]['output']) / 'result.json').read_text(encoding='utf-8'))
+        self.assertEqual((rec['bench_status'], rec['ledger_refusal']), ('ledger_refused', 'g: budget_exhausted'))
+        done = bench.completion(specs)
+        self.assertEqual(done['ledger_refused'], [specs[1]['run_id']])
+        self.assertEqual(bench.exit_code(s, done), 9)
+        self.assertEqual(sum(v['ledger_refused'] for v in bench.status(specs).values()), 1)
+        # resume after an approved raise: quarantined as ledger-refused, rerun, and the infra cap is not consumed
+        refuse['on'] = False
+        ran.clear()
+        s2 = bench.run_specs(specs, run_child=child, gpu_wait=lambda: 0, log=lambda m: None, max_infra_reruns=1)
+        self.assertEqual(ran, [specs[1]['run_id'], specs[2]['run_id']])
+        self.assertEqual(bench.quarantined_count(specs[1]['output']), 0)
+        self.assertEqual(bench.exit_code(s2, bench.completion(specs)), 0)
+
+    def test_ledger_refusal_sources(self):
+        self.assertEqual(bench.classify({'exit_status': 'submitted'}), 'done')
+        b = {'provider_fault': True, 'coder': {'calls': [{'error': 'LedgerRefusal: request ceiling reached (550)'}]}}
+        self.assertEqual(bench.classify(b), 'ledger_refused')   # not a plain provider fault
+        self.assertEqual(bench.classify({'provider_fault': True, 'coder': {'calls': [{'error': 'HTTP 503'}]}}), 'infra')
+        self.assertEqual(bench.classify({'f3': {'error_category': 'ledger_refusal'}}), 'ledger_refused')
+        self.assertEqual(bench.classify({'f3': {'spec_telemetry': {'author_failures': [
+            {'error': 'LedgerRefusal: conservative spending bound would exceed the ceiling'}]}}}), 'ledger_refused')
+        self.assertEqual(bench.classify({'g': {'error_category': 'provider_error', 'abstained': False}}), 'done')
+
+    def test_evaluation_problems_exit_code(self):
+        d = self.tmp / 'evb'
+        for r in ('r1', 'r2'):
+            (d / r).mkdir(parents=True)
+            (d / r / 'result.json').write_text('{}', encoding='utf-8')
+        ok = {'r1': {'status': 'pass'}, 'r2': {'status': 'missing_submission'}}
+        self.assertEqual(bench.evaluation_problems(d, ok)[0], 0)
+        self.assertEqual(bench.evaluation_problems(d, {'r1': {'status': 'pass'}})[0], 10)
+        code, rep = bench.evaluation_problems(d, ok | {'r2': {'status': 'infrastructure_error'}})
+        self.assertEqual((code, rep['infrastructure_error']), (10, ['r2']))
 
     def test_spec_change_quarantines_old_run(self):
         specs = self._specs(1)
@@ -430,13 +507,92 @@ if __name__ == '__main__':
     unittest.main()
 
 
+class EvalReuse(Tmp):
+    """Audit #3: hidden verdicts are reused only for verified bytes, suite, task, judge digest; never infra."""
+
+    def setUp(self):
+        super().setUp()
+        import hashlib
+        self.batch = self.tmp / 'runs' / 'b'
+        self.run = self.batch / 'r1'
+        self.run.mkdir(parents=True)
+        self.code = b'print(1)\n'
+        self.sha = hashlib.sha256(self.code).hexdigest()
+        (self.run / 'submission.py').write_bytes(self.code)
+        (self.run / 'result.json').write_text(json.dumps({'run_id': 'r1', 'task_id': 't', 'arm': 'C',
+                                                          'submission_sha256': self.sha}), encoding='utf-8')
+
+    def fake_judge(self, status='pass', tests='suite-1', code_sha=None):
+        test = self
+
+        class Judge:
+            calls = []
+
+            def up(self):
+                return {'tests_sha256': tests}
+
+            def run(self, task_id, code):
+                Judge.calls.append(task_id)
+                return {'status': status, 'passed': 3, 'total': 3, 'tests_sha256': tests,
+                        'code_sha256': code_sha or test.sha}
+        return Judge()
+
+    def evaluate(self, judge):
+        from unittest import mock
+        from fg import runner_fg
+        with mock.patch.object(runner_fg.backend, 'judge_client', lambda study, suite: judge):
+            return runner_fg.evaluate(self.batch, self.tmp)
+
+    def test_reuse_only_bound_verdicts(self):
+        j = self.fake_judge()
+        first = self.evaluate(j)['r1']
+        self.assertEqual((first['status'], first['submission_file_sha256'], len(j.calls)), ('pass', self.sha, 1))
+        self.evaluate(j)
+        self.assertEqual(len(j.calls), 1)   # identical bytes + suite: reused
+        self.evaluate(self.fake_judge(tests='suite-2'))   # another hidden suite digest: re-scored
+        j2 = self.fake_judge(tests='suite-2')
+        self.evaluate(j2)
+        self.assertEqual(len(j2.calls), 0)
+        # submission.py replaced on disk after scoring (record unchanged): never reused, scored as a hash mismatch
+        (self.run / 'submission.py').write_bytes(b'print(2)\n')
+        j3 = self.fake_judge(tests='suite-2')
+        out = self.evaluate(j3)['r1']
+        self.assertEqual((out['status'], len(j3.calls)), ('infrastructure_error', 0))
+        # an infrastructure-error verdict is never reused, even for the right bytes
+        (self.run / 'submission.py').write_bytes(self.code)
+        j4 = self.fake_judge(tests='suite-2')
+        self.assertEqual(self.evaluate(j4)['r1']['status'], 'pass')
+        self.assertEqual(len(j4.calls), 1)
+
+    def test_judge_code_hash_mismatch_is_infra(self):
+        out = self.evaluate(self.fake_judge(code_sha='f' * 64))['r1']
+        self.assertEqual(out['status'], 'infrastructure_error')
+
+    def test_reusable_verdict_rules(self):
+        from fg.runner_fg import reusable_verdict
+        rec = {'task_id': 't', 'submission_sha256': self.sha}
+        good = {'status': 'pass', 'run_id': 'r1', 'task_id': 't', 'suite': 'hidden', 'submission_sha256': self.sha,
+                'code_sha256': self.sha, 'judge_tests_sha256': 'suite-1'}
+        kw = dict(record=rec, run_id='r1', actual_sha=self.sha, judge_tests_sha256='suite-1')
+        self.assertTrue(reusable_verdict(good, **kw))
+        for bad in ({'status': 'infrastructure_error'}, {'suite': 'public'}, {'task_id': 'u'}, {'run_id': 'r2'},
+                    {'submission_sha256': 'x'}, {'code_sha256': 'x'}, {'judge_tests_sha256': 'suite-0'}):
+            self.assertFalse(reusable_verdict(good | bad, **kw), bad)
+        self.assertFalse(reusable_verdict(good, **(kw | {'actual_sha': 'other'})))
+        self.assertFalse(reusable_verdict(good, **(kw | {'judge_tests_sha256': None})))
+
+
 class FakeProbes:
     def __init__(self, **over):
         self.v = {'version': '0.40.19', 'exe': r'E:\CSC2108Local\vendor\ollama-0.40.19\ollama.exe',
+                  'exe_sha': 'e' * 64,
                   'tags': [{'name': 'qwen3.5:9b', 'digest': bench.EXPECTED_DIGEST,
                             'details': {'quantization_level': 'Q4_K_M'}}],
-                  'app': [], 'docker': '29.0', 'images': True, 'head': 'c' * 40, 'dirty': '', 'free': 200.0,
-                  'alive': False} | over
+                  'app': [], 'docker': '29.0', 'images': True, 'image_ids': {}, 'head': 'c' * 40, 'dirty': '',
+                  'free': 200.0, 'alive': False} | over
+
+    def file_sha256(self, path):
+        return self.v['exe_sha']
 
     def ollama_version(self):
         if isinstance(self.v['version'], Exception):
@@ -456,7 +612,7 @@ class FakeProbes:
         return self.v['docker']
 
     def image_id(self, image):
-        return 'sha256:x' if self.v['images'] else None
+        return self.v['image_ids'].get(image, 'sha256:x') if self.v['images'] else None
 
     def git(self, repo, *args):
         return self.v['head'] if args[0] == 'rev-parse' else self.v['dirty']
@@ -492,19 +648,172 @@ class Preflight(Tmp):
         args = dict(repo=self.tmp, study=self.study, probes=FakeProbes(), ledger_profile_env='fg3')
         return preflight_fg3.check(specs or self.specs, **(args | kw))
 
-    def test_ready_gpu_lane_without_paid_arms(self):
-        r = self.run_check()
+    def test_ready_gpu_lane_without_paid_arms_dev_only(self):
+        r = self.run_check(dev=True)
         self.assertTrue(r['ready'], r['problems'])
         self.assertTrue(any('freeze manifest' in w for w in r['warnings']))
+        r = self.run_check()   # audit #1: strict (default) launch without a freeze manifest is refused
+        self.assertFalse(r['ready'])
+        self.assertTrue(any('requires --freeze-manifest' in p for p in r['problems']))
 
     def test_wrong_ollama_build_and_exe_and_digest(self):
-        r = self.run_check(probes=FakeProbes(version='0.40.21',
-                                             exe=r'C:\Users\x\AppData\Local\Programs\Ollama\ollama.exe',
-                                             tags=[{'name': 'qwen3.5:9b', 'digest': 'bad', 'details': {}}]))
+        r = self.run_check(dev=True, probes=FakeProbes(version='0.40.21',
+                                                       exe=r'C:\Users\x\AppData\Local\Programs\Ollama\ollama.exe',
+                                                       tags=[{'name': 'qwen3.5:9b', 'digest': 'bad', 'details': {}}]))
         text = ' '.join(r['problems'])
         self.assertIn('0.40.21', text)
         self.assertIn('vendored', text)
         self.assertIn('digest', text)
+        r = self.run_check(dev=True, probes=FakeProbes(exe=None))   # serving process unknown: a problem, not a warning
+        self.assertTrue(any('cannot determine the executable' in p for p in r['problems']))
+
+    def full_freeze(self, **over):
+        import hashlib
+        (self.tmp / 'fg').mkdir(exist_ok=True)
+        (self.tmp / 'fg' / 'prompt.txt').write_text('frozen', encoding='utf-8')
+        self.tm = self.tmp / 'task-manifest.json'
+        self.tm.write_text(json.dumps({'tasks': [{'task_id': 'lcb-atcoder-abc001_a', 'hidden_sha256': 'h'}]}),
+                           encoding='utf-8')
+        self.specs_path = self.tmp / 'bench-gpu-s2108.specs.json'
+        self.specs_path.write_text(json.dumps(self.specs), encoding='utf-8')
+        doc = {'commit': 'c' * 40, 'arms': ['A', 'C'], 'files': {'fg/prompt.txt': hashlib.sha256(b'frozen').hexdigest()},
+               'task_manifest_sha256': hashlib.sha256(self.tm.read_bytes()).hexdigest(), 'plans': {},
+               'specs': {str(self.specs_path): hashlib.sha256(self.specs_path.read_bytes()).hexdigest()},
+               'ollama_binary_sha256': 'e' * 64, 'model_digest': bench.EXPECTED_DIGEST,
+               'images': {'csc2108-judge:0.2.1': 'sha256:judge'}} | over
+        fm = self.tmp / 'freeze.json'
+        fm.write_text(json.dumps(doc), encoding='utf-8')
+        return fm
+
+    def strict(self, fm, **kw):
+        probes = kw.pop('probes', FakeProbes(image_ids={'csc2108-judge:0.2.1': 'sha256:judge'}))
+        return self.run_check(freeze=fm, task_manifest=self.tm, specs_paths=[self.specs_path], probes=probes, **kw)
+
+    def test_freeze_manifest_strict_bindings(self):
+        r = self.strict(self.full_freeze())
+        self.assertTrue(r['ready'], r['problems'])
+        # a queued copy of the frozen specs (same bytes, other path) is accepted
+        copy = self.tmp / 'queue-copy.json'
+        copy.write_bytes(self.specs_path.read_bytes())
+        self.assertTrue(self.run_check(freeze=self.tmp / 'freeze.json', task_manifest=self.tm, specs_paths=[copy],
+                                       probes=FakeProbes(image_ids={'csc2108-judge:0.2.1': 'sha256:judge'}))['ready'])
+        cases = [
+            ({'commit': 'd' * 40}, {}, 'frozen commit'),
+            ({'commit': None}, {}, 'lacks required bindings'),
+            ({'files': {}}, {}, 'lacks required bindings'),
+            ({'files': {'fg/prompt.txt': 'x'}}, {}, 'frozen file changed'),
+            ({'arms': ['C']}, {}, 'arms not in the freeze manifest'),
+            ({'task_manifest_sha256': 'x'}, {}, 'frozen task_manifest_sha256'),
+            ({'ollama_binary_sha256': 'b' * 64}, {}, 'serving Ollama binary sha256'),
+            ({'model_digest': 'f' * 64}, {}, 'frozen model_digest'),
+            ({'images': {'csc2108-judge:0.2.1': 'sha256:other'}}, {}, 'csc2108-judge:0.2.1 ID'),
+            ({'specs': {'x': 'y' * 64}}, {}, 'not one of the frozen specs files'),
+            ({'plans': {str(self.tmp / 'gone.plan-v1.api.json'): 'p'}}, {}, 'frozen plan changed or missing'),
+        ]
+        for over, kw, needle in cases:
+            r = self.strict(self.full_freeze(**over), **kw)
+            self.assertFalse(r['ready'], over)
+            self.assertIn(needle, ' '.join(r['problems']), over)
+        r = self.run_check(freeze=self.full_freeze(), specs_paths=[self.specs_path],
+                           probes=FakeProbes(image_ids={'csc2108-judge:0.2.1': 'sha256:judge'}))
+        self.assertIn('no --task-manifest', ' '.join(r['problems']))
+
+    def test_unbound_plan_refused(self):
+        plan = self.tmp / 'lcb-atcoder-abc001_a.plan-v1.api.json'
+        plan.write_text('{}', encoding='utf-8')
+        fm = self.full_freeze()
+        specs = [self.specs[0] | {'arm': 'C', 'plan': str(plan)}]
+        r = self.strict(fm, specs=specs)
+        self.assertIn('plan artifacts not bound by the freeze manifest', ' '.join(r['problems']))
+
+    def test_freeze_builder_round_trip(self):
+        """fg.freeze_fg3 output passes the strict preflight for the live identities it recorded."""
+        import hashlib
+        from fg import freeze_fg3
+        plan = self.tmp / 'plans' / 'lcb-atcoder-abc001_a.plan-v1.api.json'
+        plan.parent.mkdir()
+        plan.write_text('{"plan": 1}', encoding='utf-8')
+        specs = [self.specs[0] | {'arm': 'C', 'plan': str(plan)}]
+        sp = self.tmp / 'bench-gpu-s2108.specs.json'
+        sp.write_text(json.dumps(specs), encoding='utf-8')
+        tm = self.tmp / 'tm.json'
+        tm.write_text(json.dumps({'tasks': [{'task_id': 'lcb-atcoder-abc001_a'}]}), encoding='utf-8')
+        exe = self.tmp / 'ollama.exe'
+        exe.write_bytes(b'MZ fake binary')
+        repo = self.tmp / 'repo'
+        (repo / 'fg').mkdir(parents=True)
+        (repo / 'fg' / 'runner_fg.py').write_text('x = 1\n', encoding='utf-8')
+        doc = freeze_fg3.build_manifest(arms=['A', 'C'], specs_paths=[sp], task_manifest=tm, commit='c' * 40,
+                                        ollama_exe=exe, image_ids={'csc2108-judge:0.2.1': 'sha256:judge'}, repo=repo,
+                                        include_prompt_ids=False)
+        self.assertEqual(doc['plans'], {str(plan): hashlib.sha256(plan.read_bytes()).hexdigest()})
+        self.assertEqual(doc['specs'], {str(sp): hashlib.sha256(sp.read_bytes()).hexdigest()})
+        self.assertEqual(doc['ollama_binary_sha256'], hashlib.sha256(b'MZ fake binary').hexdigest())
+        self.assertEqual(doc['model_digest'], bench.EXPECTED_DIGEST)
+        self.assertEqual(set(doc['files']), {'fg/runner_fg.py'})
+        fm = self.tmp / 'fm.json'
+        fm.write_text(json.dumps(doc), encoding='utf-8')
+        from unittest import mock
+        from fg.ops import preflight_fg3
+        with mock.patch.object(preflight_fg3, 'plan_binding_problems', lambda specs, study: []):
+            r = preflight_fg3.check(specs, repo=repo, study=self.study, freeze=fm, task_manifest=tm, specs_paths=[sp],
+                                    probes=FakeProbes(exe_sha=doc['ollama_binary_sha256'],
+                                                      image_ids={'csc2108-judge:0.2.1': 'sha256:judge'}),
+                                    ledger_profile_env='fg3', planned={'requests': 0, 'usd_conservative': 0.0},
+                                    ledger_path=self._ledger(), budget_marker=self._marker())
+        self.assertTrue(r['ready'], r['problems'])
+        plan.write_text('{"plan": 2}', encoding='utf-8')   # a plan edited after the freeze
+        with mock.patch.object(preflight_fg3, 'plan_binding_problems', lambda specs, study: []):
+            r = preflight_fg3.check(specs, repo=repo, study=self.study, freeze=fm, task_manifest=tm, specs_paths=[sp],
+                                    probes=FakeProbes(exe_sha=doc['ollama_binary_sha256'],
+                                                      image_ids={'csc2108-judge:0.2.1': 'sha256:judge'}),
+                                    ledger_profile_env='fg3', planned={'requests': 0, 'usd_conservative': 0.0},
+                                    ledger_path=self._ledger(), budget_marker=self._marker())
+        self.assertIn('frozen plan changed', ' '.join(r['problems']))
+        with self.assertRaises(SystemExit):   # every referenced plan must exist at freeze
+            plan.unlink()
+            freeze_fg3.build_manifest(arms=['C'], specs_paths=[sp], task_manifest=tm, commit='c' * 40, ollama_exe=exe,
+                                      image_ids={'j': 'i'}, repo=repo, include_prompt_ids=False)
+
+    def _ledger(self):
+        path = self.tmp / 'rt-ledger.json'
+        if not path.exists():
+            ledger_fg.init_ledger(path, max_requests=5, max_usd=1.0)
+        return path
+
+    def _marker(self):
+        m = self.tmp / 'BUDGET_APPROVED'
+        m.write_text('ok', encoding='utf-8')
+        return m
+
+    def test_ledger_room_does_not_leak_profile(self):
+        from fg.ops import preflight_fg3
+        before = os.environ.get('CSC2108_LEDGER_PROFILE')
+        with self.assertRaises(Exception):
+            preflight_fg3.ledger_room('fg2', self.tmp / 'absent.json')
+        self.assertEqual(os.environ.get('CSC2108_LEDGER_PROFILE'), before)
+        self.assertEqual(ledger_fg.PROFILE, before or 'fg')
+
+    def test_reservation_counts_retryable_infra_and_queued_specs(self):
+        from fg import bench_estimates
+        from fg.ops import preflight_fg3
+
+        def spec(rid, arm='B'):
+            return {'run_id': rid, 'arm': arm, 'task_id': 't', 'output': str(self.tmp / 'runs' / 'b' / rid)}
+        specs = [spec('done'), spec('infra'), spec('refused'), spec('todo')]
+        for rid, rec in (('done', {'exit_status': 'submitted'}), ('infra', {'setup_error': 'RuntimeError: judge'}),
+                         ('refused', {'bench_status': 'ledger_refused'})):
+            out = Path(specs[[s['run_id'] for s in specs].index(rid)]['output'])
+            out.mkdir(parents=True)
+            (out / 'result.json').write_text(json.dumps(rec), encoding='utf-8')
+        self.assertEqual(bench_estimates.reservation_for_specs(specs)['attempts'], 3)
+        # both lanes share the ledger: specs queued in either lane are reserved too (de-duplicated by run id)
+        q = self.study / 'queue-api'
+        q.mkdir()
+        (q / '010-bench-api-s2108.json').write_text(json.dumps([spec('todo'), spec('other')]), encoding='utf-8')
+        scope, queued = preflight_fg3.reservation_scope(specs, self.study)
+        self.assertEqual(sorted(s['run_id'] for s in scope), ['done', 'infra', 'other', 'refused', 'todo'])
+        self.assertEqual(queued, ['queue-api/010-bench-api-s2108.json'])
 
     def test_dirty_runner_docker_disk_and_markers(self):
         (self.study / 'ops-logs' / 'GPU_BATCH_ACTIVE').write_text('\ufeffdet4 pid=999999 2026', encoding='utf-8')
@@ -514,22 +823,6 @@ class Preflight(Tmp):
             self.assertIn(needle, text)
         r2 = self.run_check(probes=FakeProbes(alive=True))
         self.assertTrue(any('GPU batch is running' in p for p in r2['problems']))
-
-    def test_freeze_manifest_commit_files_and_arms(self):
-        (self.tmp / 'fg').mkdir()
-        (self.tmp / 'fg' / 'prompt.txt').write_text('frozen', encoding='utf-8')
-        import hashlib
-        good = hashlib.sha256(b'frozen').hexdigest()
-        fm = self.tmp / 'freeze.json'
-        fm.write_text(json.dumps({'commit': 'c' * 40, 'files': {'fg/prompt.txt': good}, 'arms': ['A', 'C']}),
-                      encoding='utf-8')
-        self.assertTrue(self.run_check(freeze=fm)['ready'])
-        fm.write_text(json.dumps({'commit': 'd' * 40, 'files': {'fg/prompt.txt': 'x'}, 'arms': ['C']}),
-                      encoding='utf-8')
-        text = ' '.join(self.run_check(freeze=fm)['problems'])
-        self.assertIn('frozen commit', text)
-        self.assertIn('frozen file changed', text)
-        self.assertIn('arms not in the freeze manifest', text)
 
     def test_task_hashes_and_manifest(self):
         (self.study / 'bundles' / 'lcb-atcoder-abc001_a' / 'task.json').write_text('{"x": 2}', encoding='utf-8')
@@ -562,7 +855,10 @@ class Preflight(Tmp):
         text = ' '.join(r['problems'])
         self.assertIn('ledger headroom', text)
         self.assertIn('approval marker', text)
-        self.assertNotIn('Ollama', text)  # API lane: no Ollama checks
+        self.assertNotIn('Ollama', text)  # healthy project Ollama
+        # B's runtime runs the frozen verify() against the project Ollama: an API-only start needs it too
+        r = self.run_check(specs, probes=FakeProbes(version=OSError('connection refused')), ledger_path=ledger)
+        self.assertIn('required for both lanes', ' '.join(r['problems']))
 
     def test_reservation_for_specs(self):
         from fg import bench_estimates

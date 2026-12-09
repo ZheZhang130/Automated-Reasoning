@@ -44,9 +44,12 @@ def make_run(batch_dir: Path, run_id: str, arm: str, *, seed=2120, state_id=None
     (d / 'attempts.jsonl').write_text(''.join(json.dumps(a) + '\n' for a in attempts), encoding='utf-8')
     _w(d / 'spec.json', spec or {'run_id': run_id})
     (batch_dir / f'{run_id}.spec.json').write_text('{}', encoding='utf-8')
+    (d / 'submission.py').write_bytes(submission.encode())
     if hidden is not None:
         status, passed = hidden
-        _w(batch_dir / 'eval' / f'{run_id}.json', {'status': status, 'passed': passed, 'total': 10})
+        _w(batch_dir / 'eval' / f'{run_id}.json', {'status': status, 'passed': passed, 'total': 10, 'run_id': run_id,
+                                                   'task_id': TASK, 'suite': 'hidden',
+                                                   'submission_sha256': _sha(submission)})
     return d
 
 
@@ -270,6 +273,75 @@ class AnalyzeFG3Test(unittest.TestCase):
                        str(study['s1']), '--out', str(out), '--json', str(tmp_path / 'r.json')]) == 0
         assert out.is_file()
 
+
+    def test_eval_must_bind_to_run_and_submission(self):
+        """Audit #3: a verdict counts only for this run's exact submission bytes, hidden suite, and never infra."""
+        b = self.study['s3'] / 'runs' / 'g3t'
+        rid = 'g3t-abc999_x-G3-replan-s2120'
+        d = make_run(b, rid, 'G3-replan', replies=self.study['c_replies'], submission='final',
+                     hidden=('candidate_failure', 6),
+                     extra=g3_record(delivered=False, abstained=True, decision='KEEP', trig_sha=_sha('bad1')))
+        ev = b / 'eval' / f'{rid}.json'
+        good = json.loads(ev.read_text(encoding='utf-8'))
+        r = _collect(self.study, 'g3t')[0][rid]
+        assert r['evaluated'] and r['flags'] == [] and r['pairing_ok'] is True
+        cases = [(good | {'submission_sha256': _sha('other')}, b'final', 'eval_unbound:submission_digest'),
+                 (good, b'tampered after scoring', 'eval_unbound:submission_file'),
+                 (good | {'status': 'infrastructure_error'}, b'final', 'eval_unbound:infrastructure_error'),
+                 (good | {'suite': 'public'}, b'final', 'eval_unbound:suite'),
+                 (good | {'run_id': 'someone-else'}, b'final', 'eval_unbound:run_or_task'),
+                 (good | {'code_sha256': _sha('x')}, b'final', 'eval_unbound:submission_file')]
+        for verdict, sub_bytes, flag in cases:
+            _w(ev, verdict)
+            (d / 'submission.py').write_bytes(sub_bytes)
+            r = _collect(self.study, 'g3t')[0][rid]
+            assert not r['evaluated'] and r['hidden'] is None and r['outcome_vs_c'] == 'unevaluated', flag
+            assert flag in r['flags'], (flag, r['flags'])
+
+    def test_triggered_missing_evidence_is_integrity_failure(self):
+        """Audit #3: missing request logs or judged-hash evidence on a triggered run fails pairing (never a pass)."""
+        b = self.study['s3'] / 'runs' / 'g3t'
+        rid = 'g3t-abc999_x-G3-replan-s2120'
+        replies = self.study['c_replies'][:3] + ['new3', 'new4']
+        d = make_run(b, rid, 'G3-replan', replies=replies, submission='fixed', hidden=('pass', 10),
+                     extra=g3_record(trig_sha=_sha('bad1')), inject_at=3)
+        (next(d.glob('agent-*')) / 'ollama-requests.json').unlink()
+        r = _collect(self.study, 'g3t')[0][rid]
+        assert r['pairing_ok'] is False and r['prefix_ok'] is False and 'request_log_missing' in r['flags']
+        rec = g3_record(trig_sha=_sha('bad1'))
+        rec['g']['interventions'][0]['last_judged_sha256'] = None
+        make_run(b, rid, 'G3-replan', replies=replies, submission='fixed', hidden=('pass', 10), extra=rec, inject_at=3)
+        r = _collect(self.study, 'g3t')[0][rid]
+        assert r['judged_equals_trigger'] is None and r['pairing_ok'] is False
+        assert 'trigger_or_judged_hash_missing' in r['flags']
+        # a triggered KEEP (not delivered) without a trigger hash is an integrity failure too
+        rec = g3_record(delivered=False, abstained=True, decision='KEEP', trig_sha=None)
+        make_run(b, rid, 'G3-replan', replies=self.study['c_replies'], submission='final',
+                 hidden=('candidate_failure', 6), extra=rec)
+        r = _collect(self.study, 'g3t')[0][rid]
+        assert r['pairing_ok'] is False and 'trigger_or_judged_hash_missing' in r['flags']
+
+    def test_gross_latency_is_outer_wall_time(self):
+        """Audit #5: gross = runner wall_seconds (includes post-run rollback judging), not local coding time."""
+        assert A.gross_seconds({'wall_seconds': 130.5, 'local_coding_seconds': 100.0}) == 130.5
+        assert A.gross_seconds({'raw_exit_status': 'OuterTimeout', 'outer_timeout_seconds': 1000}) == 1000.0
+        assert A.gross_seconds({'local_coding_seconds': 99.0}) == 99.0
+        b = self.study['s3'] / 'runs' / 'g3t'
+        make_run(b, 'g3t-abc999_x-G3-replan-s2120', 'G3-replan', replies=self.study['c_replies'], submission='final',
+                 hidden=('candidate_failure', 6),
+                 extra=g3_record(delivered=False, abstained=True, decision='KEEP', trig_sha=_sha('bad1')))
+        r = _collect(self.study, 'g3t')[0]['g3t-abc999_x-G3-replan-s2120']
+        assert r['gross_s'] == 101.0 and r['net_s'] == 80.0
+
+    def test_ledger_refusal_is_distinct_not_abstention(self):
+        """Audit #2: budget exhaustion is flagged and counted as infra, not as an ordinary non-delivery."""
+        b = self.study['s3'] / 'runs' / 'g3t'
+        rid = 'g3t-abc999_x-G3-replan-s2120'
+        make_run(b, rid, 'G3-replan', replies=self.study['c_replies'], submission='final',
+                 hidden=('candidate_failure', 6),
+                 extra=g3_record(delivered=False, decision=None, error='budget_exhausted', trig_sha=_sha('bad1')))
+        r = _collect(self.study, 'g3t')[0][rid]
+        assert r['ledger_refused'] == 'g: budget_exhausted' and r['infra'] and 'ledger_refused' in r['flags']
 
     def test_state_source_and_p95(self):
         assert A.state_source('cen3:abc@1') == 'fg3:cen3'

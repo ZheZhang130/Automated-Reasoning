@@ -180,23 +180,84 @@ class ParetoAndEconomics(unittest.TestCase):
         self.assertIn('Primary contrasts', md)
         self.assertIn('Pareto', md)
 
-    def test_cells_from_rows_carry_forward_and_draws(self):
-        rows = [
-            {'arm': 'C', 'task_id': 't', 'seed': 1, 'run_id': 'c1', 'batch': 'b', 'evaluated': True, 'hidden': 'pass'},
-            {'arm': 'C', 'task_id': 't', 'seed': 2, 'run_id': 'c2', 'batch': 'b', 'evaluated': True, 'hidden': 'fail'},
-            {'arm': 'G3-replan', 'task_id': 't', 'seed': 2, 'run_id': 'g2', 'batch': 'b', 'evaluated': True,
-             'hidden': 'pass', 'draw_index': 1, 'triggered': True},
-            {'arm': 'G3-replan', 'task_id': 't', 'seed': 2, 'run_id': 'g2d2', 'batch': 'b', 'evaluated': True,
-             'hidden': 'fail', 'draw_index': 2},
-        ]
-        cells = BA.cells_from_rows(rows, mapping=BA.DEFAULT_MAP, difficulty={}, carry_forward_from='C')
-        g = [c for c in cells if c['label'] == 'G']
-        self.assertEqual(len(g), 2)
-        self.assertEqual(sum(c['carried_forward'] for c in g), 1)
+    ROWS = [
+        {'arm': 'C', 'task_id': 't', 'seed': 1, 'run_id': 'c1', 'batch': 'b', 'evaluated': True, 'hidden': 'pass'},
+        {'arm': 'C', 'task_id': 't', 'seed': 2, 'run_id': 'c2', 'batch': 'b', 'evaluated': True, 'hidden': 'fail'},
+        {'arm': 'C', 'task_id': 't', 'seed': 3, 'run_id': 'c3', 'batch': 'b', 'evaluated': True, 'hidden': 'fail'},
+        {'arm': 'G3-replan', 'task_id': 't', 'seed': 2, 'run_id': 'g2', 'batch': 'b', 'evaluated': True,
+         'hidden': 'pass', 'draw_index': 1, 'triggered': True},
+        {'arm': 'G3-replan', 'task_id': 't', 'seed': 2, 'run_id': 'g2d2', 'batch': 'b', 'evaluated': True,
+         'hidden': 'fail', 'draw_index': 2},
+    ]
+
+    def test_cells_from_rows_carry_forward_manifest_only_and_draws(self):
+        carry = {'source_label': 'C', 'reason': 'historical smoke', 'path': 'cf.json',
+                 'cells': [{'label': 'G', 'task': 't', 'seed': 1, 'reason': 'not triggered (verified no-op)'}]}
+        cells = BA.cells_from_rows(self.ROWS, mapping=BA.DEFAULT_MAP, difficulty={}, carry_forward=carry)
+        g = {c['seed']: c for c in cells if c['label'] == 'G'}
+        self.assertEqual(sorted(g), [1, 2])   # seed 3 is missing and NOT listed: stays missing (no arbitrary fill)
+        self.assertTrue(g[1]['carried_forward'] and not g[2]['carried_forward'])
+        self.assertEqual(g[1]['carry_reason'], 'not triggered (verified no-op)')
         self.assertTrue(any(c['label'] == '__dropped_draws__' for c in cells))
         rep = BA.analyze(cells, difficulty={}, primary=['G'], boot=200, flips=200)
         self.assertEqual(rep['carried_forward_cells'], 1)
         self.assertEqual(rep['discordance']['G-vs-C']['carried_forward'], 1)
+        self.assertEqual(rep['completeness']['G']['missing_vs_grid'], 1)
+        # a listed cell that exists live, or that has no source, is an error
+        for bad in ({'label': 'G', 'task': 't', 'seed': 2}, {'label': 'G', 'task': 't', 'seed': 9}):
+            with self.assertRaises(ValueError):
+                BA.cells_from_rows(self.ROWS, mapping=BA.DEFAULT_MAP, difficulty={},
+                                   carry_forward=carry | {'cells': [bad | {'reason': 'x'}]})
+
+    def test_load_carry_forward_requires_reason_and_cells(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'cf.json'
+            p.write_text(json.dumps({'source_label': 'C', 'cells': [{'label': 'G', 'task': 'abc1_a', 'seed': 1}]}),
+                         encoding='utf-8')
+            with self.assertRaises(ValueError):
+                BA.load_carry_forward(p)
+            p.write_text(json.dumps({'source_label': 'C', 'reason': 'FG2 pilot smoke',
+                                     'cells': [{'label': 'G', 'task': 'abc1_a', 'seed': 1}]}), encoding='utf-8')
+            cf = BA.load_carry_forward(p)
+            self.assertEqual(cf['cells'][0]['task'], 'lcb-atcoder-abc1_a')
+
+    def test_duplicate_cells_refused(self):
+        rows = self.ROWS[:4] + [dict(self.ROWS[3], run_id='g2-again')]
+        with self.assertRaises(ValueError):
+            BA.cells_from_rows(rows, mapping=BA.DEFAULT_MAP, difficulty={})
+        cells = BA.cells_from_rows(self.ROWS, mapping=BA.DEFAULT_MAP, difficulty={})
+        with self.assertRaises(ValueError):
+            BA.analyze(cells + [dict(cells[0])], difficulty={}, primary=['G'], boot=50, flips=50)
+        with self.assertRaises(ValueError):
+            BA.task_table(cells + [dict(cells[0])], 'C')
+
+    def test_holm_family_never_shrinks(self):
+        cells, diff = synth(rescue=0.5, label='G', rng=np.random.default_rng(2))
+        with self.assertRaises(ValueError):   # F declared primary but absent
+            BA.analyze(cells, difficulty=diff, primary=['F', 'G'], boot=50, flips=50)
+        # F present but never evaluated: no estimable contrast -> error, not a silent 1-test family
+        cells += [c | {'label': 'F', 'passed': None} for c in cells if c['label'] == 'C']
+        with self.assertRaises(ValueError):
+            BA.analyze(cells, difficulty=diff, primary=['F', 'G'], boot=50, flips=50)
+
+    def test_integrity_failures_flagged_and_sensitivity(self):
+        cells, diff = synth(rescue=0.6, label='G', rng=np.random.default_rng(4))
+        bad_tasks = {f'lcb-atcoder-t{i:03d}' for i in range(5)}
+        for c in cells:
+            c['integrity_ok'] = not (c['label'] == 'G' and c['task'] in bad_tasks)
+            c['integrity_flags'] = [] if c['integrity_ok'] else ['request_prefix_bytes_differ']
+        rep = BA.analyze(cells, difficulty=diff, primary=['G'], boot=300, flips=2000)
+        self.assertEqual(rep['integrity']['failed_cells'], 15)
+        self.assertEqual(len(rep['integrity']['by_label']['G']), 15)
+        self.assertEqual(rep['completeness']['G']['integrity_failed'], 15)
+        self.assertEqual(rep['primary']['G-C']['tasks'], 60)   # primary stays ITT
+        self.assertEqual(rep['sensitivity']['G-C']['excluding_integrity_failures']['tasks'], 55)
+        md = BA.render(rep, title='t')
+        self.assertIn('Integrity', md)
+        self.assertIn('request_prefix_bytes_differ', md)
 
 
 if __name__ == '__main__':

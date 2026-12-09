@@ -232,7 +232,9 @@ def extract_g3(rec: dict, run_dir: Path) -> dict:
         'trigger_action': trig_action,
         'trigger_verdict': g.get('trigger_verdict'),
         'trigger_candidate_sha256': g.get('trigger_candidate_sha256') or base.get('trigger_candidate_sha256'),
-        'judged_candidate_sha256': first.get('last_judged_sha256') or base.get('judged_candidate_sha256'),
+        # recorded evidence only: never fall back to the trigger hash (analyze_fg2 does), so a missing judged hash
+        # stays missing and fails pairing (Codex audit #3)
+        'judged_candidate_sha256': first.get('last_judged_sha256') or (g.get('packet') or {}).get('judge_code_sha256'),
         'review_status': status,
         'abstained': bool(g.get('abstained')),
         'abstention_reason': g.get('abstention_reason'),
@@ -454,6 +456,9 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
     short = task_id.replace('lcb-atcoder-', '')
     ev_path = run_dir.parent / 'eval' / f"{rec['run_id']}.json"
     ev = _read_json(ev_path) if ev_path.is_file() else {}
+    eval_problem = eval_binding_problem(ev, rec, run_dir) if ev else None
+    if eval_problem:
+        ev = {}  # an unbound or infrastructure-error verdict is never scored (flagged below)
     hidden = ev.get('status')
     hp, ht = ev.get('passed'), ev.get('total')
 
@@ -482,8 +487,7 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
         'limit_exit': rec.get('exit_status') in LIMIT_EXITS,
         'plan_cost_usd': float(plan.get('cost_usd') or 0.0),
         'plan_latency_s': float(plan.get('latency_seconds') or 0.0),
-        'gross_s': rec.get('local_coding_seconds') if rec.get('local_coding_seconds') is not None
-        else rec.get('wall_seconds'),
+        'gross_s': gross_seconds(rec),
         'net_s': rec.get('local_coding_seconds_net'),
         'wall_s': rec.get('wall_seconds'),
         'frontier_wait_s': float(rec.get('frontier_wait_seconds') or (rec.get('f3') or {}).get('frontier_wait_seconds')
@@ -540,7 +544,10 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
         row |= {'local_decode_tokens': proc.get('local_completion_tokens'),
                 'local_prompt_tokens': proc.get('local_prompt_tokens'),
                 'local_eval_s': proc.get('local_eval_seconds'), 'length_stops': proc.get('length_stops')}
-    row['infra'] = bool(rec.get('setup_error')) or rec.get('exit_status') == 'infra_error'
+    from .bench import ledger_refusal
+    row['ledger_refused'] = ledger_refusal(rec)
+    row['infra'] = bool(rec.get('setup_error')) or rec.get('exit_status') == 'infra_error' \
+        or rec.get('raw_exit_status') == 'OuterTimeout' or bool(rec.get('provider_fault')) or bool(row['ledger_refused'])
     row['bench_label'] = (rec.get('bench') or {}).get('label')
     row['difficulty'] = rec.get('difficulty')
 
@@ -554,6 +561,10 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
             'c_actions': c['actions'] if c else None, 'c_submission': c.get('submission_sha256') if c else None,
             'c_gross_s': c['wall_seconds'] if c else None, 'c_net_s': c['local_net_s'] if c else None,
             'c_role': c_role(c), 'flags': []}
+    if eval_problem:
+        row['flags'].append('eval_unbound:' + eval_problem)
+    if row['ledger_refused']:
+        row['flags'].append('ledger_refused')
     if c and expected_src not in ('any', row['c_source']) and not (expected_src == 'fg1' and c['study'] == 'fg1'):
         row['flags'].append(f"pairing_source:{row['c_source']}!={expected_src}")
     row['outcome_vs_c'] = 'unpaired'
@@ -611,7 +622,8 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
             replies_ok = diverge >= t and len(mine) >= t and len(theirs) >= t
             req_ok = (reqs_m[:t] == reqs_c[:t] and len(reqs_m) >= t and len(reqs_c) >= t) if (reqs_m and reqs_c) else None
             row['request_prefix_ok'] = req_ok
-            row['prefix_ok'] = bool(replies_ok and req_ok is not False)
+            # missing request-log evidence is an integrity failure, not a pass
+            row['prefix_ok'] = bool(replies_ok and req_ok is True)
             if not replies_ok:
                 row['flags'].append(f'reply_prefix_diverges_at_{diverge}<{t}')
                 if first_divergence(run_dir, c['dir'])['timestamp_only']:
@@ -630,9 +642,13 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
         row['trigger_equals_c'] = (th == ch) if (th and ch) else (False if th else None)
         if row['judged_equals_trigger'] is False:
             row['flags'].append('judged_hash!=trigger_hash')
+        elif row['judged_equals_trigger'] is None:
+            row['flags'].append('trigger_or_judged_hash_missing')
         if row['trigger_equals_c'] is not True:
             row['flags'].append('trigger_hash!=C_candidate')
-        row['pairing_ok'] = bool(row.get('prefix_ok') and row['trigger_equals_c'] and row['judged_equals_trigger'] is not False)
+        # every piece of trigger evidence must be present and match (missing evidence is a failure)
+        row['pairing_ok'] = bool(row.get('prefix_ok') and row['trigger_equals_c'] is True
+                                 and row['judged_equals_trigger'] is True)
     else:
         row['pairing_mode'] = 'not_delivered'
         exit_eq = rec.get('exit_status') == c.get('exit')
@@ -655,13 +671,54 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
             why = [n for n, v in (('replies', row['replies_identical']), ('submission', row['submission_equals_c']),
                                   ('exit', exit_eq), ('hidden', eval_eq)) if not v]
             row['flags'].append('nondelivered_differs_from_C:' + ','.join(why))
-        if row.get('triggered') and row.get('trigger_candidate_sha256'):
-            ch = _expected_c_hash(kind, row, c)
+        if row.get('triggered'):
+            th, jh = row.get('trigger_candidate_sha256'), row.get('judged_candidate_sha256')
+            ch = _expected_c_hash(kind, row, c) if th else None
             row['c_trigger_sha256'] = ch
-            row['trigger_equals_c'] = row['trigger_candidate_sha256'] == ch if ch else False
-            if row['trigger_equals_c'] is False:
+            row['trigger_equals_c'] = th == ch if (th and ch) else False
+            row['judged_equals_trigger'] = (th == jh) if (th and jh) else None
+            if not th or not jh:
+                row['flags'].append('trigger_or_judged_hash_missing')
+            elif row['judged_equals_trigger'] is False:
+                row['flags'].append('judged_hash!=trigger_hash')
+            if th and row['trigger_equals_c'] is False:
                 row['flags'].append('trigger_hash!=C_candidate')
+            if not (row['trigger_equals_c'] and row['judged_equals_trigger'] is True):
+                row['pairing_ok'] = False
     return row
+
+
+def gross_seconds(rec: dict) -> float | None:
+    """Gross per-attempt latency = the runner's outer wall time (``wall_seconds``: frozen verification, frontier
+    waits, spec authoring/verification and any post-run F3 rollback public judging included). A run killed by the
+    outer timeout has no wall time of its own and counts the timeout it reached."""
+    if rec.get('wall_seconds') is not None:
+        return float(rec['wall_seconds'])
+    if rec.get('raw_exit_status') == 'OuterTimeout' and rec.get('outer_timeout_seconds') is not None:
+        return float(rec['outer_timeout_seconds'])
+    return rec.get('local_coding_seconds')
+
+
+def eval_binding_problem(ev: dict, rec: dict, run_dir: Path) -> str | None:
+    """None when the hidden verdict binds to this run and its submission bytes, else the reason: the verdict must be
+    a hidden-suite verdict for this run id and task, its submission digest must equal the run record's and the
+    sha256 of submission.py on disk (when present), and it must not be a judge infrastructure error."""
+    if ev.get('status') in (None, 'infrastructure_error'):
+        return 'infrastructure_error' if ev.get('status') else 'no_status'
+    if ev.get('suite') != 'hidden':
+        return 'suite'
+    if ev.get('run_id') != rec.get('run_id') or ev.get('task_id') != rec.get('task_id'):
+        return 'run_or_task'
+    if ev.get('submission_sha256') != rec.get('submission_sha256'):
+        return 'submission_digest'
+    sub = Path(run_dir) / 'submission.py'
+    if sub.is_file():
+        actual = hashlib.sha256(sub.read_bytes()).hexdigest()
+        if actual != rec.get('submission_sha256') or ev.get('code_sha256') not in (None, actual):
+            return 'submission_file'
+    elif rec.get('submission_sha256') is not None:
+        return 'submission_file_missing'
+    return None
 
 
 # --------------------------------------------------------------------------------------------- collection

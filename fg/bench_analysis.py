@@ -2,7 +2,7 @@
 
     python -m fg.bench_analysis BATCH [BATCH ...] --study DIR --out REPORT.md --json REPORT.json
         [--map ARM=LABEL ...] [--primary F,G] [--baseline C] [--flagged-tasks T1,T2 | --flagged-file F]
-        [--task-manifest M.json] [--boot 10000] [--flips 100000] [--carry-forward-from C]
+        [--task-manifest M.json] [--boot 10000] [--flips 100000] [--carry-forward-manifest CF.json]
 
 Unit of inference = task. Per task t and arm X: ``p_X(t)`` = mean hidden pass over that task's seeds; paired
 contrast ``d_t = p_X(t) - p_C(t)`` over the seeds present for both arms. Estimate = mean ``d_t``; 95 % CI =
@@ -10,12 +10,20 @@ task-cluster percentile bootstrap stratified by difficulty; test = sign-flip per
 number of non-zero ``d_t`` <= 20, else Monte Carlo with the ``(1 + hits) / (1 + B)`` estimator); Holm over the
 pre-declared primary family (default {F-C, G-C}). Secondary contrasts are descriptive (CI, unadjusted p).
 
-Data loading reuses ``fg.analyze_fg3`` (pairing to matched C, ledger joins, cold/actual USD, latency). Labels come
-from each run's ``bench.label`` (benchmark specs), else ``--map ARM=LABEL``, else the runner arm name.
+Data loading reuses ``fg.analyze_fg3`` (pairing to matched C, eval binding, ledger joins, cold/actual USD, latency).
+Labels come from each run's ``bench.label`` (benchmark specs), else ``--map ARM=LABEL``, else the runner arm name.
+Gross latency is the runner's outer wall time (``analyze_fg3.gross_seconds``).
 
-``--carry-forward-from C`` fills a (task, seed) missing for an arm with that arm's matched-C outcome. It exists only
-for historical smoke tests of FG2's pilot (where non-triggered outcomes were carried forward); the FG3 protocol runs
-every arm live and forbids imputation, so the report labels any carried-forward cell.
+Population rules (Codex audit 2026-12-09, finding 3):
+* a cell is (label, task, seed) at draw 1; duplicate cells are an error (never overwritten);
+* the pre-declared primary (Holm) family is never shrunk: a primary label or the baseline without an estimable
+  contrast is an error;
+* integrity: each cell carries ``analyze_fg3``'s flags/pairing verdict. The primary analysis stays
+  intention-to-treat on every cell; integrity-failed cells are listed in the report and a pre-specified sensitivity
+  ``excluding_integrity_failures`` drops the affected (task, seed) pairs from both arms of the contrast;
+* carry-forward exists only for historical smoke tests: ``--carry-forward-manifest`` names the exact
+  {label, task, seed} cells (with the source label and a documented reason) that may be filled from the source
+  arm; any other missing cell stays missing, and a listed cell that exists live or lacks a source is an error.
 """
 from __future__ import annotations
 
@@ -40,22 +48,30 @@ DEFAULT_MAP = {'F3-verify': 'F', 'G3-replan': 'G'}
 
 
 # ============================================================================================ core statistics
-def task_table(cells: list[dict], label: str, *, exclude_infra: bool = False) -> dict[str, dict[int, float]]:
-    """task -> seed -> pass (1.0/0.0) for one arm label; None outcomes dropped."""
+def task_table(cells: list[dict], label: str, *, exclude_infra: bool = False,
+               drop: set | frozenset = frozenset()) -> dict[str, dict[int, float]]:
+    """task -> seed -> pass (1.0/0.0) for one arm label; None outcomes and (task, seed) keys in ``drop`` dropped.
+    Duplicate (label, task, seed) cells are refused, never overwritten."""
     out: dict[str, dict[int, float]] = defaultdict(dict)
     for c in cells:
         if c['label'] != label or c.get('passed') is None:
             continue
         if exclude_infra and c.get('infra'):
             continue
+        if (c['task'], int(c['seed'])) in drop:
+            continue
+        if int(c['seed']) in out[c['task']]:
+            raise ValueError(f"duplicate cell ({label}, {c['task']}, {c['seed']})")
         out[c['task']][int(c['seed'])] = 1.0 if c['passed'] else 0.0
     return dict(out)
 
 
 def paired_task_diffs(cells: list[dict], x: str, y: str, *, tasks: set[str] | None = None,
-                      exclude_infra: bool = False) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray]:
+                      exclude_infra: bool = False, drop: set | frozenset = frozenset()
+                      ) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray]:
     """Returns (tasks, d_t, p_x(t), p_y(t)) over tasks with >= 1 seed present for both arms (paired seeds)."""
-    tx, ty = task_table(cells, x, exclude_infra=exclude_infra), task_table(cells, y, exclude_infra=exclude_infra)
+    tx = task_table(cells, x, exclude_infra=exclude_infra, drop=drop)
+    ty = task_table(cells, y, exclude_infra=exclude_infra, drop=drop)
     names, d, px, py = [], [], [], []
     for t in sorted(set(tx) & set(ty)):
         if tasks is not None and t not in tasks:
@@ -153,8 +169,8 @@ def pass_at_k(n: int, c: int, k: int) -> float | None:
 
 def contrast(cells: list[dict], x: str, y: str, difficulty: dict[str, str], *, boot: int, flips: int,
              tasks: set[str] | None = None, exclude_infra: bool = False, seed: int = RNG_SEED,
-             mde_z: float = Z_975) -> dict:
-    names, d, px, py = paired_task_diffs(cells, x, y, tasks=tasks, exclude_infra=exclude_infra)
+             mde_z: float = Z_975, drop: set | frozenset = frozenset()) -> dict:
+    names, d, px, py = paired_task_diffs(cells, x, y, tasks=tasks, exclude_infra=exclude_infra, drop=drop)
     rng = np.random.default_rng(seed)
     res: dict[str, Any] = {'x': x, 'y': y, 'tasks': len(names)}
     if not names:
@@ -363,16 +379,44 @@ def load_difficulty(paths: list[Path]) -> dict[str, str]:
     return out
 
 
+def duplicate_cells(cells: list[dict]) -> list[tuple]:
+    """(label, task, seed) keys that occur more than once among real cells."""
+    seen = defaultdict(list)
+    for c in cells:
+        if c.get('label') != '__dropped_draws__':
+            seen[(c['label'], c['task'], int(c['seed']))].append(c.get('run_id'))
+    return sorted((k, v) for k, v in seen.items() if len(v) > 1)
+
+
+def load_carry_forward(path: Path | str) -> dict:
+    """Explicit carry-forward manifest: {"source_label": "C", "reason": "...", "cells": [{"label", "task", "seed",
+    "reason"?}, ...]}. Tasks may be given short (abc001_a) or full (lcb-atcoder-abc001_a)."""
+    data = json.loads(Path(path).read_text(encoding='utf-8'))
+    if not data.get('source_label') or not isinstance(data.get('cells'), list) or not data['cells'] \
+            or not str(data.get('reason') or '').strip():
+        raise ValueError(f'{path}: carry-forward manifest needs source_label, a non-empty reason and cells')
+    cells = []
+    for c in data['cells']:
+        task = str(c['task'])
+        cells.append({'label': str(c['label']), 'task': task if task.startswith('lcb-') else f'lcb-atcoder-{task}',
+                      'seed': int(c['seed']), 'reason': c.get('reason') or data['reason']})
+    return {'source_label': str(data['source_label']), 'reason': data['reason'], 'cells': cells,
+            'path': str(path)}
+
+
 def cells_from_rows(rows: list[dict], *, mapping: dict[str, str], difficulty: dict[str, str],
-                    carry_forward_from: str | None = None) -> list[dict]:
+                    carry_forward: dict | None = None) -> list[dict]:
     cells = []
     for r in rows:
         label = r.get('bench_label') or mapping.get(r['arm']) or r['arm']
+        flags = list(r.get('flags') or [])
         cells.append({
             'label': label, 'arm': r['arm'], 'task': r['task_id'], 'seed': int(r['seed']), 'run_id': r['run_id'],
             'batch': r['batch'], 'draw_index': r.get('draw_index', 1),
             'passed': (r['hidden'] == 'pass') if r.get('evaluated') else None,
             'hidden_frac': r.get('hidden_frac'), 'infra': bool(r.get('infra')),
+            'ledger_refused': bool(r.get('ledger_refused')),
+            'integrity_flags': flags, 'integrity_ok': not flags and r.get('pairing_ok') is not False,
             'difficulty': difficulty.get(r['task_id']) or r.get('difficulty'),
             'triggered': bool(r.get('triggered')), 'delivered': bool(r.get('delivered')),
             'abstained': bool(r.get('abstained')),
@@ -384,19 +428,30 @@ def cells_from_rows(rows: list[dict], *, mapping: dict[str, str], difficulty: di
     # repeated draws (-d2/-d3) are not benchmark attempts: keep draw 1 only
     dropped = [c for c in cells if (c.get('draw_index') or 1) != 1]
     cells = [c for c in cells if (c.get('draw_index') or 1) == 1]
-    if carry_forward_from:
-        base = {(c['task'], c['seed']): c for c in cells if c['label'] == carry_forward_from}
-        labels = sorted({c['label'] for c in cells} - {carry_forward_from})
-        tasks_by_label = defaultdict(set)
-        for c in cells:
-            tasks_by_label[c['label']].add(c['task'])
+    dups = duplicate_cells(cells)
+    if dups:
+        raise ValueError(f'duplicate (label, task, seed) cells (never overwritten): {dups[:5]}'
+                         + (f' (+{len(dups) - 5} more)' if len(dups) > 5 else ''))
+    if carry_forward:
+        src = carry_forward['source_label']
+        base = {(c['task'], c['seed']): c for c in cells if c['label'] == src}
         have = {(c['label'], c['task'], c['seed']) for c in cells}
-        for lab in labels:
-            for (t, s), b in base.items():
-                if (lab, t, s) not in have:
-                    cells.append(b | {'label': lab, 'arm': f'{b["arm"]}->carried', 'carried_forward': True,
-                                      'triggered': False, 'delivered': False, 'abstained': False,
-                                      'actual_new_usd': 0.0, 'ledger_requests': 0})
+        problems = []
+        for want in carry_forward['cells']:
+            key = (want['label'], want['task'], want['seed'])
+            if key in have:
+                problems.append(f'{key} exists live (never replaced by a carried cell)')
+            elif (want['task'], want['seed']) not in base:
+                problems.append(f'{key}: no {src} source cell')
+            else:
+                b = base[(want['task'], want['seed'])]
+                cells.append(b | {'label': want['label'], 'arm': f'{b["arm"]}->carried', 'carried_forward': True,
+                                  'carry_reason': want['reason'], 'run_id': f"{b.get('run_id')}->carried",
+                                  'triggered': False, 'delivered': False, 'abstained': False,
+                                  'actual_new_usd': 0.0, 'ledger_requests': 0})
+                have.add(key)
+        if problems:
+            raise ValueError(f"carry-forward manifest {carry_forward.get('path')}: " + '; '.join(problems[:5]))
     for c in cells:
         c.setdefault('carried_forward', False)
     if dropped:
@@ -409,22 +464,40 @@ def analyze(cells: list[dict], *, difficulty: dict[str, str], primary: list[str]
             flagged: set[str] = frozenset(), boot: int = DEFAULT_BOOT, flips: int = DEFAULT_FLIPS,
             alpha: float = 0.05) -> dict:
     cells = [c for c in cells if c['label'] != '__dropped_draws__']
+    dups = duplicate_cells(cells)
+    if dups:
+        raise ValueError(f'duplicate (label, task, seed) cells: {dups[:5]}')
     labels = sorted({c['label'] for c in cells})
+    missing_primary = [x for x in list(primary) + [baseline] if x not in labels]
+    if missing_primary:
+        raise ValueError(f'pre-declared primary family {[f"{x}-{baseline}" for x in primary]} cannot be shrunk: '
+                         f'no cells for {missing_primary}')
     all_tasks = {c['task'] for c in cells}
     sens_tasks = all_tasks - set(flagged)
+    grid = {(c['task'], int(c['seed'])) for c in cells}
+    integrity_failed = [c for c in cells if c.get('integrity_ok') is False]
     rep: dict[str, Any] = {
         'labels': labels, 'tasks': len(all_tasks), 'baseline': baseline, 'primary_family': [f'{x}-{baseline}' for x in primary],
         'completeness': {}, 'rates': {}, 'pass_at_k': {}, 'primary': {}, 'secondary': {}, 'sensitivity': {},
         'discordance': {}, 'economics': {}, 'pareto': [], 'flagged_tasks': sorted(flagged),
         'carried_forward_cells': sum(1 for c in cells if c.get('carried_forward')),
+        'integrity': {'policy': 'primary = all cells (ITT); integrity-failed (task, seed) pairs excluded from both arms '
+                                'in the sensitivity excluding_integrity_failures',
+                      'failed_cells': len(integrity_failed),
+                      'by_label': {lab: sorted(f"{c['task']}@{c['seed']}: {','.join(c.get('integrity_flags') or [])}"
+                                               for c in integrity_failed if c['label'] == lab)
+                                   for lab in sorted({c['label'] for c in integrity_failed})}},
         'settings': {'boot': boot, 'flips': flips, 'alpha': alpha, 'rng_seed': RNG_SEED,
                      'exact_max_nonzero': EXACT_MAX_NONZERO, 'bootstrap': 'stratified by difficulty, percentile'},
     }
     for lab in labels:
         cs = [c for c in cells if c['label'] == lab]
         ev = [c for c in cs if c.get('passed') is not None]
+        have = {(c['task'], int(c['seed'])) for c in cs}
         rep['completeness'][lab] = {'cells': len(cs), 'evaluated': len(ev), 'infra': sum(1 for c in cs if c['infra']),
-                                    'tasks': len({c['task'] for c in cs})}
+                                    'ledger_refused': sum(1 for c in cs if c.get('ledger_refused')),
+                                    'integrity_failed': sum(1 for c in cs if c.get('integrity_ok') is False),
+                                    'missing_vs_grid': len(grid - have), 'tasks': len({c['task'] for c in cs})}
         tt = task_table(cells, lab)
         rep['rates'][lab] = {'attempt_pass_rate': (sum(1 for c in ev if c['passed']) / len(ev)) if ev else None,
                              'task_mean_pass_rate': float(np.mean([np.mean(list(v.values())) for v in tt.values()]))
@@ -439,12 +512,11 @@ def analyze(cells: list[dict], *, difficulty: dict[str, str], primary: list[str]
     # primary family (Holm)
     pvals = {}
     for x in primary:
-        if x not in labels or baseline not in labels:
-            continue
         key = f'{x}-{baseline}'
         rep['primary'][key] = contrast(cells, x, baseline, difficulty, boot=boot, flips=flips, mde_z=Z_9875)
-        if rep['primary'][key].get('estimate') is not None:
-            pvals[key] = rep['primary'][key]['p_signflip']
+        if rep['primary'][key].get('estimate') is None:
+            raise ValueError(f'primary contrast {key} has no paired evaluated task: the Holm family is never shrunk')
+        pvals[key] = rep['primary'][key]['p_signflip']
     for key, h in holm(pvals, alpha).items():
         rep['primary'][key]['holm'] = h
 
@@ -480,6 +552,9 @@ def analyze(cells: list[dict], *, difficulty: dict[str, str], primary: list[str]
                                                     tasks=sens_tasks) if flagged else None,
                 'excluding_infra_attempts': contrast(cells, x, baseline, difficulty, boot=boot, flips=flips,
                                                      exclude_infra=True),
+                'excluding_integrity_failures': contrast(
+                    cells, x, baseline, difficulty, boot=boot, flips=flips,
+                    drop={(c['task'], int(c['seed'])) for c in integrity_failed if c['label'] in (x, baseline)}),
             }
             pa = rep['primary'].get(key, {})
             sb = sens[key]['excluding_flagged_tasks']
@@ -529,11 +604,13 @@ def render(rep: dict, *, title: str) -> str:
     if rep['carried_forward_cells']:
         L += [f"**{rep['carried_forward_cells']} cells carried forward from matched C (historical smoke only; not "
               'allowed by the FG3 protocol).**', '']
-    L += ['## Completeness and rates', '', '| arm | cells | evaluated | infra | tasks | attempt pass | task-mean pass | '
-          'pass@1 | pass@2 | pass@3 |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
+    L += ['## Completeness and rates', '', '| arm | cells | evaluated | infra (ledger-refused) | integrity failed | '
+          'missing vs grid | tasks | attempt pass | task-mean pass | pass@1 | pass@2 | pass@3 |',
+          '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
     for lab in rep['labels']:
         c, r, pk = rep['completeness'][lab], rep['rates'][lab], rep['pass_at_k'][lab]
-        L.append(f"| {lab} | {c['cells']} | {c['evaluated']} | {c['infra']} | {c['tasks']} | "
+        L.append(f"| {lab} | {c['cells']} | {c['evaluated']} | {c['infra']} ({c.get('ledger_refused', 0)}) | "
+                 f"{c.get('integrity_failed', 0)} | {c.get('missing_vs_grid', 0)} | {c['tasks']} | "
                  f"{_p(r['attempt_pass_rate'], '{:.3f}')} | {_p(r['task_mean_pass_rate'], '{:.3f}')} | "
                  f"{_p(pk['pass@1'], '{:.3f}')} | {_p(pk['pass@2'], '{:.3f}')} | {_p(pk['pass@3'], '{:.3f}')} |")
     L += ['', '## Primary contrasts (Holm)', '', '| contrast | tasks | estimate | 95% CI | p (sign-flip) | method | '
@@ -570,6 +647,14 @@ def render(rep: dict, *, title: str) -> str:
         else:
             L.append(f'* {k}: no judge-flagged tasks supplied (sensitivity = primary)')
         L.append(f"* {k} excluding infra attempts: {_p(b.get('estimate'))} {_ci(b.get('ci95'))}")
+        i = s.get('excluding_integrity_failures') or {}
+        L.append(f"* {k} excluding integrity-failed (task, seed) pairs: {_p(i.get('estimate'))} {_ci(i.get('ci95'))}, "
+                 f"p {_p(i.get('p_signflip'), '{:.4f}')} ({i.get('tasks', 0)} tasks)")
+    integ = rep.get('integrity') or {}
+    L += ['', '## Integrity (matched-state pairing, eval binding, ledger refusals)', '',
+          f"Policy: {integ.get('policy', '-')}. Integrity-failed cells: {integ.get('failed_cells', 0)}.", '']
+    for lab, items in (integ.get('by_label') or {}).items():
+        L.append(f"* {lab}: " + '; '.join(f'`{x}`' for x in items[:30]) + (' …' if len(items) > 30 else ''))
     L += ['', '## Rescues / regressions / reach vs matched C (attempt level)', '',
           '| arm | attempts | rescues / C-fail | regressions / C-pass | rescue tasks | regression tasks | reach | '
           'delivered | abstained | conversion (trig C-fail) | harm (trig C-pass) | carried fwd |',
@@ -626,7 +711,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument('--boot', type=int, default=DEFAULT_BOOT)
     ap.add_argument('--flips', type=int, default=DEFAULT_FLIPS)
     ap.add_argument('--alpha', type=float, default=0.05)
-    ap.add_argument('--carry-forward-from', default=None)
+    ap.add_argument('--carry-forward-manifest', default=None,
+                    help='historical smoke only: JSON listing the exact cells that may be carried from a source arm')
     ap.add_argument('--out')
     ap.add_argument('--json', dest='json_out')
     ap.add_argument('--title', default='FG3 benchmark analysis')
@@ -646,7 +732,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.flagged_file:
         flagged |= {t.strip() for t in Path(args.flagged_file).read_text(encoding='utf-8').split() if t.strip()}
     flagged = {t if t.startswith('lcb-') else f'lcb-atcoder-{t}' for t in flagged}
-    cells = cells_from_rows(rows, mapping=mapping, difficulty=difficulty, carry_forward_from=args.carry_forward_from)
+    carry = load_carry_forward(args.carry_forward_manifest) if args.carry_forward_manifest else None
+    cells = cells_from_rows(rows, mapping=mapping, difficulty=difficulty, carry_forward=carry)
     rep = analyze(cells, difficulty=difficulty, primary=[x.strip() for x in args.primary.split(',') if x.strip()],
                   baseline=args.baseline, flagged=flagged, boot=args.boot, flips=args.flips, alpha=args.alpha)
     rep['inventory'] = inv
