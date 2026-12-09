@@ -17,7 +17,7 @@ tomorrow's benchmark; neither is shown better than B, and the evidence is small-
   frontier code review; the v2 rules and the failure report are not shown to add to it. Deferral saves only 5.6 % of
   calls (exact offline simulation) and was not adopted.
 * **F = `F3-verify`.** New statement-only specs (property + brute-force reference, cross-validated locally) compiled on
-  35/35 tasks and raised 0 false alarms in 123 checks of hidden-passing candidates (FG2: 5/24 false alarms). Dev:
+  36/36 tasks (37 calls, one AST rejection retried) and raised 0 false alarms in 123 checks of hidden-passing candidates (FG2: 5/24 false alarms). Dev:
   the gate fired on 15/17 public-pass/hidden-fail states and the single review repaired 13 (independent new-seed
   states 7/9), 0 regressions on 15 safety states, with one public-only rollback working as designed. A same-trigger
   blind review repaired 14/15: F's value is the executable gate's *selection*, not its counterexample. Fresh pilot:
