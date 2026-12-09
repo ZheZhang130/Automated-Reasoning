@@ -180,7 +180,7 @@ A (local Qwen alone, live, sealed until scored): **17/39**. Pilot ordering: A 17
 * **Ledger `fg3`** (approved 550 / $45 conservative): at the end of the pilot and controls, 355 completed requests,
   0 failed or pending, **$3.28 standard / $19.70 conservative** (`f3-spec` 37 incl. 1 AST rejection; F3 reviews 65;
   G3/G2 reviews 122; B coder 118; plan-v1 13). Token-derived standard prices, not invoices.
-* **Per call (standard):** plan-v1 $0.0094; F3 spec $0.0145 per task; F3 review $0.0144; F3 blind/audit review
+* **Per call (standard):** plan-v1 $0.0094; F3 spec $0.0142 per call (≈ one per task); F3 review $0.0142; F3 blind/audit review
   $0.0100; G3-replan $0.0148; G3-codeonly $0.0135; G3-refresh $0.0089; B $0.0031 per coder turn
   (3.03 turns/attempt, $0.0093/attempt).
 * **Pilot per attempt (population, §6):** C $0.0031 amortized / $0.0094 cold; G3-replan $0.0067 / $0.0130;
@@ -196,7 +196,7 @@ A (local Qwen alone, live, sealed until scored): **17/39**. Pilot ordering: A 17
 | Condition | Screen | Status |
 |---|---|---|
 | **G = `G3-replan` (strict)** | dev 10/13 rescues, 0/13 regressions (= v1); pilot 9/11, 0 regressions, beats refresh | **Ready for measurement.** No evidence that v2 beats v1 (dev tie; pilot 9 vs 8) or that execution evidence beats failure-triggered code review (G3-codeonly ≥ G3-replan). |
-| **F = `F3-verify`** | specs 23/23 + 12/12 compiled, 0 false alarms on 123 hidden-passing states; dev 13/15 fired repaired (independent cen3 seeds 7/9), 0 regressions; pilot: 0 firings under `record` (all 4 PPHF stress-labelled) | **Ready for measurement with the A4 stress trigger** (outcome-informed, 4/4 on consumed pilot states). Fresh-task conversion under the frozen `record` policy: 0/4 detected; the trigger variant is untested on fresh tasks. Evidence content adds nothing measurable over the trigger (blind-gate 14/15). |
+| **F = `F3-verify`** | specs 23/23 + 12/12 compiled, 0 false alarms in 123 checks of hidden-passing candidates (82 offline + 15 dev live + 26 pilot; the offline and dev sets overlap); dev 13/15 fired repaired (independent cen3 seeds 7/9), 0 regressions; pilot: 0 firings under `record` (all 4 PPHF stress-labelled) | **Ready for measurement with the A4 stress trigger** (outcome-informed, 4/4 on consumed pilot states). Fresh-task conversion under the frozen `record` policy: 0/4 detected; the trigger variant is untested on fresh tasks. Evidence content adds nothing measurable over the trigger (blind-gate 14/15). |
 | Infrastructure | det4/det5/det6 byte identity; 245 offline tests; strict freeze/preflight; analysis tooling | Launch smoke: see §10. |
 
 Neither condition is shown better than B; G shows a fresh-task gain over C on 13 tasks (Holm-adjusted sign-flip
