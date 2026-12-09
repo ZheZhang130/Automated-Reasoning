@@ -201,7 +201,7 @@ def check(specs, *, repo, study, freeze=None, task_manifest=None, budget_marker=
         try:
             room = ledger_room(env_profile, ledger_path)
             info['ledger'] = room
-            need = planned if planned is not None else bench_budget(specs)['reservation']
+            need = planned if planned is not None else bench_budget(specs)
             info['planned'] = need
             if room['requests_left'] < need['requests'] or room['usd_left'] < need['usd_conservative']:
                 problems.append(f"ledger headroom {room['requests_left']} req / ${room['usd_left']:.2f} < planned "
