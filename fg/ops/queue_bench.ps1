@@ -3,11 +3,14 @@
 #          is read from the specs (all specs of a file must share one).
 # Stop:    New-Item <study>\ops-logs\STOP_QUEUE_<lane>   (after the current batch; STOP_<batch> stops between runs)
 # Start:   & E:\CSC2108Local\ops\detach.ps1 "powershell.exe -NoProfile -ExecutionPolicy Bypass -File <runner>\fg\ops\queue_bench.ps1 -Lane gpu"
-# Items end in queue-<lane>\done\ (exit 0), stay queued (3 deferred / 6 Ollama restarted, bounded), or go to
-# queue-<lane>\failed\ and stop the worker (any other exit: a human decides).
+# Items end in queue-<lane>\done\ only on exit 0 WITH the batch's DONE_<batch> marker (all runs finished and hidden
+# scoring succeeded); stay queued (3 deferred / 6 Ollama restarted, bounded; 7 STOP file, worker exits); or go to
+# queue-<lane>\failed\ and stop the worker (any other exit, e.g. 5 preflight, 8 incomplete, 9 ledger refusal,
+# 10 hidden evaluation failed: a human decides). -Dev passes --dev to the preflight (pilot/dev only).
 param([ValidateSet('gpu', 'api')][string]$Lane = 'gpu',
       [string]$Repo = 'E:\VS Code Projects\CSC2108Project\ar-fg3-run', [string]$Study = 'E:\CSC2108Local\fg3-study',
-      [string]$FreezeManifest = '', [string]$TaskManifest = '', [int]$IdleSeconds = 30, [int]$MaxOllamaRestarts = 3)
+      [string]$FreezeManifest = '', [string]$TaskManifest = '', [int]$IdleSeconds = 30, [int]$MaxOllamaRestarts = 3,
+      [switch]$Dev)
 $ErrorActionPreference = 'Continue'
 . (Join-Path $PSScriptRoot 'fg3_common.ps1')
 $queue = Join-Path $Study "queue-$Lane"
@@ -42,11 +45,16 @@ while ($true) {
               '-Repo', $Repo, '-Study', $Study)
     if ($FreezeManifest) { $psArgs += @('-FreezeManifest', $FreezeManifest) }
     if ($TaskManifest) { $psArgs += @('-TaskManifest', $TaskManifest) }
+    if ($Dev) { $psArgs += @('-Dev') }
     $p = Start-Process -FilePath 'powershell.exe' -ArgumentList ($psArgs | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) `
         -NoNewWindow -Wait -PassThru
     $code = $p.ExitCode
     Write-Fg3Log $wlog "finished batch $batch (exit $code)"
-    if ($code -eq 0) { Move-Item -Force $next.FullName (Join-Path $done $next.Name); continue }
+    if ($code -eq 0) {
+        if (Test-Path (Join-Path $ops "DONE_$batch")) { Move-Item -Force $next.FullName (Join-Path $done $next.Name); continue }
+        Write-Fg3Log $wlog "batch $batch exited 0 without DONE_$batch (unscored); treating as failed"
+        $code = 10
+    }
     if ($code -eq 3) { Write-Fg3Log $wlog 'deferred: the user app has a model loaded; retry in 5 min'; Start-Sleep 300; continue }
     if ($code -eq 6 -and $Lane -eq 'gpu') {
         $restarts[$batch] = 1 + [int]$restarts[$batch]

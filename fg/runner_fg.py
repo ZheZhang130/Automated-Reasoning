@@ -775,6 +775,23 @@ def run_batch(specs, *, outer_timeout=1100, stop_file=None, log=print):
     return results
 
 
+def reusable_verdict(cached, *, record, run_id, actual_sha, judge_tests_sha256):
+    """A stored hidden verdict is reused only when it binds to this exact run and these exact bytes: same run id and
+    task id, hidden suite, the submission digest recorded by the run == the sha256 of submission.py on disk now ==
+    the digest in the verdict (and the judge's own ``code_sha256`` when present), the current hidden judge tests
+    digest, and never an infrastructure-error verdict (always re-scored)."""
+    if not isinstance(cached, dict) or cached.get('status') in (None, 'infrastructure_error'):
+        return False
+    if cached.get('run_id') != run_id or cached.get('task_id') != record.get('task_id') \
+            or cached.get('suite') != 'hidden':
+        return False
+    if cached.get('submission_sha256') != record.get('submission_sha256') or record.get('submission_sha256') != actual_sha:
+        return False
+    if actual_sha is not None and cached.get('code_sha256') not in (None, actual_sha):
+        return False
+    return bool(judge_tests_sha256) and cached.get('judge_tests_sha256') == judge_tests_sha256
+
+
 def evaluate(batch_dir, study):
     """Hidden scoring after attempts finish; never inside an agent process; results never reach a model."""
     judge = backend.judge_client(Path(study), 'hidden')
@@ -788,24 +805,29 @@ def evaluate(batch_dir, study):
         record = read_json(result_path)
         run_id = record['run_id']
         ev_file = eval_dir / f'{run_id}.json'
+        submission = result_path.parent / 'submission.py'
+        code = submission.read_bytes() if submission.is_file() else None
+        actual_sha = sha256_bytes(code) if code is not None else None
         if ev_file.exists():
             cached = read_json(ev_file)
-            if cached.get('submission_sha256') == record.get('submission_sha256'):
+            if reusable_verdict(cached, record=record, run_id=run_id, actual_sha=actual_sha,
+                                judge_tests_sha256=info.get('tests_sha256')):
                 results[run_id] = cached
-                continue  # a verdict is reused only for the identical submission bytes
-        submission = result_path.parent / 'submission.py'
-        if record.get('submission_sha256') is None or not submission.exists():
+                continue  # a verdict is reused only for the identical, verified submission bytes and suite
+        if record.get('submission_sha256') is None or code is None:
             outcome = {'status': 'missing_submission', 'passed': 0, 'total': 0}
         else:
-            code = submission.read_bytes()
-            if sha256_bytes(code) != record['submission_sha256']:
+            if actual_sha != record['submission_sha256']:
                 outcome = {'status': 'infrastructure_error', 'error': 'submission hash mismatch'}
             else:
                 res = judge.run(record['task_id'], code)
                 outcome = {k: res.get(k) for k in ('status', 'passed', 'total', 'verdict_counts', 'judge_version',
                                                    'tests_sha256', 'code_sha256', 'error')}
+                if outcome.get('code_sha256') not in (None, actual_sha):
+                    outcome = {'status': 'infrastructure_error', 'error': 'judge code_sha256 != submission sha256',
+                               'judge_code_sha256': outcome.get('code_sha256')}
         outcome |= {'run_id': run_id, 'task_id': record['task_id'], 'arm': record.get('arm'),
-                    'submission_sha256': record.get('submission_sha256'),
+                    'submission_sha256': record.get('submission_sha256'), 'submission_file_sha256': actual_sha,
                     'state_id': record.get('state_id'), 'seed': record.get('seed'), 'suite': 'hidden',
                     'judge_tests_sha256': info.get('tests_sha256'), 'evaluated_utc': utc_now()}
         write_json(ev_file, outcome)

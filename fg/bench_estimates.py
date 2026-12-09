@@ -98,9 +98,23 @@ def table(arms, n_tasks=60, seeds=3):
     return rows, total
 
 
+def outstanding(spec):
+    """A spec still needs (re)running: no result.json, or a result ``fg.bench.classify`` does not call 'done'
+    (retryable infra or a ledger refusal, which is rerun after an approved raise)."""
+    result = Path(spec['output']) / 'result.json'
+    if not result.is_file():
+        return True
+    from .bench import classify
+    try:
+        return classify(json.loads(result.read_text(encoding='utf-8'))) != 'done'
+    except (OSError, ValueError):
+        return True
+
+
 def reservation_for_specs(specs):
-    """Planned reservation for the specs still to run (preflight): requests and conservative USD (+1 pending bound)."""
-    todo = [s for s in specs if not (Path(s['output']) / 'result.json').is_file()]
+    """Planned reservation for the outstanding specs (preflight): requests and conservative USD (+1 pending bound).
+    Outstanding = no result yet, or an infra / ledger-refused result that the launcher will rerun."""
+    todo = [s for s in specs if outstanding(s)]
     reqs = usd = 0.0
     plans_missing = {s['plan'] for s in todo if s.get('plan') and not Path(s['plan']).is_file()}
     for s in todo:

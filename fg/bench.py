@@ -19,6 +19,11 @@ Design (see ``fg/docs/fg3/04_BENCHMARK_PROTOCOL.md``):
   is moved to ``<batch>/_quarantine/`` and rerun; an ``infra_error`` record (setup error, outer timeout, judge
   infrastructure error, B provider fault) is quarantined and rerun at most ``max_infra_reruns`` times, always
   before any hidden scoring of that batch (outcome-blind). B replays already-paid turns from its cache.
+* Ledger refusal / budget exhaustion is a distinct status (``ledger_refused``, written to result.json as
+  ``bench_status``): the batch stops at once; on resume after an approved raise the run is quarantined and rerun.
+* Exit codes of ``run``: 0 only when every scheduled run finished ``done``; 3 deferred, 4 provenance refused,
+  6 Ollama unhealthy, 7 STOP file, 8 incomplete (a run missing or still infra after the rerun cap), 9 ledger refusal.
+  ``evaluate`` exits 10 when a run lacks a hidden verdict or a verdict is a judge infrastructure error.
 * Provenance: ``<batch>/bench-provenance.json`` binds commit, dirty state, fg/guided_agent file hashes, the freeze
   manifest (prompt/config hashes), the specs sha256, the ledger profile and Ollama version/model digest; a resumed
   batch with different bindings is refused.
@@ -301,13 +306,51 @@ def wait_for_gpu(*, max_wait=1800, poll=30, probe=foreign_models, sleep=time.sle
     return waited
 
 
+LEDGER_ERROR_CATEGORIES = ('budget_exhausted', 'ledger_refusal')
+
+
+def ledger_refusal(rec):
+    """Reason string when the run met a ledger refusal / exhausted budget, else None (outcome-blind).
+
+    Sources: B's last coder call failed with ``LedgerRefusal``; a G/G2/G3 or F2/F3 controller ended with
+    ``error_category`` ``budget_exhausted`` / ``ledger_refusal``; an F3 spec authoring attempt was refused before
+    sending. Such a run did not receive its treatment for a budget reason, so it is neither an ordinary abstention nor
+    a plain infrastructure failure: ``classify`` returns ``'ledger_refused'``."""
+    if rec.get('bench_status') == 'ledger_refused':
+        return rec.get('ledger_refusal') or 'ledger_refused'
+    calls = (rec.get('coder') or {}).get('calls') or []
+    if calls and str(calls[-1].get('error') or '').startswith('LedgerRefusal'):
+        return 'B coder: ' + str(calls[-1]['error'])[:200]
+    for key in ('g', 'f2', 'f3'):
+        block = rec.get(key) or {}
+        if block.get('error_category') in LEDGER_ERROR_CATEGORIES:
+            return f"{key}: {block['error_category']}"
+    tel = (rec.get('f3') or {}).get('spec_telemetry') or {}
+    for failure in tel.get('author_failures') or []:
+        if str(failure.get('error') or '').startswith('LedgerRefusal'):
+            return 'f3 spec authoring: ' + str(failure['error'])[:200]
+    return None
+
+
 def classify(rec):
-    """'done' | 'infra' for a finished record (outcome-blind: only exit/setup/provider fields, no hidden data)."""
+    """'done' | 'infra' | 'ledger_refused' for a finished record (outcome-blind: only exit/setup/provider/ledger
+    fields, no hidden data). A ledger refusal is checked first: B's refusal also sets ``provider_fault``."""
+    if ledger_refusal(rec):
+        return 'ledger_refused'
     if rec.get('setup_error') or rec.get('raw_exit_status') == 'OuterTimeout' or rec.get('provider_fault'):
         return 'infra'
     if rec.get('exit_status') == 'infra_error':
         return 'infra'
     return 'done'
+
+
+def mark_ledger_refused(out, rec):
+    """Record the distinct status in the run's result.json (``bench_status``/``ledger_refusal``) and return it."""
+    reason = ledger_refusal(rec)
+    rec = dict(rec) | {'bench_status': 'ledger_refused', 'ledger_refusal': reason}
+    if (Path(out) / 'result.json').is_file():
+        write_json(Path(out) / 'result.json', rec)
+    return rec
 
 
 def quarantine(out, reason, now=None):
@@ -324,9 +367,15 @@ def quarantine(out, reason, now=None):
     return target
 
 
-def quarantined_count(out):
+def quarantined_count(out, *, exclude=('ledger-refused',)):
+    """Quarantined attempts of one run that count toward the infra rerun cap (a run set aside after a ledger
+    refusal is rerun after an approved raise and does not consume the cap)."""
     qdir = Path(out).parent / '_quarantine'
-    return sum(1 for p in qdir.glob(Path(out).name + '.*') if p.is_dir()) if qdir.is_dir() else 0
+    if not qdir.is_dir():
+        return 0
+    prefix = Path(out).name + '.'
+    return sum(1 for p in qdir.glob(Path(out).name + '.*') if p.is_dir()
+               and not any(p.name[len(prefix):].startswith(reason + '-') for reason in exclude))
 
 
 def ollama_health(endpoint='http://127.0.0.1:11435'):
@@ -341,13 +390,20 @@ def ollama_health(endpoint='http://127.0.0.1:11435'):
 
 def run_specs(specs, *, stop_file=None, outer_timeout=OFFICIAL_OUTER_TIMEOUT, max_infra_reruns=1,
               run_child=None, gpu_wait=wait_for_gpu, health=None, log=print):
-    """Sequential resumable execution; returns {'ran', 'skipped', 'infra', 'stopped', 'deferred', 'unhealthy'}.
+    """Sequential resumable execution; returns {'ran', 'skipped', 'infra', 'ledger_refused', 'stopped', 'deferred',
+    'unhealthy'}.
 
     ``health`` (GPU lane): checked before every GPU run; a failure stops the batch (exit 6) so the queue can restart
-    the vendored Ollama and resume, instead of burning attempts as infrastructure errors."""
+    the vendored Ollama and resume, instead of burning attempts as infrastructure errors.
+
+    Ledger refusal / budget exhaustion (``classify == 'ledger_refused'``): the run is marked with the distinct status
+    in its result.json and the batch stops at once (exit 9; never continues spending GPU time on undeliverable
+    treatments). On a later resume (after an approved raise) that run is quarantined as ``ledger-refused`` and rerun;
+    that rerun does not count toward ``max_infra_reruns``."""
     if run_child is None:
         from .runner_fg import run_child
-    summary = {'ran': 0, 'skipped': 0, 'infra': [], 'stopped': False, 'deferred': None, 'unhealthy': None}
+    summary = {'ran': 0, 'skipped': 0, 'infra': [], 'ledger_refused': [], 'stopped': False, 'deferred': None,
+               'unhealthy': None}
     for idx, spec in enumerate(specs, 1):
         if stop_file and Path(stop_file).exists():
             log(f'STOP file present ({stop_file}); stopping before {spec["run_id"]}')
@@ -362,10 +418,16 @@ def run_specs(specs, *, stop_file=None, outer_timeout=OFFICIAL_OUTER_TIMEOUT, ma
                     log(f"[{idx}/{len(specs)}] spec changed for {spec['run_id']}; quarantining the old run")
                     quarantine(out, 'spec-changed')
                     continue
-                if classify(rec) == 'done':
+                kind = classify(rec)
+                if kind == 'done':
                     log(f"[{idx}/{len(specs)}] SKIP {spec['run_id']} ({rec.get('exit_status')})")
                     summary['skipped'] += 1
                     break
+                if kind == 'ledger_refused':
+                    log(f"[{idx}/{len(specs)}] LEDGER-REFUSED earlier ({ledger_refusal(rec)}); quarantining and "
+                        f"rerunning {spec['run_id']}")
+                    quarantine(out, 'ledger-refused')
+                    continue
                 if quarantined_count(out) >= max_infra_reruns:
                     log(f"[{idx}/{len(specs)}] INFRA (rerun cap reached) {spec['run_id']}: "
                         f"{rec.get('setup_error') or rec.get('raw_exit_status')}")
@@ -393,12 +455,64 @@ def run_specs(specs, *, stop_file=None, outer_timeout=OFFICIAL_OUTER_TIMEOUT, ma
             log(f"         DONE exit={rec.get('exit_status')} act={rec.get('n_actions')} wall={rec.get('wall_seconds')} "
                 f"sub={'yes' if rec.get('submission_sha256') else 'no'} guidance={rec.get('guidance')} "
                 f"coder_requests={(rec.get('coder') or {}).get('requests')} setup_error={rec.get('setup_error')}")
-            if classify(rec) == 'infra' and quarantined_count(out) < max_infra_reruns:
+            kind = classify(rec)
+            if kind == 'ledger_refused':
+                mark_ledger_refused(out, rec)
+                summary['ledger_refused'].append(spec['run_id'])
+                log(json.dumps({'ledger_refused': spec['run_id'], 'reason': ledger_refusal(rec),
+                                'action': 'batch stopped; rerun after an approved raise', 'utc': utc_now()}))
+                return summary
+            if kind == 'infra' and quarantined_count(out) < max_infra_reruns:
                 continue  # outcome-blind rerun of an infrastructure failure (loop re-checks and quarantines)
-            if classify(rec) == 'infra':
+            if kind == 'infra':
                 summary['infra'].append(spec['run_id'])
             break
     return summary
+
+
+def completion(specs):
+    """Every scheduled run must have a result.json for the identical spec and classify 'done'.
+    Returns {'missing': [...], 'infra': [...], 'ledger_refused': [...]} (all empty = complete)."""
+    out = {'missing': [], 'infra': [], 'ledger_refused': []}
+    for spec in specs:
+        run = Path(spec['output'])
+        if not (run / 'result.json').is_file() or not (run / 'spec.json').is_file() \
+                or read_json(run / 'spec.json') != spec:
+            out['missing'].append(spec['run_id'])
+            continue
+        kind = classify(read_json(run / 'result.json'))
+        if kind != 'done':
+            out[kind].append(spec['run_id'])
+    return out
+
+
+def exit_code(summary, done):
+    """Process exit code of ``bench run`` (0 only when every scheduled run finished as 'done')."""
+    if summary.get('unhealthy'):
+        return 6
+    if summary.get('deferred'):
+        return 3
+    if summary.get('ledger_refused') or (done or {}).get('ledger_refused'):
+        return 9
+    if summary.get('stopped'):
+        return 7
+    if done is None or done['missing'] or done['infra']:
+        return 8
+    return 0
+
+
+def evaluation_problems(batch_dir, results):
+    """Exit code (0 ok, 10 failed/incomplete hidden scoring) and a report for ``bench evaluate``: every run with a
+    result.json must have a hidden verdict, and none may be an infrastructure error (a judge fault is never scored
+    as a candidate failure; rerun ``evaluate`` after fixing the judge, which re-scores only those records)."""
+    counts = {}
+    for v in results.values():
+        counts[v.get('status')] = counts.get(v.get('status'), 0) + 1
+    runs = sorted(p.parent.name for p in Path(batch_dir).glob('*/result.json') if '.incomplete-' not in p.parent.name)
+    unscored = [r for r in runs if r not in results]
+    infra = sorted(r for r, v in results.items() if v.get('status') in (None, 'infrastructure_error'))
+    report = {'scored': len(results), 'status': counts, 'unscored': unscored[:20], 'infrastructure_error': infra[:20]}
+    return (10 if unscored or infra else 0), report
 
 
 def status(specs):
@@ -406,7 +520,8 @@ def status(specs):
     for spec in specs:
         out = Path(spec['output'])
         label = (spec.get('bench') or {}).get('label', spec['arm'])
-        c = counts.setdefault(label, {'done': 0, 'infra': 0, 'partial': 0, 'remaining': 0, 'quarantined': 0})
+        c = counts.setdefault(label, {'done': 0, 'infra': 0, 'ledger_refused': 0, 'partial': 0, 'remaining': 0,
+                                      'quarantined': 0})
         c['quarantined'] += quarantined_count(out)
         if (out / 'result.json').is_file():
             c[classify(read_json(out / 'result.json'))] += 1
@@ -449,7 +564,7 @@ def main(argv=None):
     r.add_argument('specs')
     r.add_argument('--stop')
     r.add_argument('--outer-timeout', type=int, default=OFFICIAL_OUTER_TIMEOUT)
-    r.add_argument('--max-infra-reruns', type=int, default=1)
+    r.add_argument('--max-infra-reruns', type=int, default=2)
     r.add_argument('--freeze-manifest')
     r.add_argument('--allow-dirty', action='store_true', help='development only; never for the benchmark')
     e = sub.add_parser('evaluate')
@@ -491,22 +606,21 @@ def main(argv=None):
         summary = run_specs(specs, stop_file=args.stop, outer_timeout=args.outer_timeout,
                             max_infra_reruns=args.max_infra_reruns, health=ollama_health,
                             log=lambda m: print(m, flush=True))
-        print(json.dumps({'summary': summary}), flush=True)
-        if summary['unhealthy']:
-            raise SystemExit(6)
-        if summary['deferred']:
-            raise SystemExit(3)
-        if summary['stopped']:
-            raise SystemExit(7)
+        done = completion(specs)
+        code = exit_code(summary, done)
+        print(json.dumps({'summary': summary, 'completion': {k: len(v) for k, v in done.items()},
+                          'incomplete_runs': {k: v[:20] for k, v in done.items() if v}, 'exit': code}), flush=True)
+        if code:
+            raise SystemExit(code)
     elif args.cmd == 'evaluate':
         from .runner_fg import evaluate
         batch_dir = Path(args.batch_dir)
         study = Path(read_json(next(batch_dir.glob('*/spec.json')))['study'])
         res = evaluate(batch_dir, study)
-        counts = {}
-        for v in res.values():
-            counts[v.get('status')] = counts.get(v.get('status'), 0) + 1
-        print(json.dumps({'scored': len(res), 'status': counts}))
+        code, report = evaluation_problems(batch_dir, res)
+        print(json.dumps(report))
+        if code:
+            raise SystemExit(code)
     elif args.cmd == 'status':
         print(json.dumps(status(read_json(args.specs)), indent=1))
     elif args.cmd == 'pilot-specs':

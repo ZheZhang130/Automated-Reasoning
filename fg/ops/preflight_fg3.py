@@ -1,24 +1,33 @@
 """FG3 benchmark preflight: every check that would make a batch invalid, run before (and between) batches.
 
     E:\\CSC2108Local\\.venv\\Scripts\\python.exe -m fg.ops.preflight_fg3 --specs SPECS.json [SPECS2.json ...]
-        [--repo PINNED_RUNNER] [--freeze-manifest FREEZE.json] [--budget-marker PATH] [--json OUT.json]
+        --freeze-manifest FREEZE.json --task-manifest TASKS.json [--repo PINNED_RUNNER] [--budget-marker PATH]
+        [--json OUT.json] [--dev]
 
-Read-only: nothing is started, unloaded, authored or sent. Ollama is queried with GET /api/version and /api/tags only
-(gpu lane), Docker with ``info``/``image inspect``. Exit code 0 = ready, 1 = problems, 2 = usage error.
+Read-only: nothing is started, unloaded, authored or sent. Ollama is queried with GET /api/version and /api/tags only,
+the process serving 127.0.0.1:11435 with ``Get-NetTCPConnection``/``Get-Process`` (its executable is hashed), Docker
+with ``info``/``image inspect``. Exit code 0 = ready, 1 = problems, 2 = usage error.
 
-Checks (``problems`` block a launch, ``warnings`` are reported):
+A freeze manifest (``fg.freeze_fg3``) is REQUIRED unless ``--dev`` (pilot/dev use only; then missing bindings are
+warnings). Checks (``problems`` block a launch, ``warnings`` are reported):
  1. project Ollama ``127.0.0.1:11435`` answers version 0.40.19 and is served by the vendored binary
-    ``E:\\CSC2108Local\\vendor\\ollama-0.40.19\\ollama.exe`` (never the auto-updated shared install);
- 2. qwen3.5:9b digest 56671c2a...3c90, Q4_K_M; no foreign model loaded on the user's app endpoint 11434 (warning);
- 3. Docker daemon up; judge image ``csc2108-judge:0.2.1`` and the frozen sandbox images present;
- 4. pinned runner checkout clean in execution paths, at the freeze manifest's commit;
- 5. freeze manifest: every listed file hash (prompts, configs, code) matches the runner checkout; every arm in the
-    specs is frozen there;
+    ``E:\\CSC2108Local\\vendor\\ollama-0.40.19\\ollama.exe`` whose sha256 equals the frozen ``ollama_binary_sha256``;
+    a serving process that cannot be determined is a problem. Required for BOTH lanes: B's runtime also runs the
+    frozen ``local_agent.cli.verify`` against the project Ollama before the agent starts;
+ 2. qwen3.5:9b digest equals the pinned and the frozen ``model_digest``, Q4_K_M; no foreign model loaded on the
+    user's app endpoint 11434 (warning);
+ 3. Docker daemon up; judge and sandbox images present with the frozen image IDs;
+ 4. pinned runner checkout clean in execution paths, HEAD == the frozen commit;
+ 5. freeze manifest: every required binding present; every listed file hash (code, prompts) matches the runner
+    checkout; every arm in the specs is frozen; the task manifest file, every plan-v1 artifact and every given specs
+    file hash to the frozen values (specs are matched by content, so a queued copy is accepted);
  6. tasks: each task is built (bundle + judge public/hidden) and its bundle/judge hashes match the study
-    ``tasks-manifest.json`` and the optional benchmark task manifest; plan-v1 artifacts exist and bind to the statement;
+    ``tasks-manifest.json`` and the benchmark task manifest; plan-v1 artifacts exist and bind to the statement;
  7. ledger: ``CSC2108_LEDGER_PROFILE`` equals every spec's ``ledger_profile``; the ledger exists; remaining requests and
-    conservative USD cover the planned reservation (``bench_budget.reservation``); a BUDGET_APPROVED marker exists for
-    paid arms;
+    conservative USD cover the planned reservation for ALL outstanding work: the given specs plus every specs file
+    still queued in ``<study>/queue-gpu`` and ``<study>/queue-api`` (both lanes share the ledger), counting runs with
+    no result and runs whose result is a retryable infra error or a ledger refusal; a BUDGET_APPROVED marker exists
+    for paid arms;
  8. disk space; no stale ``GPU_BATCH_ACTIVE`` marker (its pid is dead) and no live one held by another batch.
 """
 import argparse
@@ -58,20 +67,14 @@ def _run(args, timeout=30, cwd=None):
         return -1, '', f'{type(error).__name__}: {error}'
 
 
-def listening_pid(port=11435):
-    code, out, _ = _run(['netstat', '-ano', '-p', 'TCP'])
-    if code != 0:
-        return None
-    for line in out.splitlines():
-        parts = line.split()
-        if len(parts) >= 5 and parts[1].endswith(f':{port}') and parts[3].upper() == 'LISTENING':
-            return int(parts[4])
-    return None
-
-
-def process_path(pid):
-    code, out, _ = _run(['powershell.exe', '-NoProfile', '-Command', f'(Get-Process -Id {int(pid)}).Path'])
-    return out or None if code == 0 else None
+def listening_exe(port=11435):
+    """Executable path of the process listening on 127.0.0.1:<port> (Get-NetTCPConnection -> OwningProcess -> Path),
+    or None when it cannot be determined."""
+    script = (f'$c = Get-NetTCPConnection -LocalPort {int(port)} -State Listen -ErrorAction Stop | Select-Object -First 1; '
+              '(Get-Process -Id $c.OwningProcess -ErrorAction Stop).Path')
+    code, out, _ = _run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script], timeout=60)
+    out = (out or '').strip().splitlines()
+    return out[-1].strip() if code == 0 and out and out[-1].strip() else None
 
 
 def pid_alive(pid):
@@ -94,8 +97,10 @@ class Probes:
             return []
 
     def server_exe(self):
-        pid = listening_pid(11435)
-        return process_path(pid) if pid else None
+        return listening_exe(11435)
+
+    def file_sha256(self, path):
+        return sha256_file(path)
 
     def docker_up(self):
         code, out, err = _run(['docker', 'info', '--format', '{{.ServerVersion}}'], timeout=60)
@@ -120,32 +125,65 @@ def sha256_file(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+REQUIRED_FREEZE_KEYS = ('commit', 'arms', 'files', 'task_manifest_sha256', 'specs', 'ollama_binary_sha256',
+                        'model_digest', 'images')
+
+
+def _norm(path):
+    return os.path.normcase(os.path.normpath(str(path)))
+
+
 def check(specs, *, repo, study, freeze=None, task_manifest=None, budget_marker=None, probes=None,
-          ledger_profile_env=None, ledger_path=None, planned=None):
+          ledger_profile_env=None, ledger_path=None, planned=None, dev=False, specs_paths=None):
     probes = probes or Probes()
     problems, warnings, info = [], [], {}
     lanes = {(s.get('bench') or {}).get('lane', 'gpu') for s in specs}
     arms = sorted({s['arm'] for s in specs})
-    info['arms'], info['lanes'], info['n_specs'] = arms, sorted(lanes), len(specs)
+    info['arms'], info['lanes'], info['n_specs'], info['mode'] = arms, sorted(lanes), len(specs), \
+        ('dev' if dev else 'strict')
+    fm = json.loads(Path(freeze).read_text(encoding='utf-8')) if freeze else None
+    if fm is None:
+        (warnings if dev else problems).append(
+            'no freeze manifest given: a strict launch requires --freeze-manifest (use --dev for pilot/dev runs only)')
+    fm = fm or {}
+    missing_keys = [k for k in REQUIRED_FREEZE_KEYS if not fm.get(k)] + (['plans'] if 'plans' not in fm else [])
+    if freeze and missing_keys:
+        (warnings if dev else problems).append(f'freeze manifest lacks required bindings: {missing_keys}')
 
-    # 1-2 Ollama (GPU lane only)
-    if 'gpu' in lanes:
-        try:
-            version = probes.ollama_version()
-            info['ollama_version'] = version
-            if version != EXPECTED_OLLAMA:
-                problems.append(f'Ollama at {ENDPOINT} reports {version!r}, pinned {EXPECTED_OLLAMA}')
-            exe = probes.server_exe()
-            info['ollama_exe'] = exe
-            if not exe or Path(exe).resolve() != VENDORED_OLLAMA.resolve():
+    # 1-2 Ollama (both lanes: B's runtime calls local_agent.cli.verify against the project Ollama too)
+    try:
+        version = probes.ollama_version()
+        info['ollama_version'] = version
+        if version != EXPECTED_OLLAMA:
+            problems.append(f'Ollama at {ENDPOINT} reports {version!r}, pinned {EXPECTED_OLLAMA}')
+        exe = probes.server_exe()
+        info['ollama_exe'] = exe
+        if not exe:
+            problems.append('cannot determine the executable serving 127.0.0.1:11435 '
+                            '(Get-NetTCPConnection -> OwningProcess -> Path): binary identity unverified')
+        else:
+            if Path(exe).resolve() != VENDORED_OLLAMA.resolve():
                 problems.append(f'port 11435 is served by {exe!r}, not the vendored {VENDORED_OLLAMA}')
-            model = next((m for m in probes.ollama_tags() if m.get('name') == 'qwen3.5:9b'), None)
-            info['model_digest'] = (model or {}).get('digest')
-            if not model or model.get('digest') != EXPECTED_DIGEST \
-                    or (model.get('details') or {}).get('quantization_level') != 'Q4_K_M':
-                problems.append('qwen3.5:9b missing or not the frozen digest/quantization')
-        except Exception as error:
-            problems.append(f'project Ollama not reachable at {ENDPOINT}: {type(error).__name__}: {error}')
+            try:
+                exe_sha = probes.file_sha256(exe)
+            except Exception as error:
+                exe_sha = None
+                problems.append(f'cannot hash the serving executable {exe}: {type(error).__name__}: {error}')
+            info['ollama_binary_sha256'] = exe_sha
+            if exe_sha and fm.get('ollama_binary_sha256') and exe_sha != fm['ollama_binary_sha256']:
+                problems.append(f'serving Ollama binary sha256 {exe_sha[:12]}... != frozen '
+                                f"{fm['ollama_binary_sha256'][:12]}...")
+        model = next((m for m in probes.ollama_tags() if m.get('name') == 'qwen3.5:9b'), None)
+        info['model_digest'] = (model or {}).get('digest')
+        if not model or model.get('digest') != EXPECTED_DIGEST \
+                or (model.get('details') or {}).get('quantization_level') != 'Q4_K_M':
+            problems.append('qwen3.5:9b missing or not the pinned digest/quantization')
+        elif fm.get('model_digest') and model.get('digest') != fm['model_digest']:
+            problems.append('qwen3.5:9b digest differs from the frozen model_digest')
+    except Exception as error:
+        problems.append(f'project Ollama not reachable at {ENDPOINT} (required for both lanes): '
+                        f'{type(error).__name__}: {error}')
+    if 'gpu' in lanes:
         foreign = probes.app_models()
         if foreign:
             warnings.append(f'the user app endpoint 11434 has models loaded {foreign}: GPU runs will wait (bounded)')
@@ -154,11 +192,14 @@ def check(specs, *, repo, study, freeze=None, task_manifest=None, budget_marker=
     if not probes.docker_up():
         problems.append('Docker daemon not reachable')
     else:
-        for image in (JUDGE_IMAGE, 'python:3.11-slim-bookworm'):
+        frozen_images = fm.get('images') or {}
+        for image in dict.fromkeys((JUDGE_IMAGE, 'python:3.11-slim-bookworm', *frozen_images)):
             iid = probes.image_id(image)
             info.setdefault('images', {})[image] = iid
             if not iid:
                 problems.append(f'docker image {image} missing')
+            elif image in frozen_images and iid != frozen_images[image]:
+                problems.append(f'docker image {image} ID {iid[:19]} != frozen {str(frozen_images[image])[:19]}')
 
     # 4 pinned runner
     head = probes.git(repo, 'rev-parse', 'HEAD')
@@ -169,10 +210,9 @@ def check(specs, *, repo, study, freeze=None, task_manifest=None, budget_marker=
 
     # 5 freeze manifest
     if freeze:
-        fm = json.loads(Path(freeze).read_text(encoding='utf-8'))
         info['freeze'] = {'path': str(freeze), 'sha256': sha256_file(freeze), 'commit': fm.get('commit')}
         if fm.get('commit') and fm['commit'] != head:
-            problems.append(f"runner HEAD {head[:12]} != frozen commit {fm['commit'][:12]}")
+            problems.append(f"runner HEAD {str(head)[:12]} != frozen commit {fm['commit'][:12]}")
         for rel, digest in (fm.get('files') or {}).items():
             path = Path(repo) / rel
             if not path.is_file() or sha256_file(path) != digest:
@@ -184,8 +224,27 @@ def check(specs, *, repo, study, freeze=None, task_manifest=None, budget_marker=
         frozen_arms = set(fm.get('arms') or [])
         if frozen_arms and not set(arms) <= frozen_arms:
             problems.append(f'arms not in the freeze manifest: {sorted(set(arms) - frozen_arms)}')
-    else:
-        warnings.append('no freeze manifest given: prompt/config hashes not checked (allowed for the pilot only)')
+        if fm.get('task_manifest_sha256'):
+            if not task_manifest:
+                problems.append('freeze binds task_manifest_sha256 but no --task-manifest was given')
+            elif sha256_file(task_manifest) != fm['task_manifest_sha256']:
+                problems.append(f'task manifest {task_manifest} differs from the frozen task_manifest_sha256')
+        frozen_plans = {_norm(p): d for p, d in (fm.get('plans') or {}).items()}
+        for plan, digest in (fm.get('plans') or {}).items():
+            if not Path(plan).is_file() or sha256_file(plan) != digest:
+                problems.append(f'frozen plan changed or missing: {plan}')
+        if 'plans' in fm:
+            unbound = sorted({s['plan'] for s in specs if s.get('plan') and _norm(s['plan']) not in frozen_plans})
+            if unbound:
+                problems.append(f'plan artifacts not bound by the freeze manifest: {unbound[:3]}'
+                                + (f' (+{len(unbound) - 3})' if len(unbound) > 3 else ''))
+        if fm.get('specs'):
+            frozen_specs = set(fm['specs'].values())
+            if not specs_paths:
+                problems.append('specs file paths not given: cannot verify them against the frozen specs hashes')
+            for path in specs_paths or []:
+                if sha256_file(path) not in frozen_specs:
+                    problems.append(f'specs file {path} is not one of the frozen specs files (sha256 mismatch)')
 
     # 6 tasks + plans
     problems += task_problems(specs, study, task_manifest)
@@ -201,7 +260,11 @@ def check(specs, *, repo, study, freeze=None, task_manifest=None, budget_marker=
         try:
             room = ledger_room(env_profile, ledger_path)
             info['ledger'] = room
-            need = planned if planned is not None else bench_budget(specs)
+            if planned is not None:
+                need = planned
+            else:
+                scope, queued = reservation_scope(specs, study)
+                need = bench_budget(scope) | {'queued_specs_files': queued}
             info['planned'] = need
             if room['requests_left'] < need['requests'] or room['usd_left'] < need['usd_conservative']:
                 problems.append(f"ledger headroom {room['requests_left']} req / ${room['usd_left']:.2f} < planned "
@@ -294,16 +357,44 @@ def ledger_room(profile, ledger_path=None):
     """Remaining requests / conservative USD in a profile's canonical ledger (read-only, under the ledger lock)."""
     if profile is None:
         raise ValueError('no ledger profile')
-    os.environ['CSC2108_LEDGER_PROFILE'] = profile
     import importlib
     from fg import ledger_fg
-    ledger_fg = importlib.reload(ledger_fg)
-    path = Path(ledger_path) if ledger_path else ledger_fg.CANONICAL_LEDGER
-    s = ledger_fg.ledger_summary(path)
-    return {'path': str(path), 'requests_used': s['requests'], 'usd_used_conservative': s['conservative_usd'],
-            'requests_left': min(s['max_requests'], ledger_fg.HARD_MAX_REQUESTS) - s['requests'],
-            'usd_left': round(min(s['max_usd'], ledger_fg.HARD_MAX_USD) - s['conservative_usd'], 4),
-            'states': s['states']}
+    old = os.environ.get('CSC2108_LEDGER_PROFILE')
+    os.environ['CSC2108_LEDGER_PROFILE'] = profile
+    try:
+        mod = importlib.reload(ledger_fg)
+        path = Path(ledger_path) if ledger_path else mod.CANONICAL_LEDGER
+        s = mod.ledger_summary(path)
+        return {'path': str(path), 'requests_used': s['requests'], 'usd_used_conservative': s['conservative_usd'],
+                'requests_left': min(s['max_requests'], mod.HARD_MAX_REQUESTS) - s['requests'],
+                'usd_left': round(min(s['max_usd'], mod.HARD_MAX_USD) - s['conservative_usd'], 4),
+                'states': s['states']}
+    finally:  # never leak the profile into the caller's process (tests, other checks)
+        if old is None:
+            os.environ.pop('CSC2108_LEDGER_PROFILE', None)
+        else:
+            os.environ['CSC2108_LEDGER_PROFILE'] = old
+        importlib.reload(ledger_fg)
+
+
+def reservation_scope(specs, study):
+    """The given specs plus every specs file still queued in either lane (they share one ledger), de-duplicated by
+    run id. Returns (specs, [queued file names])."""
+    scope = {s['run_id']: s for s in specs}
+    queued = []
+    for lane in ('gpu', 'api'):
+        qdir = Path(study) / f'queue-{lane}'
+        for path in sorted(qdir.glob('*.json')) if qdir.is_dir() else []:
+            try:
+                extra = json.loads(path.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                continue
+            if isinstance(extra, list):
+                queued.append(f'queue-{lane}/{path.name}')
+                for s in extra:
+                    if isinstance(s, dict) and s.get('run_id') and s.get('output'):
+                        scope.setdefault(s['run_id'], s)
+    return list(scope.values()), queued
 
 
 def bench_budget(specs):
@@ -320,13 +411,16 @@ def main(argv=None):
     p.add_argument('--task-manifest')
     p.add_argument('--budget-marker')
     p.add_argument('--json')
+    p.add_argument('--dev', action='store_true',
+                   help='pilot/dev only: a missing freeze manifest or binding is a warning, not a problem')
     args = p.parse_args(argv)
     specs = []
     for path in args.specs:
         specs += json.loads(Path(path).read_text(encoding='utf-8'))
     study = Path(args.study or specs[0]['study'])
     report = check(specs, repo=Path(args.repo), study=study, freeze=args.freeze_manifest,
-                   task_manifest=args.task_manifest, budget_marker=args.budget_marker)
+                   task_manifest=args.task_manifest, budget_marker=args.budget_marker, dev=args.dev,
+                   specs_paths=args.specs)
     text = json.dumps(report, indent=1, ensure_ascii=False)
     if args.json:
         Path(args.json).write_text(text, encoding='utf-8')
