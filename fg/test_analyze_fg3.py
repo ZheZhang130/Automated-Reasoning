@@ -212,6 +212,33 @@ class AnalyzeFG3Test(unittest.TestCase):
         assert alerts['alerts_states'] == 1 and alerts['pphf_detected'] == 1 and alerts['converted_among_firings'] == 1
 
 
+    def test_keep_timestamp_leak_is_note_not_flag(self):
+        study = self.study
+        b = study['s3'] / 'runs' / 'g3t'
+        c_replies = study['c_replies']
+        base = [[{'role': 'user', 'content': 'task'}] + [{'role': 'assistant', 'content': x} for x in c_replies[:i]]
+                for i in range(len(c_replies))]
+        # C's request 4 gets an `ls -la` observation dated Dec  2; the re-run sees Dec  9 and replies differently
+        c_dir = study['s3'] / 'runs' / 'cen3' / 'cen3-abc999_x-C-s2120'
+        c_reqs = [m if i < 4 else m + [{'role': 'user', 'content': '-rw 308 Dec  2 03:53 check.py'}]
+                  for i, m in enumerate(base)]
+        _w(next(c_dir.glob('agent-*')) / 'ollama-requests.json', [{'messages': m} for m in c_reqs])
+        reqs = [m if i < 4 else m + [{'role': 'user', 'content': '-rw 308 Dec  9 04:00 check.py'}]
+                for i, m in enumerate(base)]
+        make_run(b, 'g3t-abc999_x-G3-replan-s2120', 'G3-replan', replies=c_replies[:4] + ['other', 'r5'],
+                 requests=reqs, submission='final', hidden=('candidate_failure', 6),
+                 extra=g3_record(delivered=False, abstained=True, decision='KEEP', trig_sha=_sha('bad1')))
+        r = _collect(study, 'g3t')[0]['g3t-abc999_x-G3-replan-s2120']
+        assert r['nondelivered_identical'] == 'timestamp_leak' and r['pairing_ok'] is True
+        assert r['flags'] == [] and r['notes'] == ['env_timestamp_leak_at_request_4']
+        # a genuine content difference stays a flag
+        reqs[4] = reqs[4][:-1] + [{'role': 'user', 'content': '-rw 999 Dec  9 04:00 other.py'}]
+        make_run(b, 'g3t-abc999_x-G3-replan-s2120', 'G3-replan', replies=c_replies[:4] + ['other', 'r5'],
+                 requests=reqs, submission='final', hidden=('candidate_failure', 6),
+                 extra=g3_record(delivered=False, abstained=True, decision='KEEP', trig_sha=_sha('bad1')))
+        r = _collect(study, 'g3t')[0]['g3t-abc999_x-G3-replan-s2120']
+        assert r['pairing_ok'] is False and any(f.startswith('nondelivered_differs_from_C') for f in r['flags'])
+
     def test_inventory_pending_and_awaiting(self):
         study, tmp_path = self.study, self.tmp
         b = study['s3'] / 'runs' / 'g3t'

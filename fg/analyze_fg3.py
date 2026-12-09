@@ -157,6 +157,35 @@ def request_hashes(run_dir: Path) -> list[str]:
     return [_sha(r.get('messages')) for r in _requests(run_dir)]
 
 
+TIMESTAMP_RES = (
+    re.compile(r'\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+(?:\d{1,2}:\d{2}|\d{4})\b'),
+    re.compile(r'\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?\b'),
+    re.compile(r'\b\d{2}:\d{2}:\d{2}\b'),
+)
+
+
+def _strip_timestamps(text: str) -> str:
+    for rx in TIMESTAMP_RES:
+        text = rx.sub('<TS>', text)
+    return text
+
+
+def first_divergence(run_dir: Path, c_dir: Path) -> dict:
+    """First differing local request vs paired C and whether it differs only in wall-clock timestamps (e.g. the
+    agent ran `ls -la` on files created at a different date: environment leakage, not an intervention effect)."""
+    a, b = _requests(run_dir), _requests(c_dir)
+    for i, (x, y) in enumerate(zip(a, b)):
+        mx, my = x.get('messages') or [], y.get('messages') or []
+        if mx == my:
+            continue
+        same_shape = len(mx) == len(my) and all(
+            isinstance(p, dict) and isinstance(q, dict) and p.get('role') == q.get('role') for p, q in zip(mx, my))
+        ts_only = same_shape and all(
+            _strip_timestamps(str(p.get('content'))) == _strip_timestamps(str(q.get('content'))) for p, q in zip(mx, my))
+        return {'request_index': i, 'timestamp_only': bool(ts_only)}
+    return {'request_index': None, 'timestamp_only': False}
+
+
 def first_request_with_message(run_dir: Path, message_sha256: str | None) -> int | None:
     """Index of the first Ollama call whose request contains the delivered intervention message (by content sha)."""
     if not message_sha256:
@@ -368,6 +397,10 @@ class Ledger:
                      and str(r.get('kind', '')).startswith('F3-review') and r.get('task_id') == row['task_id']]
         return self._take(sorted({r['_index']: r for r in hits}.values(), key=lambda r: r['_index']))
 
+    def run_rows(self, run_id: str) -> list[dict]:
+        """Rows that carry the run id (B coder turns, incl. failed/refused)."""
+        return self._take([r for r in self.rows if r.get('run_id') == run_id])
+
     def spec_rows_for_task(self, task_id: str) -> list[dict]:
         return [r for r in self.rows if r.get('kind') == 'f3-spec' and r.get('task_id') == task_id]
 
@@ -468,7 +501,7 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
     elif kind == 'F3':
         lrows = ledger.f3_rows(row, ctrl.get('messages_sha256'), list(ctrl.get('request_ids') or []))
     else:
-        lrows = []
+        lrows = ledger.run_rows(rec['run_id'])
     row['ledger_requests'] = len(lrows)
     row['ledger_failed'] = sum(1 for r in lrows if r.get('state') != 'completed')
     row['ledger_std_usd'] = round(sum(r['_std'] for r in lrows), 6)
@@ -485,11 +518,31 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
     else:
         row['spec_cold_usd'] = 0.0
         row['spec_ledger_requests'] = 0
+    if kind == 'B':
+        coding = [u for u in (rec.get('usage') or {}).get('coding') or [] if isinstance(u, dict)]
+        row['cache_hits'] = sum(1 for u in coding if u.get('cache_hit'))
+        row['fresh_requests'] = sum(1 for u in coding if not u.get('cache_hit'))
+        row['new_spend_usd'] = round(sum(float(u.get('cost_usd') or 0.0) for u in coding if not u.get('cache_hit')), 6)
+        row['replayed_historical_cost_usd'] = round(sum(float(u.get('cost_usd_historical') or 0.0)
+                                                        for u in coding if u.get('cache_hit')), 6)
+        if not lrows:
+            row['ledger_tokens_in'] = sum(int(u.get('prompt_tokens') or 0) for u in coding)
+            row['ledger_tokens_out'] = sum(int(u.get('completion_tokens') or 0) for u in coding)
     review_hist = float(row.get('replayed_historical_cost_usd') or 0.0)
     review_new = row['ledger_std_usd'] if lrows else float(row.get('new_spend_usd') or 0.0)
     row['review_cold_usd'] = round(review_new + review_hist, 6)
     row['cold_usd'] = round(row['plan_cost_usd'] + row['spec_cold_usd'] + row['review_cold_usd'], 6)
     row['actual_new_usd'] = round(review_new, 6)
+
+    agent_dirs = sorted(run_dir.glob('agent-*'))
+    if agent_dirs:
+        proc = analyze_fg.process(rec, agent_dirs[0])
+        row |= {'local_decode_tokens': proc.get('local_completion_tokens'),
+                'local_prompt_tokens': proc.get('local_prompt_tokens'),
+                'local_eval_s': proc.get('local_eval_seconds'), 'length_stops': proc.get('length_stops')}
+    row['infra'] = bool(rec.get('setup_error')) or rec.get('exit_status') == 'infra_error'
+    row['bench_label'] = (rec.get('bench') or {}).get('label')
+    row['difficulty'] = rec.get('difficulty')
 
     # ---- pairing to live C
     c = live_c.get((task_id, seed))
@@ -561,6 +614,8 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
             row['prefix_ok'] = bool(replies_ok and req_ok is not False)
             if not replies_ok:
                 row['flags'].append(f'reply_prefix_diverges_at_{diverge}<{t}')
+                if first_divergence(run_dir, c['dir'])['timestamp_only']:
+                    row['flags'].append('pre_trigger_env_timestamp_leak')
             if req_ok is False:
                 row['flags'].append('request_prefix_bytes_differ')
             if req_ok is None:
@@ -584,8 +639,19 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
         eval_eq = (not ev or c['hidden'] is None or (hidden == c['hidden'] and hp == c['hidden_passed']))
         ok = bool(row['replies_identical'] and row['submission_equals_c'] and exit_eq and eval_eq)
         row['nondelivered_identical'] = ok
+        if not row['replies_identical']:
+            div = first_divergence(run_dir, c['dir'])
+            row['first_divergent_request'] = div['request_index']
+            if div['timestamp_only']:
+                row['nondelivered_identical'] = 'timestamp_leak'
+                row['notes'] = row.get('notes', []) + [
+                    f"env_timestamp_leak_at_request_{div['request_index']}"]
+                outcome_same = bool(row['submission_equals_c'] and exit_eq and eval_eq)
+                ok = outcome_same
+                if not outcome_same:
+                    row['flags'].append('timestamp_leak_changed_outcome')
         row['pairing_ok'] = ok
-        if not ok:
+        if not ok and 'timestamp_leak_changed_outcome' not in row['flags']:
             why = [n for n, v in (('replies', row['replies_identical']), ('submission', row['submission_equals_c']),
                                   ('exit', exit_eq), ('hidden', eval_eq)) if not v]
             row['flags'].append('nondelivered_differs_from_C:' + ','.join(why))
@@ -689,6 +755,7 @@ def _arm_summary(rows: list[dict]) -> dict:
     out['actions_after_trigger_median'] = _median([r.get('actions_after_trigger') for r in trig])
     out['repairs_after_trigger_median'] = _median([r.get('repairs_after_trigger') for r in trig])
     out['flags'] = sum(1 for r in rows if r['flags'])
+    out['timestamp_leak_nondelivered'] = sum(1 for r in rows if r.get('nondelivered_identical') == 'timestamp_leak')
     out['pairing_ok'] = sum(1 for r in rows if r.get('pairing_ok') is True)
     out['pairing_fail'] = sum(1 for r in rows if r.get('pairing_ok') is False)
     # economics
@@ -792,6 +859,7 @@ def summarize(rows: list[dict], inventory: dict, ledger: Ledger, *, fg2_ref: dic
         'f3_alerts': f3_alerts(rows),
         'draws': draws_summary(rows),
         'flags': [{'run_id': r['run_id'], 'flags': r['flags']} for r in rows if r['flags']],
+        'notes': [{'run_id': r['run_id'], 'notes': r['notes']} for r in rows if r.get('notes')],
         'ledger': {'path': str(ledger.path) if ledger.path else None, **ledger.meta, 'rows': len(ledger.rows),
                    'std_usd_total': round(sum(r['_std'] for r in ledger.rows), 6),
                    'cons_usd_total': round(sum(r['_cons'] for r in ledger.rows), 6),
@@ -912,6 +980,12 @@ def render_markdown(rows: list[dict], summ: dict, *, fg2_ref: dict | None, title
             L.append(f"* `{f['run_id']}`: {', '.join(f['flags'])}")
     else:
         L.append('None.')
+    if summ.get('notes'):
+        L += ['', 'Informational (not integrity failures): a non-delivered run whose local transcript differs from C '
+              'only in wall-clock timestamps inside observations (e.g. `ls -la` dates of a re-created workspace), with '
+              'identical submission, exit and hidden verdict:', '']
+        for n in summ['notes']:
+            L.append(f"* `{n['run_id']}`: {', '.join(n['notes'])}")
     led = summ['ledger']
     L += ['', '## Ledger', '',
           f"`{led['path']}`: {led['rows']} rows, std ${led['std_usd_total']:.4f}, conservative ${led['cons_usd_total']:.4f} "
