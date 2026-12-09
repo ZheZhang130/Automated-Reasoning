@@ -107,6 +107,12 @@ F3_ARMS = {'F3-verify': 'verify', 'F3-blind-gate': 'blind-gate', 'F3-example': '
            'F3-audit-pass': 'audit-pass'}
 ARMS |= {arm: (None, None, False) for arm in F3_ARMS}
 # --- end F3 arms ---
+# --- F4 arms ---
+# F4 (FG4): statement-only spec feedback inside the local check loop (fg/f4_tdd.py); rides the F2 hook slot plus one
+# call in _public_judge that may append a section and change only the AGENT-VISIBLE returncode.
+F4_ARMS = {'F4-tdd': 'tdd', 'F4-stress': 'stress', 'F4-tdd-esc': 'tdd-esc'}
+ARMS |= {arm: (None, None, False) for arm in F4_ARMS}
+# --- end F4 arms ---
 # --- A/B arms ---
 from .ab_arms import AB_ARMS  # noqa: E402  official A (local only) and B (frontier coder), see fg/ab_arms.py
 ARMS |= {arm: (None, None, False) for arm in AB_ARMS}
@@ -249,6 +255,25 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
                 self.verification.append(entry)
             return entry, text
 
+        # --- F4 arms ---
+        def _f4_check(self, result, source, digest, returncode):
+            """One F4 call: ``(extra_text, agent_returncode)``; its wall time is excluded from the local clocks."""
+            started_mono, started_wall = time.monotonic(), time.time()
+            extra, visible = '', returncode
+            try:
+                extra, visible = f2_controller.on_public_check(
+                    result=result, source=source or b'', digest=digest or '', budget=self.budget,
+                    deadline=self.deadline, write_files_fn=lambda wf: write_workspace_files(self.container_id, wf))
+            except Exception as error:  # never break the run: C's output, logged
+                f2_controller.record['errors'].append(f'runner: {type(error).__name__}: {error}'[:300])
+                extra, visible = '', returncode
+            finally:
+                self.deadline += time.monotonic() - started_mono
+                if self.fg_agent is not None and hasattr(self.fg_agent, '_start_time'):
+                    self.fg_agent._start_time += time.time() - started_wall
+            return extra, (visible if extra else returncode)
+        # --- end F4 arms ---
+
         def _public_judge(self, command):
             remaining = self.deadline - time.monotonic()
             if remaining <= 0:
@@ -282,7 +307,16 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
                 gate_entry, text = self._run_gate(source, digest)
                 if text:
                     report = report.rstrip() + '\n\n' + text.strip() + '\n'
-            output = {'output': report, 'returncode': returncode, 'exception_info': ''}
+            visible_returncode, f4_info = returncode, None
+            # --- F4 arms ---
+            if f2_controller is not None and getattr(f2_controller, 'is_f4', False):
+                from .f4_tdd import compose_output
+                f4_extra, visible_returncode = self._f4_check(result, source, digest, returncode)
+                report = compose_output(report, f4_extra)
+                f4_info = {'public_returncode': returncode, 'agent_returncode': visible_returncode,
+                           'report': bool(f4_extra)}
+            # --- end F4 arms ---
+            output = {'output': report, 'returncode': visible_returncode, 'exception_info': ''}
             event = {'command': command, 'action': self.budget.actions, 'elapsed_seconds': time.monotonic() - started,
                      'source_sha256': digest, 'recognized_public_test': True, 'public_status': result['status'],
                      'judge': {k: result.get(k) for k in ('status', 'passed', 'total', 'verdict_counts', 'code_sha256',
@@ -290,8 +324,10 @@ def make_classes(runtime, *, judge, task_id, attempts, guidance_text, template, 
             if gate_entry is not None:
                 event['f_gate'] = {k: gate_entry.get(k) for k in ('fired', 'reason', 'verification_seconds',
                                                                   'delivered_note', 'runner_error')}
+            if f4_info is not None:
+                event['f4'] = f4_info
             self.evidence.append(event)
-            self.budget.tested(digest, returncode)
+            self.budget.tested(digest, returncode)  # always the PUBLIC returncode (F4 never consumes repair groups)
             if controller is not None:
                 controller.on_public_result(result=result, source=source, digest=digest, budget=self.budget,
                                             deadline=self.deadline)
@@ -477,6 +513,38 @@ def _f3_finish(record, f3c, agent_dir, judge, task_id):
 # --- end F3 arms ---
 
 
+# --- F4 arms ---
+def _build_f4_hook(spec, study, out, statement, plan_text, task_id):
+    """F4 controller (duck-typed like the F2/F3 controllers; rides the F2 hook slot)."""
+    if spec['arm'] not in F4_ARMS:
+        return None
+    from . import f4_tdd
+    return f4_tdd.build_controller_from_spec(arm=spec['arm'], spec=spec, study=study, out_dir=out / 'f4',
+                                             statement=statement, plan_text=plan_text, task_id=task_id)
+
+
+def _f4_finish(record, f4c, agent_dir, judge, task_id):
+    """Relabel the F4 record and apply spec-aware acceptance (public + spec evidence only) to agent_dir/solution.py."""
+    prev = record.pop('f2', None) or {}
+    solution = agent_dir / 'solution.py'
+    final = solution.read_bytes() if solution.exists() else None
+    chosen, acc = f4c.choose_submission(final, public_judge=lambda b: judge.run(task_id, b, timeout=120.0))
+    if acc.get('replaced') and chosen:
+        if final is not None:
+            shutil.copyfile(solution, agent_dir / 'solution.pre_f4_select.py')
+        solution.write_bytes(chosen)
+    record['f4'] = f4c.finalize() | {k: prev.get(k) for k in ('trajectory_message_count', 'event_count')}
+    f4 = record['f4']
+    record['gate_seconds'] = f4.get('gate_seconds')
+    record['guidance'] = dict(record.get('guidance') or {}) | {
+        'kind': 'f4:' + f4c.arm, 'reports_delivered': f4.get('reports_delivered', 0),
+        'components': f4.get('components'), 'escalation_reached': f4.get('escalation_reached'),
+        'escalated': bool((f4.get('escalation') or {}).get('requested')),
+        'delivered': bool(f4.get('delivered')), 'replaced_by_acceptance': bool(acc.get('replaced')),
+        'differs_from_public_only': bool(acc.get('differs_from_public_only'))}
+# --- end F4 arms ---
+
+
 def run_attempt(spec):
     host = settings(spec.get('backend', 'auto'))
     study = study_root(host, spec.get('study'))
@@ -518,6 +586,10 @@ def run_attempt(spec):
         if f2_controller is None:
             f2_controller = _build_f3_hook(spec, study, out, statement, plan_text, task_id)
         # --- end F3 arms ---
+        # --- F4 arms ---
+        if f2_controller is None:
+            f2_controller = _build_f4_hook(spec, study, out, statement, plan_text, task_id)
+        # --- end F4 arms ---
         runtime = backend.frozen_runtime(host)
         base, adapter = backend.host_base_function(runtime, host)
         judge = backend.judge_client(study, 'public')
@@ -678,6 +750,10 @@ def run_attempt(spec):
         if f2_controller is not None and getattr(f2_controller, 'is_f3', False):
             _f3_finish(record, f2_controller, agent_dir, judge, task_id)
         # --- end F3 arms ---
+        # --- F4 arms ---
+        if f2_controller is not None and getattr(f2_controller, 'is_f4', False):
+            _f4_finish(record, f2_controller, agent_dir, judge, task_id)
+        # --- end F4 arms ---
         record['local_coding_seconds_net'] = round(record['local_coding_seconds'] - excluded, 2)
         record['frozen_result'] = str(agent_dir / 'result.json')
         record['raw_exit_status'] = frozen.get('status')
