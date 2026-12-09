@@ -165,7 +165,7 @@ A (local Qwen alone, live, sealed until scored): **17/39**. Pilot ordering: A 17
 
 * **F evidence vs trigger (dev, 15 F3-verify-fired states, same trigger, one draw each):** `F3-blind-gate`
   (statement, plan and code only; no property, witness or oracle output) repaired 14/15 vs `F3-verify` 13/15.
-  `F3-example` (witness input + observed output only): see §7.1 (pending at writing). As in FG2, on these tasks F's
+  `F3-example` (witness input + observed output only) repaired 12/15. The three variants differ by 1–2 states in single draws (verify misses `abc394_f@2110`, `abc397_b@2109`; blind misses `arc191_d@2121`; example misses `abc391_d@2111`, `abc394_f@2110`, `abc398_g@2121`), so no evidence-content ordering is supported. As in FG2, on these tasks F's
   measurable value is the *selection* of which public-passing candidates to review — the executable specification
   decides when to spend the call — not the counterexample content.
 * **F stress trigger (outcome-informed, A4):** `F3-verify` with `stress_policy='trigger'` on the 4 pilot stress states
@@ -196,7 +196,7 @@ A (local Qwen alone, live, sealed until scored): **17/39**. Pilot ordering: A 17
 | Condition | Screen | Status |
 |---|---|---|
 | **G = `G3-replan` (strict)** | dev 10/13 rescues, 0/13 regressions (= v1); pilot 9/11, 0 regressions, beats refresh | **Ready for measurement.** No evidence that v2 beats v1 (dev tie; pilot 9 vs 8) or that execution evidence beats failure-triggered code review (G3-codeonly ≥ G3-replan). |
-| **F = `F3-verify`** | specs 23/23 + 12/12 compiled, 0 false alarms in 123 checks of hidden-passing candidates (82 offline + 15 dev live + 26 pilot; the offline and dev sets overlap); dev 13/15 fired repaired (independent cen3 seeds 7/9), 0 regressions; pilot: 0 firings under `record` (all 4 PPHF stress-labelled) | **Ready for measurement with the A4 stress trigger** (outcome-informed, 4/4 on consumed pilot states). Fresh-task conversion under the frozen `record` policy: 0/4 detected; the trigger variant is untested on fresh tasks. Evidence content adds nothing measurable over the trigger (blind-gate 14/15). |
+| **F = `F3-verify`** | specs 24/24 dev + 12/12 pilot tasks compiled, 0 false alarms in 123 checks of hidden-passing candidates (82 offline + 15 dev live + 26 pilot; the offline and dev sets overlap); dev 13/15 fired repaired (independent cen3 seeds 7/9), 0 regressions; pilot: 0 firings under `record` (all 4 PPHF stress-labelled) | **Ready for measurement with the A4 stress trigger** (outcome-informed, 4/4 on consumed pilot states). Fresh-task conversion under the frozen `record` policy: 0/4 detected; the trigger variant is untested on fresh tasks. Evidence content adds nothing measurable over the trigger (blind-gate 14/15). |
 | Infrastructure | det4/det5/det6 byte identity; 245 offline tests; strict freeze/preflight; analysis tooling | Launch smoke: see §10. |
 
 Neither condition is shown better than B; G shows a fresh-task gain over C on 13 tasks (Holm-adjusted sign-flip
