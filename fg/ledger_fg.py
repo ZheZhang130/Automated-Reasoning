@@ -33,10 +33,13 @@ PROFILES = {
 # defines the same name, and paid launches stay gated by the orchestrator's BUDGET_APPROVED marker (preflight).
 # 'fg3' = dev screens + 13-task pilot (A/B/C/F/G live); 'fg3-bench' = the 60-task x 3-seed benchmark
 # (estimates: fg/docs/fg3/04_BENCHMARK_PROTOCOL.md section 9). Raising a cap is a reviewed code change.
-PROFILES.setdefault('fg3', (600, 60.0, Path(r'E:\CSC2108Local\fg3-study\api-ledger-fg3.json')))
+# 'fg3' cap approved by the user 2026-12-08 ~23:40 EST (AskUserQuestion: "550 req / $45 conservative"; the user added:
+# mock during development where possible, spend paid calls when confident and fully testing the conditions).
+PROFILES['fg3'] = (550, 45.0, Path(r'E:\CSC2108Local\fg3-study\api-ledger-fg3.json'))
+# 'fg3-bench' is a PROPOSAL for tomorrow's benchmark; its ledger must not be created before user approval.
 PROFILES.setdefault('fg3-bench', (2000, 150.0, Path(r'E:\CSC2108Local\fg3-bench-study\api-ledger-fg3-bench.json')))
 # --- end FG3 bench profiles ---
-PROFILE =os.environ.get('CSC2108_LEDGER_PROFILE', 'fg')
+PROFILE = os.environ.get('CSC2108_LEDGER_PROFILE', 'fg')
 if PROFILE not in PROFILES:
     raise RuntimeError(f'Unknown CSC2108_LEDGER_PROFILE={PROFILE!r}')
 HARD_MAX_REQUESTS, HARD_MAX_USD, CANONICAL_LEDGER = PROFILES[PROFILE]
