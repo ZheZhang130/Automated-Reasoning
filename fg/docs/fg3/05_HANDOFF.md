@@ -117,4 +117,33 @@ pinned runner → strict preflight (`"ready": true`) → `queue_bench.ps1` GPU a
 `fg.analyze_fg3` + `fg.bench_analysis`.
 
 
-<!-- AUDIT -->
+## 5. Independent audits and resolutions
+
+Three independent Codex (`gpt-6.2-sol`) reviews: pre-results design review, code audit, final claims audit
+(`agent_reports/`). The final audit reproduced every headline pass count (dev and pilot), confirmed the pilot was
+sealed until all interventions finished, the A1–A3 ordering and the honest labelling of A4, and found no hidden data,
+user paths or credentials in the export.
+
+| Final-audit finding | Resolution |
+|---|---|
+| Launch commands incomplete (holdout staging, `fg3-bench` plan authoring, detach quoting); preflight compared recorded judge hashes; no schedule check | Fixed: `pool_fg3.py prepare-holdout <manifest>`; `author_plans` supports `fg3-bench`; protocol §10 rewritten step by step with explicit `-Repo`; preflight hashes live public/hidden suites against the task manifest and checks every (arm, seed) covers exactly the manifest's tasks (`9dd4c90`; 245 tests pass). |
+| A4 "exact reconstruction" overstated | Reworded everywhere as a matched-C counterfactual with its assumptions; run `record` live if an exact comparison is needed (00_PLAN §10). |
+| Amendment times approximate | UTC timeline added (03_RESULTS §11). |
+| G dev latency medians; repeat draws unreported | Corrected to outer `wall_seconds` (49.5 / 53.0 / 121.2 s); repeat draws 6/10 (6/9 excl. the reboot-hit infra run) reported. |
+| F "independent artifacts" language | Reworded: properties, validator and reference come from one response; agreement is a consistency check. |
+| Disclosures (refresh infra run, post-unseal analyzer fix `40664b7`, sealed-snapshot report, B/C at earlier commits, carry-forward file not freeze-bound) | Added to 03_RESULTS §11. Bind the carry-forward list in any future pilot freeze. |
+| Economics figures | Ledger counts by kind, F/F-audit cold costs and spec cost per task corrected (03_RESULTS §6, §8). |
+| Claims | Results/handoff state descriptive screening only: G−C pilot +9/39, 5 discordant tasks, exact p = 0.0625, Holm 0.125 (not demonstrated); no superiority over B; the pilot analyzer's Pareto lines exclude carried cells and are not used. |
+| Export `docs_path_mentions` listed absolute paths | Exporter now records placeholder classes only; export regenerated. |
+
+Unresolved / by design: durable logical request IDs for crash-between-reservation-and-cache (documented limitation);
+correlated spec errors (documented); exact `record`-policy comparison needs a live control; hidden-input validity of
+the holdout is not screened (arm-blind sensitivity pre-registered); power for F−C depends on the fresh PPHF rate.
+
+## 6. Machine state at handoff
+
+GPU idle; no FG batch, chain or queue process; no `GPU_BATCH_ACTIVE`; the project Ollama (vendored 0.40.19, port
+11435) is stopped — start it as in `README.md` §4. Docker Desktop is running (started for FG3). The user's desktop
+Ollama (0.40.21, port 11434) was never touched. Runner worktree `ar-fg3-run` is clean at the final commit; agent
+worktrees (`ar-fg3-f`, `-g`, `-pool`, `-bench`, `-ana`, `-api`) are kept with their pushed branches.
+
