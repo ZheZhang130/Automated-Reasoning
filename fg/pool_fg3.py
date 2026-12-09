@@ -1,6 +1,6 @@
 """FG3 task pool: exposure audit, shard census, holdout reservation and fresh pilot draw.
 
-    python -I -X utf8 fg/pool_fg3.py audit|census|reserve|pilot|prepare
+    python -I -X utf8 fg/pool_fg3.py audit|census|reserve|pilot|prepare|specs
 
 Run in that order. ``-I`` keeps the downloaded shard directory and the current directory off ``sys.path``.
 
@@ -59,6 +59,8 @@ def order_key(stage, difficulty, task_id):
 
 # --------------------------------------------------------------------------- 1. exposure audit
 def audit():
+    if RESERVATION.exists():
+        raise SystemExit('consumed.json is the snapshot the reservation was built from; not overwriting it')
     sources = {}
 
     def add(name, ids):
@@ -393,7 +395,37 @@ def prepare():
           len(manifest['tasks']))
 
 
+# --------------------------------------------------------------------------- 5. run-spec templates for pilot A and C
+def specs():
+    """pilot-c / pilot-a for fg.runner_fg, plus the equivalent official guided_agent plan for A."""
+    ids = [t['task_id'] for t in read_json(PILOT)['tasks']]
+    out = {}
+    for batch, arm in (('pilot-c', 'C'), ('pilot-a', 'A')):
+        rows = []
+        for task_id in ids:
+            short = task_id.replace('lcb-atcoder-', '')
+            for seed in (2108, 2109, 2110):
+                run_id = f'{batch}-{short}-{arm}-s{seed}'
+                spec = {'run_id': run_id, 'task_id': task_id, 'arm': arm, 'seed': seed,
+                        'state_id': f'P3:{short}@{seed}', 'batch': batch, 'study': str(STUDY),
+                        'cohort': 'fg3-pilot-v1', 'output': str(STUDY / 'runs' / batch / run_id)}
+                if arm == 'C':
+                    spec['plan'] = str(STUDY / 'guidance' / 'pilot-plans-fg3' / f'{task_id}.plan-v1.api.json')
+                rows.append(spec)
+        write_json(PLANS / f'{batch}.specs.json', rows)
+        out[batch] = len(rows)
+    official = {'batch': 'pilot-a-official', 'cohort': 'fg3-pilot-v1', 'frozen': True, 'outer_timeout': 1000,
+                'attempts': [{'task_id': t, 'condition': 'A', 'seed': s, 'variant': f's{s}', 'agent': 'frozen-v6'}
+                             for t in ids for s in (2108, 2109, 2110)]}
+    from guided_agent.integrity import validate_plan
+    problems = validate_plan(official)
+    if problems:
+        raise SystemExit(problems)
+    write_json(PLANS / 'pilot-a.guided-plan.json', official)
+    print(out, 'official A plan', len(official['attempts']))
+
+
 if __name__ == '__main__':
     commands = {'audit': audit, 'census': census, 'table': table, 'reserve': reserve, 'pilot': pilot,
-                'prepare': prepare}
+                'prepare': prepare, 'specs': specs}
     commands[sys.argv[1]]()
