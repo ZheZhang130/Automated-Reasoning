@@ -6,7 +6,34 @@ A1–A3), [`04_BENCHMARK_PROTOCOL.md`](04_BENCHMARK_PROTOCOL.md) (launch), [`REA
 
 ## 1. Executive summary
 
-<!-- PILOT-SUMMARY -->
+**Bottom line.** Both conditions have frozen, tested, end-to-end implementations and are **ready for measurement** in
+tomorrow's benchmark; neither is shown better than B, and the evidence is small-sample screening, not inference.
+
+* **G = `G3-replan` (strict).** Dev (13 C-fail + 13 C-pass consumed states): 10/13 rescues, 0/13 regressions, equal to
+  FG2's v1. Fresh pilot (13 tasks × 3 seeds): G fired on 11 states, all C failures, and rescued 9 (0 regressions),
+  35/39 vs C 26/39 and B 39/39, at ≈ $0.0067/attempt amortized ($0.0130 cold) vs B $0.0093. Matched controls: the
+  same review **without** execution evidence (`G3-codeonly`) did as well (10/13 dev, 10/11 pilot), and a
+  statement+plan refresh with a KEEP exit abstained almost always (0 rescues). G's effect is a failure-triggered
+  frontier code review; the v2 rules and the failure report are not shown to add to it. Deferral saves only 5.6 % of
+  calls (exact offline simulation) and was not adopted.
+* **F = `F3-verify`.** New statement-only specs (property + brute-force reference, cross-validated locally) compiled on
+  35/35 tasks and raised 0 false alarms in 123 checks of hidden-passing candidates (FG2: 5/24 false alarms). Dev:
+  the gate fired on 15/17 public-pass/hidden-fail states and the single review repaired 13 (independent new-seed
+  states 7/9), 0 regressions on 15 safety states, with one public-only rollback working as designed. A same-trigger
+  blind review repaired 14/15: F's value is the executable gate's *selection*, not its counterexample. Fresh pilot:
+  all 4 PPHF states were large-input timeouts that the gate labelled `STRESS_FAILURE` but, by the pre-registered
+  policy, did not act on (F = C = 26/39); a labelled, outcome-informed screen with the stress label as a trigger
+  repaired 4/4. **Recommendation (A4): benchmark F with the stress trigger**, reporting the pre-registered policy as an
+  exactly reconstructed secondary arm. The blind review at every public pass with a KEEP exit (`F3-audit-pass`) kept
+  26/26 passing pilot states and repaired 4/4 PPHF — a strong deployable control.
+* **Benchmark readiness.** Vendored Ollama 0.40.19 with byte-identical determinism re-checks (det4/5/6), A/B/C/F/G in
+  one runner, strict freeze manifest and preflight, fail-closed ledgers and exit codes (Codex audit fixes), resumable
+  queue, task-clustered analysis with Holm and explicit carry-forward rules, sanitized exporter; 245 offline tests.
+  The holdout (103 tasks) was reserved before the pilot draw; **the user must pick the 60-task manifest and approve the
+  benchmark budget** (§3–4). Paid FG3 spend: 355 requests, $3.28 standard / $19.70 conservative of the approved
+  550 / $45.
+* **Incidents.** Windows Update rebooted the host at 03:32 (chain resumed after determinism re-check); the orchestrator
+  hit a usage limit overnight; the user paused GPU work 09:47–10:38. No run was lost or double-billed.
 
 **What changed and why.**
 * **F (specification-driven) — `F3-verify`.** FG2's lean specs failed on reliability (2/21 compile errors, 5 false
@@ -43,8 +70,8 @@ attempt (F additionally authors one spec per task, ≤ 2 calls, reused across se
 
 1. **Choose the 60-task manifest** (`02_TASK_POOL.md` §3): H-fresh 21/6/33 (test5/test6 only), H-balanced
    20/20/20 (14 mediums from older test3/test4 shards; medium difficulty confounded with shard age), H-recent
-   20/14/26, H-hard-heavy 10/20/30. Recommendation: see §5.
-2. **Approve the benchmark API budget** (`fg3-bench` ledger; §5). The ledger must not be created before approval.
+   20/14/26, H-hard-heavy 10/20/30. Recommendation: **H-balanced** (closest to the official 20/20/20 design) with the pre-registered sensitivity analysis dropping its 6 test3 mediums; choose **H-recent** if freshness matters more than balance.
+2. **Approve the benchmark API budget** (`fg3-bench` ledger; §4). The ledger must not be created before approval.
 3. **Choose optional controls** (recommended: `G3-codeonly` and `F3-audit-pass`; post-hoc `F3-blind-gate` on
    F-fired states only).
 4. **Pause Windows Update for the run window** (a planned OS upgrade rebooted the host at 03:32 during FG3).
