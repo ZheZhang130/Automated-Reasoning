@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc356_a",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "6e0b3476169fb0c93c90aec22d51345767cf86dafdf852891276b41ee688f587",
+  "messages_sha256": "13f5b342b9c47581b2e7c9425926c064574661f31b85896511e7a120fb6eea01",
+  "properties_md": "POST-1: The output contains exactly N whitespace-separated integer tokens.\nPOST-2: The output values form a permutation of 1 through N.\nPOST-3: At each position i outside [L, R], the output value equals i.\nPOST-4: The output values at positions L through R are strictly decreasing.",
+  "properties": {
+    "POST-1": "The output contains exactly N whitespace-separated integer tokens.",
+    "POST-2": "The output values form a permutation of 1 through N.",
+    "POST-3": "At each position i outside [L, R], the output value equals i.",
+    "POST-4": "The output values at positions L through R are strictly decreasing."
+  },
+  "properties_sha256": "bc5a072deb994ab16ffa8f90dc7aec6a082d0d5f78dab486ca3cb00e0ee78bb6",
+  "module_code": "import itertools\nimport random\nimport re\n\ndef _integers(text):\n    tokens = text.split()\n    if any(re.fullmatch(r\"[+-]?[0-9]+\", token) is None for token in tokens):\n        return None\n    values = []\n    for token in tokens:\n        digits = token.lstrip(\"+-\").lstrip(\"0\")\n        # All valid values fit in three digits; use an out-of-range sentinel.\n        value = int(digits or \"0\") if len(digits) <= 3 else 1000\n        values.append(-value if token.startswith(\"-\") else value)\n    return values\n\ndef validate_input(inp: str) -> bool:\n    values = _integers(inp)\n    if values is None or len(values) != 3:\n        return False\n    size, left, right = values\n    return 1 <= left <= right <= size <= 100\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [(1, 1, 1), (6, 1, 6), (6, 3, 3), (6, 1, 4),\n             (6, 3, 6), (6, 2, 5)]\n    cases = []\n    for i in range(n):\n        if i < len(fixed):\n            size, left, right = fixed[i]\n        else:\n            size = rng.randint(1, 6)\n            left = rng.randint(1, size)\n            right = rng.randint(left, size)\n        cases.append(f\"{size} {left} {right}\\n\")\n    return cases\n\ndef gen_stress(seed: int) -> list[str]:\n    return [\"100 1 100\\n\", \"100 2 99\\n\"]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    size, left, right = _integers(inp)\n    values = _integers(out)\n    if values is None or len(values) != size:\n        return [(\"POST-1\", \"expected N integer tokens\")]\n    errors = []\n    if sorted(values) != list(range(1, size + 1)):\n        errors.append((\"POST-2\", \"not a permutation of 1 through N\"))\n    if any(value != i for i, value in enumerate(values, 1)\n           if i < left or i > right):\n        errors.append((\"POST-3\", \"a position outside the segment changed\"))\n    if any(values[i - 1] <= values[i] for i in range(left, right)):\n        errors.append((\"POST-4\", \"the segment is not strictly decreasing\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    size, left, right = _integers(inp)\n    if size > 6:\n        return None\n    original = tuple(range(1, size + 1))\n    matches = []\n    for candidate in itertools.permutations(original):\n        restored = (candidate[:left - 1]\n                    + tuple(reversed(candidate[left - 1:right]))\n                    + candidate[right:])\n        if restored == original:\n            matches.append(candidate)\n    if len(matches) == 1:\n        return \" \".join(map(str, matches[0])) + \"\\n\"\n    return None\n",
+  "module_sha256": "529ce981e9fb8ef318c3584f026d89032aff8cb63bf1a59dc845fd67affe006e",
+  "raw_response_sha256": "f24ed37012b991b9dc7714be126d87ca350fb2be315ed4b206af90a4eaee4bfa",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1007,
+    "completion_tokens": 798,
+    "total_tokens": 1805,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.009994,
+  "historical_cost_usd": 0.009994,
+  "seconds": 11.907,
+  "authored_at": "2026-12-09T16:23:59Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly N whitespace-separated integer tokens.\nPOST-2: The output values form a permutation of 1 through N.\nPOST-3: At each position i outside [L, R], the output value equals i.\nPOST-4: The output values at positions L through R are strictly decreasing.\n\n## Module\n```python\nimport itertools\nimport random\nimport re\n\ndef _integers(text):\n    tokens = text.split()\n    if any(re.fullmatch(r\"[+-]?[0-9]+\", token) is None for token in tokens):\n        return None\n    values = []\n    for token in tokens:\n        digits = token.lstrip(\"+-\").lstrip(\"0\")\n        # All valid values fit in three digits; use an out-of-range sentinel.\n        value = int(digits or \"0\") if len(digits) <= 3 else 1000\n        values.append(-value if token.startswith(\"-\") else value)\n    return values\n\ndef validate_input(inp: str) -> bool:\n    values = _integers(inp)\n    if values is None or len(values) != 3:\n        return False\n    size, left, right = values\n    return 1 <= left <= right <= size <= 100\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [(1, 1, 1), (6, 1, 6), (6, 3, 3), (6, 1, 4),\n             (6, 3, 6), (6, 2, 5)]\n    cases = []\n    for i in range(n):\n        if i < len(fixed):\n            size, left, right = fixed[i]\n        else:\n            size = rng.randint(1, 6)\n            left = rng.randint(1, size)\n            right = rng.randint(left, size)\n        cases.append(f\"{size} {left} {right}\\n\")\n    return cases\n\ndef gen_stress(seed: int) -> list[str]:\n    return [\"100 1 100\\n\", \"100 2 99\\n\"]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    size, left, right = _integers(inp)\n    values = _integers(out)\n    if values is None or len(values) != size:\n        return [(\"POST-1\", \"expected N integer tokens\")]\n    errors = []\n    if sorted(values) != list(range(1, size + 1)):\n        errors.append((\"POST-2\", \"not a permutation of 1 through N\"))\n    if any(value != i for i, value in enumerate(values, 1)\n           if i < left or i > right):\n        errors.append((\"POST-3\", \"a position outside the segment changed\"))\n    if any(values[i - 1] <= values[i] for i in range(left, right)):\n        errors.append((\"POST-4\", \"the segment is not strictly decreasing\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    size, left, right = _integers(inp)\n    if size > 6:\n        return None\n    original = tuple(range(1, size + 1))\n    matches = []\n    for candidate in itertools.permutations(original):\n        restored = (candidate[:left - 1]\n                    + tuple(reversed(candidate[left - 1:right]))\n                    + candidate[right:])\n        if restored == original:\n            matches.append(candidate)\n    if len(matches) == 1:\n        return \" \".join(map(str, matches[0])) + \"\\n\"\n    return None\n```\n"
+}

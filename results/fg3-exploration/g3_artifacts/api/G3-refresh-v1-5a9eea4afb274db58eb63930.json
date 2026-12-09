@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "103b807ee923b217ae76b5098383cc3870910f7e590c7f3977f2c6a63816cf7d",
+    "user_message_sha256": "a252665adc689a528c3d17c2c59093264495cbec74cc245c90aa98c1518428a0",
+    "statement_sha256": "4b6ec5efe8bb0fbcba1b6375f6df31265606f2931af184ee104e6211f4a39013",
+    "plan_sha256": "a6a36525822be61c50f7e6b3887fd4529db96a93ce1a0493545152f58c480ceb",
+    "seed": 2108,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-arc194_c",
+  "arm": "G3-refresh",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:41:22Z",
+  "messages_sha256": "103b807ee923b217ae76b5098383cc3870910f7e590c7f3977f2c6a63816cf7d",
+  "packet_user_message_sha256": "a252665adc689a528c3d17c2c59093264495cbec74cc245c90aa98c1518428a0",
+  "text_sha256": "c463fcefed0047ab18ed0c62e66133b61af467a34a2c707bd7cce0b5028c3c52",
+  "response_sha256": "069ba4e5a6f8635ef8b7e15ebebd4062940a26e0b9f0580a1a210222bdfb78df",
+  "response": {
+    "text": "## Diagnosis\nStep 5 is the most error-prone, but it gives the exact prefix-sum increment and unambiguous insertion rules for both lists, including ties. The preceding steps justify the search over optional prefixes and give the full cost formula, including the empty prefix. Confidence: high.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\nInput (lines separated by `;`): `3; 1 1 1; 1 0 0; 10 1 1`. Expected output: `13`. Temporarily removing weight `10` gives costs `2 + 1 + 0 + 10 = 13`, versus `11 + 10 = 21` without it. Verify both prefixes are evaluated without rebuilding the lists, for `O(N log N)` time and `O(N)` space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3218,
+      "completion_tokens": 408,
+      "total_tokens": 3626,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1945,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 204,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 11.19,
+    "cost_usd": 0.010516,
+    "ledger_index": 194
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "packet_1": {
+    "mode": "audit-pass",
+    "prompt_id": "F3-review-blind-v1",
+    "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
+    "task_id": "lcb-atcoder-abc359_c",
+    "user_message": "### PROBLEM STATEMENT\n<<<DATA-e66962d977c459e8\n# Tile Distance 2\n\nThe coordinate plane is covered with 2\\times1 tiles. The tiles are laid out according to the following rules:\n\n- For an integer pair (i,j), the square A _ {i,j}=\\lbrace(x,y)\\mid i\\leq x\\leq i+1\\wedge j\\leq y\\leq j+1\\rbrace is contained in one tile.\n- When i+j is even, A _ {i,j} and A _ {i + 1,j} are contained in the same tile.\n\nTiles include their boundaries, and no two different tiles share a positive area.\nNear the origin, the tiles are laid out as follows:\n\nTakahashi starts at the point (S _ x+0.5,S _ y+0.5) on the coordinate plane.\nHe can repeat the following move as many times as he likes:\n\n- Choose a direction (up, down, left, or right) and a positive integer n. Move n units in that direction.\n\nEach time he enters a tile, he pays a toll of 1.\nFind the minimum toll he must pay to reach the point (T _ x+0.5,T _ y+0.5).\n\nInput\n\nThe input is given from Standard Input in the following format:\nS _ x S _ y\nT _ x T _ y\n\nOutput\n\nPrint the minimum toll Takahashi must pay.\n\nConstraints\n\n\n- 0\\leq S _ x\\leq2\\times10 ^ {16}\n- 0\\leq S _ y\\leq2\\times10 ^ {16}\n- 0\\leq T _ x\\leq2\\times10 ^ {16}\n- 0\\leq T _ y\\leq2\\times10 ^ {16}\n- All input values are integers.\n\nSample Input 1\n\n5 0\n2 5\n\nSample Output 1\n\n5\n\nFor example, Takahashi can pay a toll of 5 by moving as follows:\n\n\n- Move left by 1. Pay a toll of 0.\n- Move up by 1. Pay a toll of 1.\n- Move left by 1. Pay a toll of 0.\n- Move up by 3. Pay a toll of 3.\n- Move left by 1. Pay a toll of 0.\n- Move up by 1. Pay a toll of 1.\n\nIt is impossible to reduce the toll to 4 or less, so print 5.\n\nSample Input 2\n\n3 1\n4 1\n\nSample Output 2\n\n0\n\nThere are cases where no toll needs to be paid.\n\nSample Input 3\n\n2552608206527595 5411232866732612\n771856005518028 7206210729152763\n\nSample Output 3\n\n1794977862420151\n\nNote that the value to be output may exceed the range of a 32-bit integer.\n\n## Submission\n\nWrite a Python 3 program that reads the input from standard input and prints\nthe answer to standard output.\nDATA-e66962d977c459e8>>>\n\n### ORIGINAL IMPLEMENTATION PLAN\n<<<DATA-e66962d977c459e8\n## Observations\n\n1. The square indexed by \\((x,y)\\) belongs to the tile whose left square is indexed by \\((x-((x+y)\\bmod 2),y)\\). Moving between the two square centers within a tile is free.\n2. In left-square coordinates, one paid crossing changes the tile position by \\((\\pm2,0)\\) or \\((\\pm1,\\pm1)\\), with independent signs in the second case. Every such crossing is available after a free move within the current tile if needed.\n3. If \\(d_x\\) and \\(d_y\\) are the absolute differences between the normalized coordinates, any route costs at least \\(d_y\\) and at least \\((d_x+d_y)/2\\). These differences have the same parity because both normalized coordinate pairs have even coordinate sum.\n4. Taking exactly \\(d_y\\) vertical crossings toward the target can produce any signed horizontal displacement from \\(-d_y\\) to \\(d_y\\) in increments of two. Any remaining even horizontal displacement can be covered by paid horizontal crossings of two units each.\n\n## Solution sketch\n\n1. > The square indexed by \\((x,y)\\) belongs to the tile whose left square is indexed by \\((x-((x+y)\\bmod 2),y)\\). Moving between the two square centers within a tile is free.\n\n   Read the start and target coordinates and normalize both to their tiles’ left-square coordinates. Compute the absolute differences \\(d_x\\) and \\(d_y\\). If both are zero, the endpoints lie in the same tile, so the answer is zero.\n\n2. > In left-square coordinates, one paid crossing changes the tile position by \\((\\pm2,0)\\) or \\((\\pm1,\\pm1)\\), with independent signs in the second case. Every such crossing is available after a free move within the current tile if needed.\n\n   Treat each paid crossing as one step between normalized tile positions. A long move can be split into unit moves without changing the toll, and a route that reaches the target tile can finish at the exact target point for free.\n\n3. > If \\(d_x\\) and \\(d_y\\) are the absolute differences between the normalized coordinates, any route costs at least \\(d_y\\) and at least \\((d_x+d_y)/2\\). These differences have the same parity because both normalized coordinate pairs have even coordinate sum.\n\n   Compute the larger of the two lower bounds. The first follows because a crossing changes the row by at most one. The second follows because a crossing changes the two coordinates by a total of two in absolute value. Use integer arithmetic: \\(d_x+d_y\\) is even.\n\n4. > Taking exactly \\(d_y\\) vertical crossings toward the target can produce any signed horizontal displacement from \\(-d_y\\) to \\(d_y\\) in increments of two. Any remaining even horizontal displacement can be covered by paid horizontal crossings of two units each.\n\n   If \\(d_x\\le d_y\\), choose the horizontal shifts of the vertical crossings to match the target’s signed horizontal displacement exactly; parity guarantees this is possible. If \\(d_x>d_y\\), choose all those shifts toward the target horizontally, then make \\((d_x-d_y)/2\\) horizontal crossings. This also covers targets in the same row, where there are no vertical crossings. In both cases the construction attains the larger lower bound, so print \\(\\max(d_y,(d_x+d_y)/2)\\). There is no need to construct the route: the calculation takes \\(O(1)\\) time and \\(O(1)\\) extra space under the stated constraints.\nDATA-e66962d977c459e8>>>\n\n### CANDIDATE PROGRAM (/workspace/solution.py, passed the public tests; line-numbered)\n<<<DATA-e66962d977c459e8\nL001: import sys\nL002: \nL003: def solve():\nL004:     # Read input\nL005:     try:\nL006:         line1 = sys.stdin.readline().split()\nL007:         line2 = sys.stdin.readline().split()\nL008:         if not line1 or not line2:\nL009:             return\nL010:         sx, sy = int(line1[0]), int(line1[1])\nL011:         tx, ty = int(line2[0]), int(line2[1])\nL012:     except ValueError:\nL013:         return\nL014: \nL015:     # Normalize coordinates to tile indices (left-square coordinates)\nL016:     # For a point (x, y), the tile index is (x - (x+y)%2, y)\nL017:     def normalize(x, y):\nL018:         return x - ((x + y) % 2), y\nL019: \nL020:     nx, ny = normalize(sx, sy)\nL021:     tx, ty = normalize(tx, ty)\nL022: \nL023:     dx = abs(tx - nx)\nL024:     dy = abs(ty - ny)\nL025: \nL026:     # The answer is max(dy, (dx + dy) // 2)\nL027:     ans = max(dy, (dx + dy) // 2)\nL028:     print(ans)\nL029: \nL030: if __name__ == \"__main__\":\nL031:     solve()\nDATA-e66962d977c459e8>>>\n\n### LOCAL BUDGET\nactions_left=18; seconds_left=587.8",
+    "hashes": {
+      "mode": "audit-pass",
+      "statement_sha256": "54794664b1d045176f9c536956e32c4eef24ca38262fa5c36dc24837a3444259",
+      "plan_sha256": "ddc0f2354973c1bea3582fe650109f3e2baf28750edcb6b6c9965956fcc9f887",
+      "code_sha256": "0e89653b2aba58099512de66b0973b8646823733c959bcd0d380d2defc434b58",
+      "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_state_sha256": "f08d1302e70aa8ec2a53efc54e6e553d0e49ac173bab346476dc924899ae810f"
+    },
+    "program_clipped": false,
+    "evidence_chars": 0,
+    "messages_sha256": "1543fd725a61bd02f19d8a5d834ecab73560377487d98c1f57a51da5fd69d203"
+  },
+  "review_1": {
+    "prompt_id": "F3-review-blind-v1",
+    "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
+    "messages_sha256": "1543fd725a61bd02f19d8a5d834ecab73560377487d98c1f57a51da5fd69d203",
+    "packet_hashes": {
+      "mode": "audit-pass",
+      "statement_sha256": "54794664b1d045176f9c536956e32c4eef24ca38262fa5c36dc24837a3444259",
+      "plan_sha256": "ddc0f2354973c1bea3582fe650109f3e2baf28750edcb6b6c9965956fcc9f887",
+      "code_sha256": "0e89653b2aba58099512de66b0973b8646823733c959bcd0d380d2defc434b58",
+      "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_state_sha256": "f08d1302e70aa8ec2a53efc54e6e553d0e49ac173bab346476dc924899ae810f"
+    },
+    "reply": {
+      "provider": "openai-api:gpt-6.2-sol",
+      "model": "gpt-6.2-sol",
+      "text": "## Verdict\nKEEP\n\n## Diagnosis\nHigh confidence: L017–L024 correctly normalize both endpoints to their tiles’ left squares and compute the coordinate differences. L027 computes the two necessary toll bounds, and the plan’s construction attains their maximum: use `dy` vertical crossings to match as much horizontal displacement as possible, then cover any remaining even displacement with horizontal crossings.\n\n## Defect class\nNONE\n\n## Decision\nNONE\n\n## Plan to implement now\nNone.\n\n## Check\nNone.\n",
+      "response_sha256": "6c8e794b920d7537c741ec571c9007e2ef9e3510084f8bbac8dd48c107ddcae2",
+      "messages_sha256": "1543fd725a61bd02f19d8a5d834ecab73560377487d98c1f57a51da5fd69d203",
+      "usage": {
+        "prompt_tokens": 3064,
+        "completion_tokens": 104,
+        "total_tokens": 3168,
+        "prompt_tokens_details": {
+          "cached_tokens": 1198,
+          "cache_write_tokens": 1863,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "cost_usd": 0.007168,
+      "historical_cost_usd": 0.0,
+      "cache_hit": false,
+      "seconds": 3.42,
+      "prompt_id": "F3-review-blind-v1",
+      "provider_config": {
+        "kind": "openai-api",
+        "model": "gpt-6.2-sol",
+        "api_model": "gpt-6.2-sol",
+        "effort": "medium",
+        "max_completion_tokens": 6000
+      },
+      "cache_key": "42dee590eb9053897176903e4236f2fb2f5a3e3e47c9384fa19b2f1735c5aa6d"
+    },
+    "interpretation": {
+      "verdict": "KEEP",
+      "abstained": true,
+      "defect_class": "NONE",
+      "decision": null,
+      "problems": [],
+      "flags": []
+    },
+    "delivered": false
+  }
+}

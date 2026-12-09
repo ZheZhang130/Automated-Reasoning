@@ -1,0 +1,111 @@
+{
+  "run_id": "pilot-a-abc360_d-A-s2110",
+  "task_id": "lcb-atcoder-abc360_d",
+  "arm": "A",
+  "condition": "A",
+  "state_id": "P3:abc360_d@2110",
+  "cohort": "fg3-pilot-v1",
+  "seed": 2110,
+  "batch": "pilot-a",
+  "exit_status": "submitted",
+  "raw_exit_status": "Submitted",
+  "submission_sha256": "9150d3ec5ed47523038b83b411d2c8807af05f0b0a54d4112d3ad5a03b4aabd6",
+  "n_actions": 5,
+  "n_repairs": 1,
+  "public_attempts": 2,
+  "format_errors": 0,
+  "model_calls": 5,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": null,
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T18:57:17Z",
+  "finished_utc": "2026-12-09T18:58:18Z",
+  "wall_seconds": 60.36,
+  "elapsed_seconds": 59.45300000000134,
+  "local_coding_seconds": 59.64,
+  "local_coding_seconds_net": 59.64,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "candidate_failure",
+      "verdict": "RE",
+      "passed": 1,
+      "total": 2,
+      "sha": "6724226e0077"
+    },
+    {
+      "action": 4,
+      "status": "pass",
+      "verdict": null,
+      "passed": 2,
+      "total": 2,
+      "sha": "9150d3ec5ed4"
+    }
+  ],
+  "guidance": {
+    "kind": null,
+    "triggered": false,
+    "delivered": false,
+    "error": null
+  },
+  "plan_provenance": {
+    "arm": "A",
+    "guidance": null
+  },
+  "source": {
+    "commit": "36f1a69d7d33607cec18ff3b6e421cc294a2ae91",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "cc28b7b8bbed610715d2a9c8f589c197bfe6977993e5971858fdb7d1bc3f0bcb",
+    "fg_sha256_files": 65
+  },
+  "bench": {
+    "label": "A",
+    "role": "primary",
+    "lane": "gpu",
+    "config_sha256": null,
+    "order_index": 0
+  },
+  "inference": {
+    "calls_captured": 5,
+    "prompt_eval_count": 23517,
+    "eval_count": 4858,
+    "prompt_eval_duration": 1582280000,
+    "eval_duration": 45504379000,
+    "load_duration": 3107474700
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 5,
+      "prompt_tokens": 23517,
+      "completion_tokens": 4858,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "hidden": {
+    "status": "pass",
+    "passed": 20,
+    "total": 20,
+    "verdict_counts": {
+      "AC": 20
+    },
+    "submission_sha256": "9150d3ec5ed47523038b83b411d2c8807af05f0b0a54d4112d3ad5a03b4aabd6",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T19:16:42Z"
+  }
+}

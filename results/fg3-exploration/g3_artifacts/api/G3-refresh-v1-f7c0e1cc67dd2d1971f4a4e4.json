@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "2fc01f6deac6bf5f2e38b60bd7e43abf0c3c535bf2ffd93469745d53e143ec56",
+    "user_message_sha256": "47d8e31f660cafd87df6dc4ea344dd765140587f561774540339beb66c4eaf07",
+    "statement_sha256": "74e59839644c2e3da9e491d0785299927fafd1a5a48ba9f3c6a37737e0c503bc",
+    "plan_sha256": "b45cb52b862145b42a73d00c0f858d079bb0cfff861e3b652fb70e78ed652bca",
+    "seed": 2109,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-arc182_e",
+  "arm": "G3-refresh",
+  "seed": 2109,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T17:18:49Z",
+  "messages_sha256": "2fc01f6deac6bf5f2e38b60bd7e43abf0c3c535bf2ffd93469745d53e143ec56",
+  "packet_user_message_sha256": "47d8e31f660cafd87df6dc4ea344dd765140587f561774540339beb66c4eaf07",
+  "text_sha256": "fb6f5ff67242c882bf16760cc10af45293cb93848f2725337675bfb146e5b06c",
+  "response_sha256": "8e633355763ce11fe315f1d106242eeb2a49bb92f6f2150df13bc97d4632fef6",
+  "response": {
+    "text": "## Diagnosis\nStep 4 is the most error-prone, but it specifies the quotient and remainder, the stopping condition, and the exact next argument tuple. The recurrence and the weighted sum in Step 3 are both correct, including when an offset is zero. Confidence: high.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input `2 5 3 3` followed by `0 2`: expected `1` (the minima are `0, 0, 1`, including a wrap exactly at the threshold).\n- Input `1 5 3 2` followed by `4`: expected `6` (the residues are `4, 2`).\n\nVerify that Step 4 updates all four arguments from the old values and stops before using a zero modulus.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3131,
+      "completion_tokens": 297,
+      "total_tokens": 3428,
+      "prompt_tokens_details": {
+        "cached_tokens": 3128,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 102,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 6.78,
+    "cost_usd": 0.009232,
+    "ledger_index": 291
+  }
+}

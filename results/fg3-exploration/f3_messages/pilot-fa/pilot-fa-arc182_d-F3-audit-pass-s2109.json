@@ -1,0 +1,78 @@
+{
+  "packet_1": {
+    "mode": "audit-pass",
+    "prompt_id": "F3-review-blind-v1",
+    "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
+    "task_id": "lcb-atcoder-arc182_d",
+    "user_message": "### PROBLEM STATEMENT\n<<<DATA-dfa2a8adf21405ab\n# Increment Decrement Again\n\nAn integer sequence where no two adjacent elements are the same is called a good sequence.\nYou are given two good sequences of length N: A=(A_1,A_2,\\dots,A_N) and B=(B_1,B_2,\\dots,B_N). Each element of A and B is between 0 and M-1, inclusive.\nYou can perform the following operations on A any number of times, possibly zero:\n\n- Choose an integer i between 1  and N, inclusive, and perform one of the following:\n- Set A_i \\leftarrow (A_i + 1) \\bmod M.\n- Set A_i \\leftarrow (A_i - 1) \\bmod M. Here, (-1) \\bmod M = M - 1.\n\n\n\nHowever, you cannot perform an operation that makes A no longer a good sequence.\nDetermine if it is possible to make A equal to B, and if it is possible, find the minimum number of operations required to do so.\n\nInput\n\nThe input is given from Standard Input in the following format:\nN M\nA_1 A_2 \\dots A_N\nB_1 B_2 \\dots B_N\n\nOutput\n\nIf the goal is unachievable, print -1.\nOtherwise, print the minimum number of operations required as an integer.\n\nConstraints\n\n\n- 2 \\leq N \\leq 2 \\times 10^5\n- 2 \\leq M \\leq 10^6\n- 0\\leq A_i,B_i< M(1\\leq i\\leq N)\n- A_i\\ne A_{i+1}(1\\leq i\\leq N-1)\n- B_i\\ne B_{i+1}(1\\leq i\\leq N-1)\n- All input values are integers.\n\nSample Input 1\n\n3 9\n2 0 1\n4 8 1\n\nSample Output 1\n\n3\n\nYou can achieve the goal in three operations as follows:\n\n- Set A_1 \\leftarrow (A_1 + 1) \\bmod M. Now A = (3, 0, 1).\n- Set A_2 \\leftarrow (A_2 - 1) \\bmod M. Now A = (3, 8, 1).\n- Set A_1 \\leftarrow (A_1 + 1) \\bmod M. Now A = (4, 8, 1).\n\nIt is impossible to achieve the goal in two or fewer operations, so the answer is 3.\nFor example, you cannot set A_2 \\leftarrow (A_2 + 1) \\bmod M in the first operation, because it would make A = (2, 1, 1), which is not a good sequence.\n\nSample Input 2\n\n3 9\n1 8 2\n1 8 2\n\nSample Output 2\n\n0\n\nA and B might be equal from the beginning.\n\nSample Input 3\n\n24 182\n128 115 133 52 166 92 164 119 143 99 54 162 86 2 59 166 24 78 81 5 109 67 172 99\n136 103 136 28 16 52 2 85 134 64 123 74 64 28 85 161 19 74 14 110 125 104 180 75\n\nSample Output 3\n\n811\n\n## Submission\n\nWrite a Python 3 program that reads the input from standard input and prints\nthe answer to standard output.\nDATA-dfa2a8adf21405ab>>>\n\n### ORIGINAL IMPLEMENTATION PLAN\n<<<DATA-dfa2a8adf21405ab\n## Observations\n\n1. When \\(M=2\\), either operation flips the chosen value to its neighbor’s value. Since every position has a neighbor, no operation is legal.\n2. A good sequence has a unique integer lift once its first lifted value is fixed: each lifted value has the original residue modulo \\(M\\), and each consecutive difference lies in \\([1,M-1]\\). A legal operation changes one lifted coordinate by exactly one.\n3. If \\(X\\) and \\(Y\\) are lifts of \\(A\\) and \\(B\\), every possible lifted target is \\(Y+kM\\) for some integer \\(k\\), with the same shift applied to every coordinate. For any fixed target, the sum of absolute coordinate differences is a lower bound on the number of moves.\n4. When \\(M>2\\), the lower bound for a fixed lifted target is attainable: until the target is reached, at least one coordinate can legally take a unit step toward it.\n5. Writing \\(D_i=X_i-Y_i\\), the cost for shift \\(k\\) is \\(\\sum_i |D_i-kM|\\). The sum is minimized over real shifts at a median of the \\(D_i\\), so only the multiples of \\(M\\) immediately below and above a median need to be checked.\n\n## Solution sketch\n\n> When \\(M=2\\), either operation flips the chosen value to its neighbor’s value. Since every position has a neighbor, no operation is legal.\n\n1. Handle \\(M=2\\) separately: output \\(0\\) if \\(A=B\\), and \\(-1\\) otherwise.\n\n> A good sequence has a unique integer lift once its first lifted value is fixed: each lifted value has the original residue modulo \\(M\\), and each consecutive difference lies in \\([1,M-1]\\). A legal operation changes one lifted coordinate by exactly one.\n\n2. Construct \\(X\\) and \\(Y\\) by starting at \\(A_1\\) and \\(B_1\\), then adding the positive residue of each consecutive difference modulo \\(M\\). Store \\(D_i=X_i-Y_i\\) during this scan. To see why the lift tracks legal operations, apply the proposed unit change directly to the lifted coordinate. An affected difference can leave \\([1,M-1]\\) only by reaching \\(0\\) or \\(M\\), exactly the cases in which two adjacent residues become equal.\n\n> If \\(X\\) and \\(Y\\) are lifts of \\(A\\) and \\(B\\), every possible lifted target is \\(Y+kM\\) for some integer \\(k\\), with the same shift applied to every coordinate. For any fixed target, the sum of absolute coordinate differences is a lower bound on the number of moves.\n\n3. Treat the common shift \\(kM\\) as the only choice of target. Its first coordinate must be congruent to \\(B_1\\), and all subsequent lifted differences are fixed by \\(B\\). Each move changes only one coordinate by one, which gives the lower bound for that target.\n\n> When \\(M>2\\), the lower bound for a fixed lifted target is attainable: until the target is reached, at least one coordinate can legally take a unit step toward it.\n\n4. To prove this, start at any coordinate that still needs to move. If its step toward the target is blocked, a neighboring difference is already at the bound that the step would violate. Since the target satisfies that bound, the blocking neighbor must also need to move in the same direction. Follow these dependencies until finding a legal step. The chain cannot cycle: on a path, a cycle would require two neighbors to block each other in the same direction, which would require their shared difference to equal both \\(1\\) and \\(M-1\\). Thus a legal step always exists and decreases the remaining distance by one. This proves the cost formula without having to simulate any moves.\n\n> Writing \\(D_i=X_i-Y_i\\), the cost for shift \\(k\\) is \\(\\sum_i |D_i-kM|\\). The sum is minimized over real shifts at a median of the \\(D_i\\), so only the multiples of \\(M\\) immediately below and above a median need to be checked.\n\n5. Sort the differences and choose either middle element when \\(N\\) is even. The cost is nonincreasing up to that median and nondecreasing after it, so evaluate the sum at the floor and ceiling multiples of \\(M\\) around the median, using mathematical floor and ceiling even when it is negative. Output the smaller cost. The two candidates may coincide, and identical sequences give cost \\(0\\). Sorting dominates the running time at \\(O(N\\log N)\\), and storing the differences uses \\(O(N)\\) space.\nDATA-dfa2a8adf21405ab>>>\n\n### CANDIDATE PROGRAM (/workspace/solution.py, passed the public tests; line-numbered)\n<<<DATA-dfa2a8adf21405ab\nL001: import sys\nL002: from typing import List\nL003: \nL004: def solve() -> None:\nL005:     input_data = sys.stdin.read().split()\nL006:     if not input_data:\nL007:         return\nL008:     \nL009:     iterator = iter(input_data)\nL010:     N = int(next(iterator))\nL011:     M = int(next(iterator))\nL012:     \nL013:     A = [int(next(iterator)) for _ in range(N)]\nL014:     B = [int(next(iterator)) for _ in range(N)]\nL015:     \nL016:     if M == 2:\nL017:         if A == B:\nL018:             print(0)\nL019:         else:\nL020:             print(-1)\nL021:         return\nL022:     \nL023:     # Lift A and B to integer sequences X and Y\nL024:     # X[0] = A[0], Y[0] = B[0]\nL025:     # For i > 0: X[i] = X[i-1] + (A[i] - A[i-1]) mod M, ensuring difference in [1, M-1]\nL026:     # We use the positive residue for the difference.\nL027:     \nL028:     X = [0] * N\nL029:     Y = [0] * N\nL030:     \nL031:     X[0] = A[0]\nL032:     Y[0] = B[0]\nL033:     \nL034:     for i in range(1, N):\nL035:         diff = (A[i] - A[i-1]) % M\nL036:         X[i] = X[i-1] + diff\nL037:         diff = (B[i] - B[i-1]) % M\nL038:         Y[i] = Y[i-1] + diff\nL039:     \nL040:     # Now compute D[i] = X[i] - Y[i]\nL041:     D = [X[i] - Y[i] for i in range(N)]\nL042:     \nL043:     # We want to find integer k such that sum(|D[i] - k*M|) is minimized.\nL044:     # Let E[i] = D[i] / M (real division). We want to find k minimizing sum(|D[i] - k*M|).\nL045:     # This is equivalent to finding k minimizing sum(|D[i]/M - k|) * M.\nL046:     # So we need k closest to median of D[i]/M.\nL047:     # Since k must be integer, we check floor(median) and ceil(median).\nL048:     \nL049:     # Sort D to find median\nL050:     sorted_D = sorted(D)\nL051:     mid = N // 2\nL052:     median_val = sorted_D[mid]\nL053:     \nL054:     # We want k such that k*M is close to median_val.\nL055:     # k = round(median_val / M)\nL056:     # But we need to check floor and ceil of median_val / M.\nL057:     \nL058:     # Let's compute k_candidates = floor(median_val / M) and ceil(median_val / M)\nL059:     # Since median_val can be negative, we need to be careful.\nL060:     \nL061:     # k_floor = floor(median_val / M)\nL062:     # k_ceil = ceil(median_val / M)\nL063:     \nL064:     # In Python:\nL065:     # k_floor = median_val // M  (this is floor for positive, but for negative it's also floor)\nL066:     # k_ceil = (median_val + M - 1) // M  (this is ceil for positive, but for negative it's not correct)\nL067:     \nL068:     # Better approach:\nL069:     # k_floor = floor(median_val / M)\nL070:     # k_ceil = ceil(median_val / M)\nL071:     \nL072:     # We can use math.floor and math.ceil\nL073:     import math\nL074:     \nL075:     k_floor = math.floor(median_val / M)\nL076:     k_ceil = math.ceil(median_val / M)\nL077:     \nL078:     candidates = [k_floor, k_ceil]\nL079:     \nL080:     min_ops = float('inf')\nL081:     \nL082:     for k in candidates:\nL083:         ops = 0\nL084:         for d in D:\nL085:             ops += abs(d - k * M)\nL086:         min_ops = min(min_ops, ops)\nL087:     \nL088:     print(min_ops)\nL089: \nL090: if __name__ == \"__main__\":\nL091:     solve()\nDATA-dfa2a8adf21405ab>>>\n\n### LOCAL BUDGET\nactions_left=18; seconds_left=581.8",
+    "hashes": {
+      "mode": "audit-pass",
+      "statement_sha256": "3f3b2f1b650d06de124c28469caed83690d062f4a338e8cb6693feb6ac8eeb27",
+      "plan_sha256": "97ecb8354ae73ec41500bacebab43bda46994da578c4ecc66fa826236a9c9086",
+      "code_sha256": "87e499a1ae99c8d2bb81a0b45dc33aff8fdf4735dffa9cc39ee5e32183ec32ec",
+      "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_state_sha256": "d4e941ae3c525ae7c2752e853abe6211f069f23864165f37f36381fe28b66b7c"
+    },
+    "program_clipped": false,
+    "evidence_chars": 0,
+    "messages_sha256": "169a843f9c62fe2e02c4f579c8ea8e7d3d850924048aea9a84bd8218854fe76b"
+  },
+  "review_1": {
+    "prompt_id": "F3-review-blind-v1",
+    "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
+    "messages_sha256": "169a843f9c62fe2e02c4f579c8ea8e7d3d850924048aea9a84bd8218854fe76b",
+    "packet_hashes": {
+      "mode": "audit-pass",
+      "statement_sha256": "3f3b2f1b650d06de124c28469caed83690d062f4a338e8cb6693feb6ac8eeb27",
+      "plan_sha256": "97ecb8354ae73ec41500bacebab43bda46994da578c4ecc66fa826236a9c9086",
+      "code_sha256": "87e499a1ae99c8d2bb81a0b45dc33aff8fdf4735dffa9cc39ee5e32183ec32ec",
+      "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_state_sha256": "d4e941ae3c525ae7c2752e853abe6211f069f23864165f37f36381fe28b66b7c"
+    },
+    "reply": {
+      "provider": "openai-api:gpt-6.2-sol",
+      "model": "gpt-6.2-sol",
+      "text": "## Verdict\nKEEP\n\n## Diagnosis\nHigh confidence: the lift and median-shift evaluation correctly minimize the move count for \\(M>2\\), and the \\(M=2\\) branch correctly handles the case where no move is legal. At L075–L076, the quotient has magnitude below \\(200{,}000\\), so rounding cannot move a noninteger quotient across an integer boundary: its distance to the nearest integer is at least \\(1/M \\ge 10^{-6}\\). The program uses \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n\n## Defect class\nNONE\n\n## Decision\nNONE\n\n## Plan to implement now\nNone.\n\n## Check\nNone.\n",
+      "response_sha256": "c7c98273ac6842c12dd2840ecbfd9cdd9de937d771036343c844f27e29303f16",
+      "messages_sha256": "169a843f9c62fe2e02c4f579c8ea8e7d3d850924048aea9a84bd8218854fe76b",
+      "usage": {
+        "prompt_tokens": 4179,
+        "completion_tokens": 309,
+        "total_tokens": 4488,
+        "prompt_tokens_details": {
+          "cached_tokens": 1198,
+          "cache_write_tokens": 2978,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 153,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "cost_usd": 0.011448,
+      "historical_cost_usd": 0.0,
+      "cache_hit": false,
+      "seconds": 6.72,
+      "prompt_id": "F3-review-blind-v1",
+      "provider_config": {
+        "kind": "openai-api",
+        "model": "gpt-6.2-sol",
+        "api_model": "gpt-6.2-sol",
+        "effort": "medium",
+        "max_completion_tokens": 6000
+      },
+      "cache_key": "d400e286b896e88fa88ca28c66d8027e98b61877462a5cd9aa9b7589d019e95b"
+    },
+    "interpretation": {
+      "verdict": "KEEP",
+      "abstained": true,
+      "defect_class": "NONE",
+      "decision": null,
+      "problems": [],
+      "flags": []
+    },
+    "delivered": false
+  }
+}

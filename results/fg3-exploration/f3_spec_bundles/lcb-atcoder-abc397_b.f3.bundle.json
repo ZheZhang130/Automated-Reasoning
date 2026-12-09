@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc397_b",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "d6d81d514ed45bf5601ef346589506f1975eefb08163cd3b63d6e5bfc2d90f0c",
+  "messages_sha256": "5d92fcb526a4e64eede52dab03340034b3397d3e4767af8662d492d460fcf996",
+  "properties_md": "POST-1: The output contains exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: For \\(N=|S|\\), the printed integer \\(k\\) satisfies \\(0\\le k\\le N\\).\nPOST-3: The resulting length \\(N+k\\) is even.\nPOST-4: The printed integer \\(k\\) is at least the absolute difference between the counts of `i` and `o` in \\(S\\).",
+  "properties": {
+    "POST-1": "The output contains exactly one decimal integer token, with optional surrounding whitespace.",
+    "POST-2": "For \\(N=|S|\\), the printed integer \\(k\\) satisfies \\(0\\le k\\le N\\).",
+    "POST-3": "The resulting length \\(N+k\\) is even.",
+    "POST-4": "The printed integer \\(k\\) is at least the absolute difference between the counts of `i` and `o` in \\(S\\)."
+  },
+  "properties_sha256": "9d05c3c9600d3c652a8592324c864426aada100e208bef2cfb968007af853a96",
+  "module_code": "import itertools\nimport random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    return re.fullmatch(r\"[io]{1,100}(?:\\r?\\n)?\", inp) is not None\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\"i\", \"o\", \"io\", \"oi\", \"iiiiii\", \"oooooo\",\n             \"ioioio\", \"oioioi\", \"iioo\", \"ioi\"]\n    return [\n        (cases[j] if j < len(cases) else\n         \"\".join(rng.choice(\"io\") for _ in range(rng.randint(1, 6))))\n        + \"\\n\"\n        for j in range(n)\n    ]\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    return [rng.choice(\"io\") * 100 + \"\\n\", \"oi\" * 50 + \"\\n\"]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = out.strip()\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    s = inp.strip()\n    n = len(s)\n    if len(digits) > len(str(n)):\n        k = n + 1\n        parity = int(digits[-1]) % 2\n    else:\n        k = int(digits)\n        if token.startswith(\"-\"):\n            k = -k\n        parity = k % 2\n    errors = []\n    if not 0 <= k <= n:\n        errors.append((\"POST-2\", \"insertion count outside the permitted range\"))\n    if (n + parity) % 2:\n        errors.append((\"POST-3\", \"resulting length is odd\"))\n    if k < abs(s.count(\"i\") - s.count(\"o\")):\n        errors.append((\"POST-4\", \"too few insertions to balance character counts\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    s = inp.strip()\n    n = len(s)\n    if n > 6:\n        return None\n    for k in range(n + 1):\n        length = n + k\n        if length % 2:\n            continue\n        target = \"io\" * (length // 2)\n        for positions in itertools.combinations(range(length), n):\n            if \"\".join(target[p] for p in positions) == s:\n                return f\"{k}\\n\"\n    return None\n",
+  "module_sha256": "5152521d26372c97a8a10798b20fdd9d133152d859afa3560fce6eb4fc51318c",
+  "raw_response_sha256": "bad2372010486961e7d8ebae543440ff00a1d38cd1e7051cc9fdc28c9679c1c6",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1004,
+    "completion_tokens": 692,
+    "total_tokens": 1696,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.008928,
+  "historical_cost_usd": 0.008928,
+  "seconds": 8.797,
+  "authored_at": "2026-12-09T04:49:45Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: For \\(N=|S|\\), the printed integer \\(k\\) satisfies \\(0\\le k\\le N\\).\nPOST-3: The resulting length \\(N+k\\) is even.\nPOST-4: The printed integer \\(k\\) is at least the absolute difference between the counts of `i` and `o` in \\(S\\).\n\n## Module\n```python\nimport itertools\nimport random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    return re.fullmatch(r\"[io]{1,100}(?:\\r?\\n)?\", inp) is not None\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\"i\", \"o\", \"io\", \"oi\", \"iiiiii\", \"oooooo\",\n             \"ioioio\", \"oioioi\", \"iioo\", \"ioi\"]\n    return [\n        (cases[j] if j < len(cases) else\n         \"\".join(rng.choice(\"io\") for _ in range(rng.randint(1, 6))))\n        + \"\\n\"\n        for j in range(n)\n    ]\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    return [rng.choice(\"io\") * 100 + \"\\n\", \"oi\" * 50 + \"\\n\"]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = out.strip()\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    s = inp.strip()\n    n = len(s)\n    if len(digits) > len(str(n)):\n        k = n + 1\n        parity = int(digits[-1]) % 2\n    else:\n        k = int(digits)\n        if token.startswith(\"-\"):\n            k = -k\n        parity = k % 2\n    errors = []\n    if not 0 <= k <= n:\n        errors.append((\"POST-2\", \"insertion count outside the permitted range\"))\n    if (n + parity) % 2:\n        errors.append((\"POST-3\", \"resulting length is odd\"))\n    if k < abs(s.count(\"i\") - s.count(\"o\")):\n        errors.append((\"POST-4\", \"too few insertions to balance character counts\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    s = inp.strip()\n    n = len(s)\n    if n > 6:\n        return None\n    for k in range(n + 1):\n        length = n + k\n        if length % 2:\n            continue\n        target = \"io\" * (length // 2)\n        for positions in itertools.combinations(range(length), n):\n            if \"\".join(target[p] for p in positions) == s:\n                return f\"{k}\\n\"\n    return None\n```\n"
+}

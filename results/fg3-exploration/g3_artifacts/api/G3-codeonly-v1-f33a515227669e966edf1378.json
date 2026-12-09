@@ -1,0 +1,58 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-codeonly",
+    "mode": "codeonly",
+    "prompt_id": "G3-codeonly-v1",
+    "prompt_sha256": "93a98dd78c7201c2431ddd254cf4edbcbf1fc30a11bc692426c00895c49125cd",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "0f71ea9c63a2bd1a7b2c9b280ee1769540a930c4af7bf171611aaabb1d03733e",
+    "user_message_sha256": "093c677f904d2f3ff8fa6b643ddf1eb8c7ab7a892d99068e79b3a4201e4b9d09",
+    "statement_sha256": "a1125545a4744815ac9428e4cfa99499250350e69bf811508ad9ab0a7fa05c37",
+    "plan_sha256": "ebce7f90f2db4d7635f721e94a350d703b97d211ea14793125549b90e3d1c813",
+    "seed": 2110,
+    "draw_index": 1,
+    "candidate_sha256": "7528147c3c74d89ab4521e467be7b14aa89bb3177a4ecd775ab2f428fb18da74"
+  },
+  "task_id": "lcb-atcoder-abc376_c",
+  "arm": "G3-codeonly",
+  "seed": 2110,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:51:32Z",
+  "messages_sha256": "0f71ea9c63a2bd1a7b2c9b280ee1769540a930c4af7bf171611aaabb1d03733e",
+  "packet_user_message_sha256": "093c677f904d2f3ff8fa6b643ddf1eb8c7ab7a892d99068e79b3a4201e4b9d09",
+  "text_sha256": "8cf1c5ba701596aa3d12853099b379e6ffc9a19164f728b152555c8de74039c6",
+  "response_sha256": "a39fb2ec5b26d1edf90e04396921224d8fb0c01f8a0e3e4b6e7fa96b094d321b",
+  "response": {
+    "text": "## Diagnosis\nAt L024–L027, the program diverges from plan step 3: it skips a second oversized toy instead of printing `-1` and returning. That can exhaust the toys while leaving a box unused, so L029–L035 prints the first recorded size for an impossible assignment. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N`, the `N` toy sizes, and the `N-1` box sizes. Sort both lists in descending order. Set `toy_idx = 0`, `box_idx = 0`, and `purchase = -1`.\n2. While `box_idx < N-1`, compare the current toy and box. If `A[toy_idx] <= B[box_idx]`, advance both indices by one.\n3. (FIX) DELETE L024–L027 and replace the oversized-toy branch: if `purchase != -1`, print `-1` and return immediately. Otherwise set `purchase = A[toy_idx]` and advance only `toy_idx` by one.\n4. (FIX) DELETE L029–L033 and use plan step 4 directly: after the boxes are exhausted, if `purchase == -1`, set it to `A[toy_idx]`, the only remaining toy. Otherwise leave it unchanged. Print `purchase`.\n\n## Check\n- Input lines `2` / `3 2` / `1` → `-1` (neither toy fits the existing box).\n- Input lines `2` / `3 2` / `3` → `2` (the largest toy fits exactly, leaving the smaller one).\n- Target: `O(N log N)` time and `O(N)` space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3204,
+      "completion_tokens": 430,
+      "total_tokens": 3634,
+      "prompt_tokens_details": {
+        "cached_tokens": 1366,
+        "cache_write_tokens": 1835,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 50,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 8.44,
+    "cost_usd": 0.010708,
+    "ledger_index": 203
+  }
+}

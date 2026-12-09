@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "7ae483615f41f57e4d09cd04d4afe6629884d27a25c1c872e5f6a10014e984aa",
+    "user_message_sha256": "258c6ae73f11f0c6e10c3205c8abd94eebb7d7a1cc454521caa41beaac749f1d",
+    "statement_sha256": "1070621be761a9c8e5685333733d386d5ed93e2bddef49f2803f819d06afccdd",
+    "plan_sha256": "fed091fa2fb0afb21c75455956bef295ea130ead5db7e19d7227cd09644ab00c",
+    "seed": 2108,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc363_d",
+  "arm": "G3-refresh",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T16:44:55Z",
+  "messages_sha256": "7ae483615f41f57e4d09cd04d4afe6629884d27a25c1c872e5f6a10014e984aa",
+  "packet_user_message_sha256": "258c6ae73f11f0c6e10c3205c8abd94eebb7d7a1cc454521caa41beaac749f1d",
+  "text_sha256": "f34ee563f42a8fe2bc5fa458bc8377f5edf8abdf00e8ff6c020664f83104f224",
+  "response_sha256": "8fb953d1678339535abdd16ee4d14632f51128973b48f03b612831860eb04a18",
+  "response": {
+    "text": "## Diagnosis\nHigh confidence: the plan is sound and concrete. Step 2 correctly keeps a rank equal to the block size in the current block, and steps 3–4 correctly convert the one-based rank to a prefix and mirror it without duplicating an odd-length center digit.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- `19` → `99`: the last rank in the two-digit block.\n- `20` → `101`: the first rank in the three-digit block, with the center digit included only once.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2307,
+      "completion_tokens": 176,
+      "total_tokens": 2483,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2304,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 34,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 5.12,
+    "cost_usd": 0.006374,
+    "ledger_index": 273
+  }
+}

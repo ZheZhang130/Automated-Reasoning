@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc360_d",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "5ca6ba3c03181e622492b2792778070f4058ff2e74b5afdc8617ddc1c6d91e49",
+  "messages_sha256": "61e9b7a5692db8f5b0e2b78229e35fbbaa6df1fe9da090df2f60a0fa1ddbfef9",
+  "properties_md": "POST-1: The output contains exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: The printed integer is nonnegative.\nPOST-3: The printed integer is at most the number of `0` entries in S times the number of `1` entries in S.\nPOST-4: The printed integer plus the number of unordered same-direction pairs is at most N(N−1)/2.",
+  "properties": {
+    "POST-1": "The output contains exactly one decimal integer token, with optional surrounding whitespace.",
+    "POST-2": "The printed integer is nonnegative.",
+    "POST-3": "The printed integer is at most the number of `0` entries in S times the number of `1` entries in S.",
+    "POST-4": "The printed integer plus the number of unordered same-direction pairs is at most N(N−1)/2."
+  },
+  "properties_sha256": "f7aa3a753ce99e6253ce269ff9d3d2933424315497651a06fa5eaf9ff3433d6b",
+  "module_code": "import itertools\nimport random\nimport re\n\n\ndef _integer(token):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        raise ValueError\n    # Avoid the conversion limit for arbitrarily many leading zeros.\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    value = int(digits or \"0\") if len(digits) <= 20 else 10**21\n    return -value if token.startswith(\"-\") else value\n\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.splitlines()\n    if len(lines) != 3:\n        return False\n    header, direction, coords = (line.split() for line in lines)\n    if len(header) != 2 or len(direction) != 1:\n        return False\n    try:\n        n, t = map(_integer, header)\n        s = direction[0]\n        if not (2 <= n <= 200000 and 1 <= t <= 10**9):\n            return False\n        if len(s) != n or re.fullmatch(r\"[01]+\", s) is None:\n            return False\n        if len(coords) != n:\n            return False\n        x = list(map(_integer, coords))\n        return len(set(x)) == n and all(-10**9 <= a <= 10**9 for a in x)\n    except ValueError:\n        return False\n\n\ndef _case(t, s, x):\n    return f\"{len(s)} {t}\\n{s}\\n\" + \" \".join(map(str, x)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [\n        (1, \"10\", [0, 2]),\n        (1, \"01\", [3, 0]),\n        (10**9, \"10\", [-10**9, 10**9]),\n        (1, \"111\", [1, 0, -1]),\n        (2, \"0101\", [4, -4, 0, -2]),\n    ]\n    result = []\n    for i in range(n):\n        if i < len(fixed):\n            result.append(_case(*fixed[i]))\n        else:\n            size = rng.randint(2, 6)\n            t = rng.choice([1, 10**9, rng.randint(2, 10)])\n            s = \"\".join(rng.choices(\"01\", k=size))\n            x = rng.sample(range(-10, 11), size)\n            result.append(_case(t, s, x))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    n = 200000\n    x = list(range(-n // 2, n // 2))\n    rng.shuffle(x)\n    dense = \"\".join(\"1\" if a < 0 else \"0\" for a in x)\n    spread = [a * 10000 + (9999 if a >= 0 else 0) for a in x]\n    mixed = \"\".join(rng.choices(\"01\", k=n))\n    return [_case(10**9, dense, x), _case(10**9, mixed, spread)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    if len(tokens) != 1:\n        return [(\"POST-1\", \"expected one integer token\")]\n    try:\n        value = _integer(tokens[0])\n    except ValueError:\n        return [(\"POST-1\", \"token is not a decimal integer\")]\n    if not validate_input(inp):\n        return []\n    s = inp.split()[2]\n    zeros, ones = s.count(\"0\"), s.count(\"1\")\n    n = len(s)\n    same = (zeros * (zeros - 1) + ones * (ones - 1)) // 2\n    failures = []\n    if value < 0:\n        failures.append((\"POST-2\", \"negative pair count\"))\n    if value > zeros * ones:\n        failures.append((\"POST-3\", \"exceeds opposite-direction pair count\"))\n    if value + same > n * (n - 1) // 2:\n        failures.append((\"POST-4\", \"pair budget exceeded\"))\n    return failures\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    tokens = inp.split()\n    n, t = map(_integer, tokens[:2])\n    if n > 50:\n        return None\n    s = tokens[2]\n    x = list(map(_integer, tokens[3:]))\n    velocity = [1 if c == \"1\" else -1 for c in s]\n    count = 0\n    for i, j in itertools.combinations(range(n), 2):\n        dv = velocity[i] - velocity[j]\n        if dv:\n            # For opposite velocities, elapsed time is twice this value's inverse scale.\n            twice_time = (x[j] - x[i]) * (1 if dv > 0 else -1)\n            if 0 < 5 * twice_time < 10 * t + 1:\n                count += 1\n    return f\"{count}\\n\"\n",
+  "module_sha256": "d2be78e29039ea085cbff0701e862661ff20d001f4a0db941dec231cb6e22331",
+  "raw_response_sha256": "fcbead2d79cbfb3217bad0a0cd20b019153781ac09499e5098586ec438fe92be",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1285,
+    "completion_tokens": 1212,
+    "total_tokens": 2497,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1282,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.01469,
+  "historical_cost_usd": 0.01469,
+  "seconds": 15.031,
+  "authored_at": "2026-12-09T16:29:18Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: The printed integer is nonnegative.\nPOST-3: The printed integer is at most the number of `0` entries in S times the number of `1` entries in S.\nPOST-4: The printed integer plus the number of unordered same-direction pairs is at most N(N−1)/2.\n\n## Module\n```python\nimport itertools\nimport random\nimport re\n\n\ndef _integer(token):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        raise ValueError\n    # Avoid the conversion limit for arbitrarily many leading zeros.\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    value = int(digits or \"0\") if len(digits) <= 20 else 10**21\n    return -value if token.startswith(\"-\") else value\n\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.splitlines()\n    if len(lines) != 3:\n        return False\n    header, direction, coords = (line.split() for line in lines)\n    if len(header) != 2 or len(direction) != 1:\n        return False\n    try:\n        n, t = map(_integer, header)\n        s = direction[0]\n        if not (2 <= n <= 200000 and 1 <= t <= 10**9):\n            return False\n        if len(s) != n or re.fullmatch(r\"[01]+\", s) is None:\n            return False\n        if len(coords) != n:\n            return False\n        x = list(map(_integer, coords))\n        return len(set(x)) == n and all(-10**9 <= a <= 10**9 for a in x)\n    except ValueError:\n        return False\n\n\ndef _case(t, s, x):\n    return f\"{len(s)} {t}\\n{s}\\n\" + \" \".join(map(str, x)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [\n        (1, \"10\", [0, 2]),\n        (1, \"01\", [3, 0]),\n        (10**9, \"10\", [-10**9, 10**9]),\n        (1, \"111\", [1, 0, -1]),\n        (2, \"0101\", [4, -4, 0, -2]),\n    ]\n    result = []\n    for i in range(n):\n        if i < len(fixed):\n            result.append(_case(*fixed[i]))\n        else:\n            size = rng.randint(2, 6)\n            t = rng.choice([1, 10**9, rng.randint(2, 10)])\n            s = \"\".join(rng.choices(\"01\", k=size))\n            x = rng.sample(range(-10, 11), size)\n            result.append(_case(t, s, x))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    n = 200000\n    x = list(range(-n // 2, n // 2))\n    rng.shuffle(x)\n    dense = \"\".join(\"1\" if a < 0 else \"0\" for a in x)\n    spread = [a * 10000 + (9999 if a >= 0 else 0) for a in x]\n    mixed = \"\".join(rng.choices(\"01\", k=n))\n    return [_case(10**9, dense, x), _case(10**9, mixed, spread)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    if len(tokens) != 1:\n        return [(\"POST-1\", \"expected one integer token\")]\n    try:\n        value = _integer(tokens[0])\n    except ValueError:\n        return [(\"POST-1\", \"token is not a decimal integer\")]\n    if not validate_input(inp):\n        return []\n    s = inp.split()[2]\n    zeros, ones = s.count(\"0\"), s.count(\"1\")\n    n = len(s)\n    same = (zeros * (zeros - 1) + ones * (ones - 1)) // 2\n    failures = []\n    if value < 0:\n        failures.append((\"POST-2\", \"negative pair count\"))\n    if value > zeros * ones:\n        failures.append((\"POST-3\", \"exceeds opposite-direction pair count\"))\n    if value + same > n * (n - 1) // 2:\n        failures.append((\"POST-4\", \"pair budget exceeded\"))\n    return failures\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    tokens = inp.split()\n    n, t = map(_integer, tokens[:2])\n    if n > 50:\n        return None\n    s = tokens[2]\n    x = list(map(_integer, tokens[3:]))\n    velocity = [1 if c == \"1\" else -1 for c in s]\n    count = 0\n    for i, j in itertools.combinations(range(n), 2):\n        dv = velocity[i] - velocity[j]\n        if dv:\n            # For opposite velocities, elapsed time is twice this value's inverse scale.\n            twice_time = (x[j] - x[i]) * (1 if dv > 0 else -1)\n            if 0 < 5 * twice_time < 10 * t + 1:\n                count += 1\n    return f\"{count}\\n\"\n```\n"
+}

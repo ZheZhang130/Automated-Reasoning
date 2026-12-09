@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "0e4f3c54e89bb08f15c9d5283fd824d8b9dcf8fa31482ab0e025f0dcc06e2cb6",
+    "user_message_sha256": "0b99803200af9f1af82584a03222f33493bdfcff82f01ab35d4253ef8584cf31",
+    "statement_sha256": "590a1a72572905b7f55f45d218352e701a417a0bba2e5a550a727045a2e72ac6",
+    "plan_sha256": "cdc15f20921bbe3dd29aa63a4ab941f71ae781396ce114b02663ae3c933f5d33",
+    "seed": 2110,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc380_g",
+  "arm": "G3-refresh",
+  "seed": 2110,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T08:05:41Z",
+  "messages_sha256": "0e4f3c54e89bb08f15c9d5283fd824d8b9dcf8fa31482ab0e025f0dcc06e2cb6",
+  "packet_user_message_sha256": "0b99803200af9f1af82584a03222f33493bdfcff82f01ab35d4253ef8584cf31",
+  "text_sha256": "317e93bdc275002507e35348d4f7077a454e9ad66ecb8346f8a7563ac77bab12",
+  "response_sha256": "aea376afe1ffddcc64eed4f10fbc637994c9b1d60079bb244b3b8e54d90cbedb",
+  "response": {
+    "text": "## Diagnosis\nStep 2 is the most error-prone, but it correctly distinguishes the strict prefix for removal from the inclusive prefix for insertion and gives the correct update order. The expectation formula, boundary cases, and complexity are sound. Confidence: high.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- `5 3` with permutation `4 1 3 2 5` → `166374063`. The total is 4, and the window counts are 2, 1, 1, giving \\(4-4/3+3/2=25/6\\).\n- `2 1` with permutation `2 1` → `1`, since a one-element shuffle changes nothing.\n\nVerify \\(O(N\\log(N+1))\\) time for the Fenwick operations and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2883,
+      "completion_tokens": 420,
+      "total_tokens": 3303,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1610,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 213,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 10.44,
+    "cost_usd": 0.009966,
+    "ledger_index": 212
+  }
+}

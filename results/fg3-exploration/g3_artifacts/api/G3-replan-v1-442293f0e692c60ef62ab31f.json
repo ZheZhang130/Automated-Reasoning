@@ -1,0 +1,62 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-replan",
+    "mode": "replan",
+    "prompt_id": "G3-replan-v1",
+    "prompt_sha256": "d518ca92d277da3c393c0ddf3074bf3789fd913264685dd919529d519c23d300",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "fdccd2ec714d116a9ee5ff1258737c636f05388fafcbb93cddd37df6e59b553a",
+    "user_message_sha256": "4a4c054fef1a6b5c7bd4b070c66811be676335d05f37e125dbc1e0c6d063ef6e",
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "plan_sha256": "b936c9320fbc047d470c2d5ada5b3d69296c230bf56df2e342a0b13b893541e4",
+    "seed": 2109,
+    "draw_index": 3,
+    "candidate_sha256": "123a3f76f6f9b411bd9e629530f84e6f448600acfa030004b5be2d4e14306062",
+    "report_sha256": "5ee2b6e459f9880e73d2151ecbf82282c945fbbd5018cd9922e81053f971e8c4",
+    "budget_actions": "3/20/0/3",
+    "attempt_history_sha256": "f46a54afe7e493667b6bac2dfeb4b6ac7d0e4ab9691a55fba69a1ba0b3900140",
+    "intervention_index": 1
+  },
+  "task_id": "lcb-atcoder-abc394_e",
+  "arm": "G3-replan",
+  "seed": 2109,
+  "draw_index": 3,
+  "created_utc": "2026-12-09T14:17:34Z",
+  "messages_sha256": "fdccd2ec714d116a9ee5ff1258737c636f05388fafcbb93cddd37df6e59b553a",
+  "packet_user_message_sha256": "4a4c054fef1a6b5c7bd4b070c66811be676335d05f37e125dbc1e0c6d063ef6e",
+  "text_sha256": "bf052745bf8010ac3a2394a269adfbc2d5fb47574f981262aefd3776a0830109",
+  "response_sha256": "ef7c2c4ffbd2c1a68280afb910bba0f8e5b45ad559e5cf1808cbc65329a9ce02",
+  "response": {
+    "text": "## Diagnosis\nPublic case 01 (Sample 1, rows `ab--`, `--b-`, `---a`, `c---`) expected `0 1 2 4 / -1 0 1 -1 / 3 -1 0 1 / 1 -1 -1 0`, but crashed before printing: L031 supplies `None` as the completed-state label, and L057 uses it as a list index. L049–L069 diverge from the original plan by trying a direct `+2` expansion instead of enqueueing pending states. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. (FIX) For each non-`-` entry at `(src, dst)`, compute its integer label `0 <= label < 26`. Store `(src, label)` in `incoming[dst]` and `dst` in `outgoing[src][label]`.\n2. Use queue keys `(0, left, right, None)` for completed states and `(1, left, right, needed_label)` for pending states. Keep a distance dictionary keyed by these tuples. Seed all diagonals at distance 0 first, then all non-diagonal direct edges at distance 1.\n3. (FIX) DELETE the BFS at L044–L082 and rebuild it. Pop the front key and set `next_distance` to its stored distance plus 1. For a completed state, scan `(pred, edge_label)` in `incoming[left]` and generate `(1, pred, right, edge_label)`. For a pending state, scan `succ` in `outgoing[right][needed_label]` and generate `(0, left, succ, None)`. In either branch, record `next_distance` and append the key only if it is absent from the dictionary.\n4. Print the matrix in input vertex order, looking up each completed key and using `-1` if absent.\n\n## Check\nCase 01 must produce the four expected rows above, including distance `4` from vertex 1 to vertex 4. Target time: \\(O(N^2+NM)\\) for \\(M\\) edges.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 4715,
+      "completion_tokens": 460,
+      "total_tokens": 5175,
+      "prompt_tokens_details": {
+        "cached_tokens": 4712,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 17.97,
+    "cost_usd": 0.01403,
+    "ledger_index": 226
+  }
+}

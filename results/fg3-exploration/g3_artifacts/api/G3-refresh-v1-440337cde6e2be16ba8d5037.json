@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "b150590f5ed6729d0b2d030669045c304787853468da798d80f5c4dd2a26f4ae",
+    "user_message_sha256": "6a6a085807fbd1b825b5585f31a0f6793c65f35052364230cad6dff44c865cb1",
+    "statement_sha256": "2c40157085ffd481e9b58ae4d06b95821dbf732ad077c9467bfd95cd94e91ffe",
+    "plan_sha256": "a93b98a19909dac5b0b31474e075b424658aeff7792585ea2a8a3cb5b66a1fd9",
+    "seed": 2109,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc393_f",
+  "arm": "G3-refresh",
+  "seed": 2109,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:47:37Z",
+  "messages_sha256": "b150590f5ed6729d0b2d030669045c304787853468da798d80f5c4dd2a26f4ae",
+  "packet_user_message_sha256": "6a6a085807fbd1b825b5585f31a0f6793c65f35052364230cad6dff44c865cb1",
+  "text_sha256": "6778d3e28f7dc07dfe911cdab191953604ba58426946225cea053b78921d17c5",
+  "response_sha256": "d839e6c99e700b3b59ff21b94fc01c4a5bf8216ffb0e7a8c17be558ebdc40e75",
+  "response": {
+    "text": "## Diagnosis\nNo actionable defect (high confidence). Steps 1–4 specify when to update each prefix, distinguish the first tail `>= A_R` from the first tail `> X`, and preserve input order; the stated complexity fits the constraints.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\nInput (slashes separate lines): `3 3 / 2 2 3 / 3 3 / 2 2 / 3 2`. Expected output: `2 / 1 / 1`. This checks that duplicates do not extend the LIS, equality with `X` counts, and answers follow query input order. Verify `O((N + Q) log(N + 1))` time and `O(N + Q)` space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2645,
+      "completion_tokens": 182,
+      "total_tokens": 2827,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1372,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 4.19,
+    "cost_usd": 0.00711,
+    "ledger_index": 198
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "394005894d8b7d2ff77596fc1cc96e617cfc34989b1d22de07d0844427a4ce71",
+    "user_message_sha256": "8ffbb184f2a279ed6a314102676112d03a5c38a9ed9da0a222043b2379f978d3",
+    "statement_sha256": "3f3b2f1b650d06de124c28469caed83690d062f4a338e8cb6693feb6ac8eeb27",
+    "plan_sha256": "97ecb8354ae73ec41500bacebab43bda46994da578c4ecc66fa826236a9c9086",
+    "seed": 2108,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-arc182_d",
+  "arm": "G3-refresh",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T17:07:45Z",
+  "messages_sha256": "394005894d8b7d2ff77596fc1cc96e617cfc34989b1d22de07d0844427a4ce71",
+  "packet_user_message_sha256": "8ffbb184f2a279ed6a314102676112d03a5c38a9ed9da0a222043b2379f978d3",
+  "text_sha256": "378394245e28745ce5a7017da6988ab3881a7520fb07b049d16262581c4b6dc3",
+  "response_sha256": "b1ef4caa52f14e0ebc6836cda44a6da9b48a6c738a497346e14e9be5a1fe489d",
+  "response": {
+    "text": "## Diagnosis\nStep 5 is the most error-prone because the median can be negative, but it explicitly requires mathematical floor and ceiling and specifies both costs to evaluate. Step 4 correctly proves that the lifted distance is attainable for \\(M>2\\) without simulating moves, so there is no actionable defect. Confidence: high.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input `2 5 / 0 1 / 4 0` (slashes denote line breaks) → `2`. Both lifted differences are \\(-4\\); shift \\(-5\\) gives two legal decrements.\n- Input `2 2 / 0 1 / 1 0` → `-1`. Neither position can change legally.\n\nVerify \\(O(N\\log N)\\) time and \\(O(N)\\) space, with no move simulation.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3165,
+      "completion_tokens": 369,
+      "total_tokens": 3534,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1892,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 159,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 9.12,
+    "cost_usd": 0.01002,
+    "ledger_index": 285
+  }
+}

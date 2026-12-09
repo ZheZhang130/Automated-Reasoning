@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc357_d",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "383180525a8eb9d5c1f6328ef8ffb313b1978413fc15dbed2dcae099fd222ee7",
+  "messages_sha256": "2f8a45368877a0bbf27e9431b16cdd9f32fbf89ebe04af59d4050e4ddf28a61e",
+  "properties_md": "POST-1: The output contains exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: The printed integer \\(r\\) satisfies \\(0 \\le r < 998244353\\).\nPOST-3: The ordinary decimal representation of \\(r\\) has at most \\(N\\) times as many digits as the ordinary decimal representation of \\(N\\).",
+  "properties": {
+    "POST-1": "The output contains exactly one decimal integer token, with optional surrounding whitespace.",
+    "POST-2": "The printed integer \\(r\\) satisfies \\(0 \\le r < 998244353\\).",
+    "POST-3": "The ordinary decimal representation of \\(r\\) has at most \\(N\\) times as many digits as the ordinary decimal representation of \\(N\\)."
+  },
+  "properties_sha256": "8580cd5bb2e0f0950354c0a7605a588122831a0e6d106bcf5653f6bab2ea109a",
+  "module_code": "import random\nimport re\n\nMOD = 998244353\nMAX_N = 10**18\n\n\ndef _digits(token):\n    return token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n\n\ndef validate_input(inp: str) -> bool:\n    token = inp.strip()\n    if re.fullmatch(r\"\\+?[0-9]+\", token) is None:\n        return False\n    digits = _digits(token)\n    return len(digits) <= 19 and 1 <= int(digits) <= MAX_N\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    edges = (1, 2, 9, 10, 11, 20, 99, 100)\n    return [\n        f\"{edges[i] if i < len(edges) else rng.randint(1, 100)}\\n\"\n        for i in range(n)\n    ]\n\n\ndef gen_stress(seed: int) -> list[str]:\n    return [f\"{MAX_N}\\n\", f\"{MAX_N - 1}\\n\"]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = out.strip()\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return [(\"POST-1\", \"expected one decimal integer token\")]\n    digits = _digits(token)\n    errors = []\n    if ((token.startswith(\"-\") and digits != \"0\")\n            or len(digits) > 9\n            or (len(digits) == 9 and digits >= str(MOD))):\n        errors.append((\"POST-2\", \"integer is outside the remainder range\"))\n    if validate_input(inp):\n        n_digits = _digits(inp.strip())\n        if len(digits) > int(n_digits) * len(n_digits):\n            errors.append((\"POST-3\", \"integer has more digits than the dividend\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    digits = _digits(inp.strip())\n    n = int(digits)\n    if n > 100:\n        return None\n    dividend = int(digits * n)\n    return f\"{dividend % MOD}\\n\"\n",
+  "module_sha256": "c58f6ca9e40ef695b12f59e5f90ebd5542f1524da776f698e0858a25a66331bf",
+  "raw_response_sha256": "2d237dfaf1a1b1ccfedcc23b9bab3d2b012fe301b08520b62102338c16c5aec5",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 942,
+    "completion_tokens": 624,
+    "total_tokens": 1566,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 50,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.008124,
+  "historical_cost_usd": 0.008124,
+  "seconds": 11.094,
+  "authored_at": "2026-12-09T16:25:12Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: The printed integer \\(r\\) satisfies \\(0 \\le r < 998244353\\).\nPOST-3: The ordinary decimal representation of \\(r\\) has at most \\(N\\) times as many digits as the ordinary decimal representation of \\(N\\).\n\n## Module\n```python\nimport random\nimport re\n\nMOD = 998244353\nMAX_N = 10**18\n\n\ndef _digits(token):\n    return token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n\n\ndef validate_input(inp: str) -> bool:\n    token = inp.strip()\n    if re.fullmatch(r\"\\+?[0-9]+\", token) is None:\n        return False\n    digits = _digits(token)\n    return len(digits) <= 19 and 1 <= int(digits) <= MAX_N\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    edges = (1, 2, 9, 10, 11, 20, 99, 100)\n    return [\n        f\"{edges[i] if i < len(edges) else rng.randint(1, 100)}\\n\"\n        for i in range(n)\n    ]\n\n\ndef gen_stress(seed: int) -> list[str]:\n    return [f\"{MAX_N}\\n\", f\"{MAX_N - 1}\\n\"]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = out.strip()\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return [(\"POST-1\", \"expected one decimal integer token\")]\n    digits = _digits(token)\n    errors = []\n    if ((token.startswith(\"-\") and digits != \"0\")\n            or len(digits) > 9\n            or (len(digits) == 9 and digits >= str(MOD))):\n        errors.append((\"POST-2\", \"integer is outside the remainder range\"))\n    if validate_input(inp):\n        n_digits = _digits(inp.strip())\n        if len(digits) > int(n_digits) * len(n_digits):\n            errors.append((\"POST-3\", \"integer has more digits than the dividend\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    digits = _digits(inp.strip())\n    n = int(digits)\n    if n > 100:\n        return None\n    dividend = int(digits * n)\n    return f\"{dividend % MOD}\\n\"\n```\n"
+}

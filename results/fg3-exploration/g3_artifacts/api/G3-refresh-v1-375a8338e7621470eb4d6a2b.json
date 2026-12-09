@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "5d9ef1d6616e055f3c1538b94d6c26c8548a3a154abb6b420851693db963121f",
+    "user_message_sha256": "69f52d3025b4e7a4656f61f0abcb40261e6b8c272aceb885c5ce8bad9172eabd",
+    "statement_sha256": "a1125545a4744815ac9428e4cfa99499250350e69bf811508ad9ab0a7fa05c37",
+    "plan_sha256": "ebce7f90f2db4d7635f721e94a350d703b97d211ea14793125549b90e3d1c813",
+    "seed": 2110,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc376_c",
+  "arm": "G3-refresh",
+  "seed": 2110,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:52:37Z",
+  "messages_sha256": "5d9ef1d6616e055f3c1538b94d6c26c8548a3a154abb6b420851693db963121f",
+  "packet_user_message_sha256": "69f52d3025b4e7a4656f61f0abcb40261e6b8c272aceb885c5ce8bad9172eabd",
+  "text_sha256": "8899308c3b9532bc39cd3cc225294fbd8618391bdab50ce6334969b206dc3f68",
+  "response_sha256": "cbdc376da60278c449eb957c0c1ffa76475df61a40f963c7bff396578b7a2cf7",
+  "response": {
+    "text": "## Diagnosis\nStep 3 is the most error-prone, but it explicitly says to advance only the toy pointer on the first mismatch and return `-1` on the second. Step 4 handles box exhaustion, and Step 2’s exchange argument establishes that the greedy matches preserve feasibility for every fixed purchase size. Confidence: high.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input `2 / 3 2 / 2` (slashes denote line breaks) → `3`. The first toy needs the purchased box; the existing box must remain available for toy `2`.\n- Input `2 / 3 2 / 1` → `-1`. Both toys would need the purchased box.\n\nVerify \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2696,
+      "completion_tokens": 191,
+      "total_tokens": 2887,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1423,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 4.33,
+    "cost_usd": 0.007302,
+    "ledger_index": 204
+  }
+}

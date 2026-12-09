@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "e7ac08095335e7b24bfbd52575f9f2310bd6dbd6020fdb387688bc8f95531e3d",
+    "user_message_sha256": "41d603bb46801532584d21e8204b7f8963c8b3cdef6f2b5094222baaa06a2362",
+    "statement_sha256": "0aa6f0337e09308582051aa99f28b6e5226d9160c89387b7924fd2f076691d4d",
+    "plan_sha256": "78ad06eaa7d82569e86ccdc0218618a533247b3273707b0f426c751a55656f9f",
+    "seed": 2108,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-arc190_d",
+  "arm": "G3-refresh",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:32:05Z",
+  "messages_sha256": "e7ac08095335e7b24bfbd52575f9f2310bd6dbd6020fdb387688bc8f95531e3d",
+  "packet_user_message_sha256": "41d603bb46801532584d21e8204b7f8963c8b3cdef6f2b5094222baaa06a2362",
+  "text_sha256": "b6e7b17d63afac0e8f7de0d0edd5c275687f4ca444901cf523cee6ff2ccd3bce",
+  "response_sha256": "cf4be6f14a5a5ca6f84345954ea18a5b0bf1b1726c74fc591db1064124a0e2c9",
+  "response": {
+    "text": "## Diagnosis\nStep 6 is the most error-prone, but it gives the exact conditions and weights for both diagonal-loop corrections and the \\(p=3\\) off-diagonal correction. The surviving-walk classification, parity factor, and \\(p=2\\) branch are all sound. Confidence: high.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input `2 3; 0 0; 1 0` (semicolons separate lines) → output `0 2; 1 0`. Both endpoint-loop corrections contribute to the lower-left entry, and the repeated off-diagonal edge contributes to the upper-right entry. The three zeros negate both totals.\n- Input `2 5; 0 0; 1 0` → output `0 0; 3 0`. Only the endpoint-loop corrections survive.\n\nVerify \\(O(N^3\\log p)\\) time and \\(O(N^2)\\) space, with one matrix product for \\(p=2\\).\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3447,
+      "completion_tokens": 370,
+      "total_tokens": 3817,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 2174,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 126,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 8.72,
+    "cost_usd": 0.010594,
+    "ledger_index": 190
+  }
+}

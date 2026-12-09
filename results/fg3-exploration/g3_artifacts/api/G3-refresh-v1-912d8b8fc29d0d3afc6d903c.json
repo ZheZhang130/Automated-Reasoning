@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "41665553fe4477373bbdf2822ae287e21c6f7e43a05ac37d472ac2f31b140335",
+    "user_message_sha256": "c91abf67b5288d29eb3e83698c57191d168396197ef3c5ebb29f2fb99508a3c1",
+    "statement_sha256": "681e6c780670928d8e3c967e76b619e650323969392c90d08cf2f70f6eb9cd3c",
+    "plan_sha256": "f9f7b43e01d9b9b555e9a8bfb11c6734a68e5534ddade9c91d7675e29d952cdc",
+    "seed": 2109,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc370_e",
+  "arm": "G3-refresh",
+  "seed": 2109,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T16:56:52Z",
+  "messages_sha256": "41665553fe4477373bbdf2822ae287e21c6f7e43a05ac37d472ac2f31b140335",
+  "packet_user_message_sha256": "c91abf67b5288d29eb3e83698c57191d168396197ef3c5ebb29f2fb99508a3c1",
+  "text_sha256": "7bcbd929bcda99a3cc598acd2e8d63de32ae6cb0ac68456efa1e47489e9b934f",
+  "response_sha256": "05f8513e28e1a8592527bc071f604487f94263e00341e811a634ef1642c9cf9b",
+  "response": {
+    "text": "## Diagnosis\nStep 4 is the most error-prone, but it explicitly says to compute the current count before updating either accumulator, add rather than overwrite on repeated prefix sums, and print the final prefix count. The recurrence, initialization, and exact dictionary keys are all specified. Confidence: high.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input `4 0` followed by `1 -1 1 -1`: expected `3`. Valid block lengths are `(1,1,1,1)`, `(1,3)`, and `(3,1)`, exercising repeated prefix sums with `K=0`.\n- Input `1 -2` followed by `-2`: expected `0`.\n\nVerify expected \\(O(N)\\) time and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2661,
+      "completion_tokens": 419,
+      "total_tokens": 3080,
+      "prompt_tokens_details": {
+        "cached_tokens": 2658,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 224,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 13.0,
+    "cost_usd": 0.009512,
+    "ledger_index": 281
+  }
+}

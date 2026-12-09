@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "7ae483615f41f57e4d09cd04d4afe6629884d27a25c1c872e5f6a10014e984aa",
+    "user_message_sha256": "258c6ae73f11f0c6e10c3205c8abd94eebb7d7a1cc454521caa41beaac749f1d",
+    "statement_sha256": "1070621be761a9c8e5685333733d386d5ed93e2bddef49f2803f819d06afccdd",
+    "plan_sha256": "fed091fa2fb0afb21c75455956bef295ea130ead5db7e19d7227cd09644ab00c",
+    "seed": 2109,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc363_d",
+  "arm": "G3-refresh",
+  "seed": 2109,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T16:47:03Z",
+  "messages_sha256": "7ae483615f41f57e4d09cd04d4afe6629884d27a25c1c872e5f6a10014e984aa",
+  "packet_user_message_sha256": "258c6ae73f11f0c6e10c3205c8abd94eebb7d7a1cc454521caa41beaac749f1d",
+  "text_sha256": "a96b59e4bc844b38189f9454d537821fece4621778f5054ff5215d1c313630de",
+  "response_sha256": "88b2e4c0240966fcaf2a0a321010a0176d2bcbe8352305341e09b19f75759bad",
+  "response": {
+    "text": "## Diagnosis\nHigh confidence: Steps 2–4 correctly handle the one-based block rank, including equality at the block boundary, and specify how to mirror the prefix for each parity. Step 5’s running power of ten is consistent with the prefix length, and the plan meets the constraints.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input `19` → output `99`: equality with the block size selects the last two-digit palindrome.\n- Input `20` → output `101`: the rank advances to the three-digit block, and the middle digit appears only once.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2307,
+      "completion_tokens": 180,
+      "total_tokens": 2487,
+      "prompt_tokens_details": {
+        "cached_tokens": 2304,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 29,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 5.28,
+    "cost_usd": 0.006414,
+    "ledger_index": 275
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "slot": 1,
+  "packet": {
+    "mode": "codeonly",
+    "arm": "G3-codeonly",
+    "task_id": "lcb-atcoder-arc196_a",
+    "seed": 2110,
+    "draw_index": 1,
+    "intervention_index": 1,
+    "statement_sha256": "776b2a0f14430ed74596722dd94e7b43bc534c7bb80d34730bb55541d8bb1e22",
+    "plan_sha256": "114cbb2b035b6698b72bdc93c4a31df1f56366c746f9c0c1f9c9b49217fae9d2",
+    "included_sections": [
+      "PROBLEM STATEMENT",
+      "SUBMISSION CONTRACT",
+      "ORIGINAL IMPLEMENTATION PLAN",
+      "CURRENT PROGRAM (L##)"
+    ],
+    "candidate_sha256": "13bc974fa210a851f2633e18f656382002d22674b44e52551e0c3d66812c02db",
+    "program_clipped": false,
+    "nonce": "790806cc51b5",
+    "user_message": "PROBLEM STATEMENT\n<<<DATA-790806cc51b5 statement>>>\n# Adjacent Delete\n\nYou are given a length-N sequence A = (A_1, A_2, \\ldots, A_N).\nYou will repeatedly perform the following operation until the sequence has length at most 1: choose two adjacent numbers and remove both from the sequence.\nThe score obtained in one operation is the absolute difference of the two chosen numbers.\nFind the maximum possible total score obtained.\n\nInput\n\nThe input is given from Standard Input in the following format:\nN\nA_1 A_2 \\ldots A_N\n\nOutput\n\nPrint the maximum possible total score obtained.\n\nConstraints\n\n\n- 2 \\le N \\le 3 \\times 10^5\n- 1 \\le A_i \\le 10^9\n- All input values are integers.\n\nSample Input 1\n\n4\n1 2 5 3\n\nSample Output 1\n\n5\n\nFirst, remove A_2 and A_3. The score obtained is |A_2 - A_3| = 3.\nNext, remove A_1 and A_4. Note that, because of the previous operation, these two numbers are now adjacent. The score obtained is |A_1 - A_4| = 2.\nHence, the total score obtained is 5.\nIt is impossible to achieve a total score of 6 or greater, so print 5.\n\nSample Input 2\n\n7\n3 1 4 1 5 9 2\n\nSample Output 2\n\n14\n\nSample Input 3\n\n5\n1 1 1 1 1\n\nSample Output 3\n\n0\n\n## Submission\n\nWrite a Python 3 program that reads the input from standard input and prints\nthe answer to standard output.\n<<<END-DATA-790806cc51b5>>>\n\nSUBMISSION CONTRACT\nA Python 3.11 program saved at /workspace/solution.py that reads standard input and writes standard output. The public judge runs it on each public case with a time limit and compares its output line by line with the expected output (numbers are compared exactly as decimals).\n\nORIGINAL IMPLEMENTATION PLAN given to the smaller model before coding\n<<<DATA-790806cc51b5 plan>>>\n## Observations\n\n1. If an even-length segment of \\(2k\\) elements is deleted completely using only pairs within the segment, its score is at most the sum of its \\(k\\) largest values minus the sum of its \\(k\\) smallest values. Each pair contributes its larger value with a plus sign and its smaller value with a minus sign, so there are exactly \\(k\\) contributions of each sign.\n2. This bound is attainable: label the \\(k\\) largest elements plus and the \\(k\\) smallest elements minus, breaking ties arbitrarily. As long as elements remain, both labels occur, so some adjacent elements have opposite labels. Deleting such a pair preserves the balance of labels and scores the plus value minus the minus value.\n3. When \\(N\\) is odd, no deleted pair can straddle the surviving element, because that element would always separate the pair. Thus the survivor must have an odd 1-based index, and the even-length segments on its left and right can be optimized independently.\n4. As a segment grows by one element, two balanced heaps and their running sums can maintain its lower and upper halves in \\(O(\\log N)\\) time per insertion.\n\n## Solution sketch\n\n> If an even-length segment of \\(2k\\) elements is deleted completely using only pairs within the segment, its score is at most the sum of its \\(k\\) largest values minus the sum of its \\(k\\) smallest values. Each pair contributes its larger value with a plus sign and its smaller value with a minus sign, so there are exactly \\(k\\) contributions of each sign.\n>\n> This bound is attainable: label the \\(k\\) largest elements plus and the \\(k\\) smallest elements minus, breaking ties arbitrarily. As long as elements remain, both labels occur, so some adjacent elements have opposite labels. Deleting such a pair preserves the balance of labels and scores the plus value minus the minus value.\n\n1. Use the upper-half sum minus the lower-half sum as the exact optimum for any even-length segment. Give the empty segment score zero. Equal values need no special handling: if a plus and a minus value are equal, their pair contributes zero.\n\n> As a segment grows by one element, two balanced heaps and their running sums can maintain its lower and upper halves in \\(O(\\log N)\\) time per insertion.\n\n2. Scan from left to right to compute the optimum for every even-length prefix, including the empty prefix. Keep the lower half in a max-heap and the upper half in a min-heap, with every lower-half value at most every upper-half value. Insert each new value into the lower heap if it is empty or the value is at most its maximum; otherwise insert it into the upper heap. Rebalance by moving the maximum of the lower heap or the minimum of the upper heap as needed so that the lower heap has either the same size as the upper heap or one extra element. Update the running sums on every insertion and move. At each even length, record the upper sum minus the lower sum. If \\(N\\) is even, output the score for the whole sequence. Otherwise, repeat the scan from right to left to compute the scores of all even-length suffixes, including the empty suffix. Each scan takes \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n\n> When \\(N\\) is odd, no deleted pair can straddle the surviving element, because that element would always separate the pair. Thus the survivor must have an odd 1-based index, and the even-length segments on its left and right can be optimized independently.\n\n3. For each odd 1-based index \\(i\\), add the score of the prefix of length \\(i-1\\) to the score of the suffix of length \\(N-i\\). Output the largest sum. The empty-segment score handles survivors at either endpoint. This final scan takes \\(O(N)\\) time, so the overall bounds are \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n<<<END-DATA-790806cc51b5>>>\n\nCURRENT PROGRAM (sha256 13bc974fa210a851f2633e18f656382002d22674b44e52551e0c3d66812c02db, 7162 bytes; line-numbered)\n<<<DATA-790806cc51b5 program>>>\nL001: import sys\nL002: import heapq\nL003: \nL004: def solve():\nL005:     input_data = sys.stdin.read().split()\nL006:     if not input_data:\nL007:         return\nL008:     N = int(input_data[0])\nL009:     A = list(map(int, input_data[1:]))\nL010: \nL011:     # We need to compute for each odd index i (1-based), the max score\nL012:     # from deleting all elements in A[0:i-1] (prefix of length i-1)\nL013:     # and A[i:N] (suffix of length N-i).\nL014:     # For an even-length segment, the max score is sum of k largest - sum of k smallest.\nL015:     # We use two heaps to maintain the lower half and upper half.\nL016: \nL017:     def get_max_score(arr):\nL018:         # arr is a list of integers\nL019:         n = len(arr)\nL020:         if n % 2 != 0:\nL021:             return None  # odd length, cannot be fully deleted\nL022:         k = n // 2\nL023:         # We want to partition into k smallest and k largest.\nL024:         # Use a max-heap for lower half and min-heap for upper half.\nL025:         lower = []  # max-heap (store negative values)\nL026:         upper = []  # min-heap\nL027:         sum_lower = 0\nL028:         sum_upper = 0\nL029: \nL030:         for x in arr:\nL031:             if not lower or x <= -lower[0]:\nL032:                 heapq.heappush(lower, -x)\nL033:                 sum_lower += x\nL034:             else:\nL035:                 heapq.heappush(upper, x)\nL036:                 sum_upper += x\nL037: \nL038:             # Rebalance: lower should have size k, upper size k\nL039:             # Currently total size increases by 1 each step.\nL040:             # We want to maintain: len(lower) == len(upper) or len(lower) == len(upper) + 1\nL041:             # But since we process one by one, we can just rebalance after each push.\nL042:             if len(lower) > len(upper) + 1:\nL043:                 # Move largest from lower to upper\nL044:                 val = -heapq.heappop(lower)\nL045:                 heapq.heappush(upper, val)\nL046:                 sum_lower -= val\nL047:                 sum_upper += val\nL048:             elif len(upper) > len(lower):\nL049:                 # Move smallest from upper to lower\nL050:                 val = heapq.heappop(upper)\nL051:                 heapq.heappush(lower, -val)\nL052:                 sum_upper -= val\nL053:                 sum_lower += val\nL054: \nL055:         # After processing all, if n is even, len(lower) == len(upper) == k\nL056:         # The score is sum_upper - sum_lower\nL057:         if len(lower) == len(upper):\nL058:             return sum_upper - sum_lower\nL059:         else:\nL060:             return None\nL061: \nL062:     # Precompute prefix scores for even lengths\nL063:     # prefix_scores[i] = max score for A[0:i] (length i), if i is even\nL064:     prefix_scores = [None] * (N + 1)\nL065:     current_lower = []\nL066:     current_upper = []\nL067:     sum_lower = 0\nL068:     sum_upper = 0\nL069: \nL070:     for i in range(N):\nL071:         x = A[i]\nL072:         if not current_lower or x <= -current_lower[0]:\nL073:             heapq.heappush(current_lower, -x)\nL074:             sum_lower += x\nL075:         else:\nL076:             heapq.heappush(current_upper, x)\nL077:             sum_upper += x\nL078: \nL079:         # Rebalance\nL080:         if len(current_lower) > len(current_upper) + 1:\nL081:             val = -heapq.heappop(current_lower)\nL082:             heapq.heappush(current_upper, val)\nL083:             sum_lower -= val\nL084:             sum_upper += val\nL085:         elif len(current_upper) > len(current_lower):\nL086:             val = heapq.heappop(current_upper)\nL087:             heapq.heappush(current_lower, -val)\nL088:             sum_upper -= val\nL089:             sum_lower += val\nL090: \nL091:         if (i + 1) % 2 == 0:\nL092:             prefix_scores[i + 1] = sum_upper - sum_lower\nL093: \nL094:     # Precompute suffix scores for even lengths\nL095:     # suffix_scores[i] = max score for A[i:N] (length N-i), if (N-i) is even\nL096:     suffix_scores = [None] * (N + 1)\nL097:     current_lower = []\nL098:     current_upper = []\nL099:     sum_lower = 0\nL100:     sum_upper = 0\nL101: \nL102:     # Process from right to left\nL103:     for i in range(N - 1, -1, -1):\nL104:         x = A[i]\nL105:         if not current_lower or x <= -current_lower[0]:\nL106:             heapq.heappush(current_lower, -x)\nL107:             sum_lower += x\nL108:         else:\nL109:             heapq.heappush(current_upper, x)\nL110:             sum_upper += x\nL111: \nL112:         # Rebalance\nL113:         if len(current_lower) > len(current_upper) + 1:\nL114:             val = -heapq.heappop(current_lower)\nL115:             heapq.heappush(current_upper, val)\nL116:             sum_lower -= val\nL117:             sum_upper += val\nL118:         elif len(current_upper) > len(current_lower):\nL119:             val = heapq.heappop(current_upper)\nL120:             heapq.heappush(current_lower, -val)\nL121:             sum_upper -= val\nL122:             sum_lower += val\nL123: \nL124:         length = N - i\nL125:         if length % 2 == 0:\nL126:             suffix_scores[i] = sum_upper - sum_lower\nL127: \nL128:     # Now compute max total score\nL129:     # For each odd index i (1-based), i.e., i in 1, 3, 5, ..., N-1 (if N is even) or N-2 (if N is odd)\nL130:     # Actually, the survivor must be at an odd 1-based index.\nL131:     # So i (1-based) is odd: i = 1, 3, 5, ...\nL132:     # The prefix is A[0:i-1] (length i-1, which is even)\nL133:     # The suffix is A[i:N] (length N-i, which is even)\nL134:     # Note: i is 1-based, so in 0-based indexing, the survivor is at index i-1.\nL135:     # The prefix is A[0:i-1] (indices 0 to i-2), length i-1.\nL136:     # The suffix is A[i:N] (indices i to N-1), length N-i.\nL137:     # We need i-1 to be even and N-i to be even.\nL138:     # Since i is odd, i-1 is even. N-i is even if N is odd (odd - odd = even) or if N is even (even - odd = odd).\nL139:     # Wait, if N is even, then N-i is odd when i is odd. So we cannot have both even.\nL140:     # But the problem says: \"no deleted pair can straddle the surviving element\".\nL141:     # So the survivor must be at an odd 1-based index.\nL142:     # And the segments on left and right must be even-length.\nL143:     # So if N is even, then N-i must be even => i must be even? But i must be odd. Contradiction.\nL144:     # Let me re-read the problem.\nL145:     # \"When N is odd, no deleted pair can straddle the surviving element, because that element would always separate the pair. Thus the survivor must have an odd 1-based index\"\nL146:     # This implies that when N is even, we can have the survivor at an even 1-based index?\nL147:     # Actually, the problem says \"until the sequence has length at most 1\".\nL148:     # If N is even, we can delete all elements, so there is no survivor.\nL149:     # If N is odd, we must have one survivor.\nL150:     # So:\nL151:     # If N is even: we can delete all elements. The max score is the score for the whole sequence.\nL152:     # If N is odd: we must have one survivor. The survivor must be at an odd 1-based index.\nL153:     # So for N odd, we iterate over odd i (1-based) from 1 to N, and compute prefix_scores[i-1] + suffix_scores[i].\nL154:     # For N even, we just compute prefix_scores[N].\nL155: \nL156:     if N % 2 == 0:\nL157:         # N is even, we can delete all elements.\nL158:         ans = prefix_scores[N]\nL159:     else:\nL160:         # N is odd, we must have one survivor at an odd 1-based index.\nL161:         # i is 1-based index of survivor, so i in [1, 3, 5, ..., N]\nL162:         # But note: if i = N, then prefix is A[0:N-1] (length N-1, even) and suffix is empty (length 0, even).\nL163:         # So i can be any odd number from 1 to N.\nL164:         ans = 0\nL165:         for i in range(1, N + 1, 2):\nL166:             # i is 1-based index of survivor\nL167:             # prefix length = i - 1\nL168:             # suffix length = N - i\nL169:             if prefix_scores[i - 1] is not None and suffix_scores[i] is not None:\nL170:                 total = prefix_scores[i - 1] + suffix_scores[i]\nL171:                 if total > ans:\nL172:                     ans = total\nL173: \nL174:     print(ans)\nL175: \nL176: if __name__ == \"__main__\":\nL177:     solve()\n<<<END-DATA-790806cc51b5>>>",
+    "user_message_sha256": "938902e5425ad8ab72b9484319c61a19ab9262b5961eef9f774d090b4fb276cf",
+    "messages_sha256": "42c7bb24d167277004600af7271c627fdd4be123fa3e5cdd0a5bc5211b9e428c"
+  },
+  "delivered_message": "[Plan review #1 after failed public test] A separate, stronger model reviewed this task and wrote the updated plan below. Follow the numbered plan in it: it supersedes the earlier plan. It has not seen any hidden tests and may be wrong; verify it against the statement and public tests. Your files, history and remaining budget are unchanged (18 actions left).\n\nDecision: RETAIN (defect: IMPLEMENTATION). The original plan strategy is sound, but the current program has implementation bugs or diverged from the plan: rewrite /workspace/solution.py cleanly to match the plan below, applying every (FIX) step and removing any flagged bad code.\n\n## Diagnosis\nHigh confidence: L064 and L096 leave the empty prefix and suffix scores as `None`, so L169 skips both endpoint survivors; for `N = 3`, this makes the program print `0` regardless of the values. The heap scans follow the original plan, but the missing zero scores diverge from its explicit empty-segment rule in steps 1–2.\n\n## Plan to implement now\n1. Read `N` and `A`. In each heap scan, start with fresh heaps and zero sums. Store lower values negated and upper values unchanged. Insert a value into the lower heap if it is empty or the value is `<=` its maximum; otherwise insert it into the upper heap. If the lower heap has more than one extra element, move its maximum to the upper heap; else if the upper heap is larger, move its minimum to the lower heap. Update both sums on every move.\n2. (FIX) Set `prefix_scores[0] = 0` and record `sum_upper - sum_lower` at each positive even prefix length. If `N % 2 == 0`, print `prefix_scores[N]` and return. Otherwise set `suffix_scores[N] = 0` and scan right to left, storing the score at each suffix start `start` with `(N - start) % 2 == 0`.\n3. (FIX) DELETE the old answer-selection block L156–L172. For odd `N`, start the answer at zero and consider every even zero-based survivor index `survivor` with `0 <= survivor < N`. Maximize `prefix_scores[survivor] + suffix_scores[survivor + 1]` without a `None` guard, then print the answer.\n\n## Check\n- Input `3\\n1 1 9\\n` → `8`: leave the first element.\n- Input `3\\n9 1 1\\n` → `8`: leave the last element.\n\nTarget: \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n\nNext: write the complete corrected program to /workspace/solution.py using a command that ONLY writes the file. Keep the code concise and free of long explanatory comments (do not derive formulas in comments). Then run python -I /public/check.py as a separate command.",
+  "body": "Decision: RETAIN (defect: IMPLEMENTATION). The original plan strategy is sound, but the current program has implementation bugs or diverged from the plan: rewrite /workspace/solution.py cleanly to match the plan below, applying every (FIX) step and removing any flagged bad code.\n\n## Diagnosis\nHigh confidence: L064 and L096 leave the empty prefix and suffix scores as `None`, so L169 skips both endpoint survivors; for `N = 3`, this makes the program print `0` regardless of the values. The heap scans follow the original plan, but the missing zero scores diverge from its explicit empty-segment rule in steps 1–2.\n\n## Plan to implement now\n1. Read `N` and `A`. In each heap scan, start with fresh heaps and zero sums. Store lower values negated and upper values unchanged. Insert a value into the lower heap if it is empty or the value is `<=` its maximum; otherwise insert it into the upper heap. If the lower heap has more than one extra element, move its maximum to the upper heap; else if the upper heap is larger, move its minimum to the lower heap. Update both sums on every move.\n2. (FIX) Set `prefix_scores[0] = 0` and record `sum_upper - sum_lower` at each positive even prefix length. If `N % 2 == 0`, print `prefix_scores[N]` and return. Otherwise set `suffix_scores[N] = 0` and scan right to left, storing the score at each suffix start `start` with `(N - start) % 2 == 0`.\n3. (FIX) DELETE the old answer-selection block L156–L172. For odd `N`, start the answer at zero and consider every even zero-based survivor index `survivor` with `0 <= survivor < N`. Maximize `prefix_scores[survivor] + suffix_scores[survivor + 1]` without a `None` guard, then print the answer.\n\n## Check\n- Input `3\\n1 1 9\\n` → `8`: leave the first element.\n- Input `3\\n9 1 1\\n` → `8`: leave the last element.\n\nTarget: \\(O(N\\log N)\\) time and \\(O(N)\\) space.",
+  "raw": "## Diagnosis\nHigh confidence: L064 and L096 leave the empty prefix and suffix scores as `None`, so L169 skips both endpoint survivors; for `N = 3`, this makes the program print `0` regardless of the values. The heap scans follow the original plan, but the missing zero scores diverge from its explicit empty-segment rule in steps 1–2.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N` and `A`. In each heap scan, start with fresh heaps and zero sums. Store lower values negated and upper values unchanged. Insert a value into the lower heap if it is empty or the value is `<=` its maximum; otherwise insert it into the upper heap. If the lower heap has more than one extra element, move its maximum to the upper heap; else if the upper heap is larger, move its minimum to the lower heap. Update both sums on every move.\n2. (FIX) Set `prefix_scores[0] = 0` and record `sum_upper - sum_lower` at each positive even prefix length. If `N % 2 == 0`, print `prefix_scores[N]` and return. Otherwise set `suffix_scores[N] = 0` and scan right to left, storing the score at each suffix start `start` with `(N - start) % 2 == 0`.\n3. (FIX) DELETE the old answer-selection block L156–L172. For odd `N`, start the answer at zero and consider every even zero-based survivor index `survivor` with `0 <= survivor < N`. Maximize `prefix_scores[survivor] + suffix_scores[survivor + 1]` without a `None` guard, then print the answer.\n\n## Check\n- Input `3\\n1 1 9\\n` → `8`: leave the first element.\n- Input `3\\n9 1 1\\n` → `8`: leave the last element.\n\nTarget: \\(O(N\\log N)\\) time and \\(O(N)\\) space.",
+  "entry": {
+    "index": 1,
+    "arm": "G3-codeonly",
+    "seed": 2110,
+    "draw_index": 1,
+    "trigger_reason": "qualifying:WA",
+    "trigger_action": 2,
+    "trigger_verdict": "WA",
+    "trigger_candidate_sha256": "13bc974fa210a851f2633e18f656382002d22674b44e52551e0c3d66812c02db",
+    "last_judged_sha256": "13bc974fa210a851f2633e18f656382002d22674b44e52551e0c3d66812c02db",
+    "current_sha256": "13bc974fa210a851f2633e18f656382002d22674b44e52551e0c3d66812c02db",
+    "trigger_model_call_index": 2,
+    "trigger_total_model_calls": 2,
+    "actions_left": 18,
+    "repairs_used": 0,
+    "frontier_requested": true,
+    "frontier_returned": true,
+    "cache_hit": false,
+    "fresh_request": true,
+    "new_spend_usd": 0.01498,
+    "replayed_historical_cost_usd": 0.0,
+    "delivered": true,
+    "abstained": false,
+    "abstention_reason": null,
+    "decision": "RETAIN",
+    "defect_class": "IMPLEMENTATION",
+    "error": null,
+    "error_category": null,
+    "frontier_wait_seconds": 8.907,
+    "requested_utc": "2026-12-09T07:44:02Z",
+    "raw_sha256": "8ee348c4c091025ccf3280343605f9325495c4ac8db4e7f870b1fc7eea3a9c53",
+    "raw_words": 283,
+    "body_sha256": "ab7f1cb5fa44dc43df2640c23376b662216cdb77b990772ed5ce64aaa4bb775e",
+    "body_words": 316,
+    "soft_code_flags": [],
+    "delivered_utc": "2026-12-09T07:44:11Z",
+    "message_sha256": "64c84aa4d65e102c6d7eb9e8fdc102e1361fdd8f4687091fe0ebf19949be5901",
+    "message_words": 418,
+    "delivered_message_index": 6,
+    "delivered_after_action": 2,
+    "response": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "observed_model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "usage": {
+        "prompt_tokens": 5270,
+        "completion_tokens": 444,
+        "total_tokens": 5714,
+        "prompt_tokens_details": {
+          "cached_tokens": 1366,
+          "cache_write_tokens": 3901,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "latency_seconds": 8.88,
+      "cost_usd": 0.01498,
+      "ledger_index": 195,
+      "cache_hit": false,
+      "fresh_request": true,
+      "new_spend_usd": 0.01498,
+      "original_cost_usd": null,
+      "response_sha256": "2c133411754dc68c448c0955c739765e88d4dd3e45701d14b7b38c8f2e129432"
+    },
+    "packet_messages_sha256": "42c7bb24d167277004600af7271c627fdd4be123fa3e5cdd0a5bc5211b9e428c"
+  },
+  "provider_response": {
+    "model": "gpt-6.2-sol",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 5270,
+      "completion_tokens": 444,
+      "total_tokens": 5714,
+      "prompt_tokens_details": {
+        "cached_tokens": 1366,
+        "cache_write_tokens": 3901,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "service_tier": "default"
+  }
+}

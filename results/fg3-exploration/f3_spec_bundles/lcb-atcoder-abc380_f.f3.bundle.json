@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc380_f",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "eb3947bf06adc2bef84fc776c0c34f4fbf3f8a7a9c38ba07c9f2c620e4cf2e3b",
+  "messages_sha256": "54244813cc28fe2b804c921e25b6c896af0f91e25d5b1018f6c2d58ed01218dc",
+  "properties_md": "POST-1: The output contains exactly one whitespace-delimited token.\nPOST-2: Every output token uses only ASCII letters.\nPOST-3: Every output token is exactly `Takahashi` or `Aoki`, with the stated capitalization.",
+  "properties": {
+    "POST-1": "The output contains exactly one whitespace-delimited token.",
+    "POST-2": "Every output token uses only ASCII letters.",
+    "POST-3": "Every output token is exactly `Takahashi` or `Aoki`, with the stated capitalization."
+  },
+  "properties_sha256": "ed120dd9aea1b3bcc42d83f3ec18713fec0b20c0acfbf78abe792985bb02af8b",
+  "module_code": "import functools\nimport random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.strip().splitlines()\n    if len(lines) != 4:\n        return False\n    rows = [line.split() for line in lines]\n    if len(rows[0]) != 3:\n        return False\n    values = []\n    for row in rows:\n        nums = []\n        for token in row:\n            if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n                return False\n            digits = token.lstrip(\"+-\").lstrip(\"0\")\n            if len(digits) > 10 or token.startswith(\"-\"):\n                return False\n            nums.append(int(digits or \"0\"))\n        values.append(nums)\n    sizes = values[0]\n    return (min(sizes) >= 1 and sum(sizes) <= 12\n            and [len(row) for row in values[1:]] == sizes\n            and all(1 <= x <= 10**9 for row in values[1:] for x in row))\n\n\ndef _encode(rows):\n    return (\" \".join(str(len(row)) for row in rows) + \"\\n\"\n            + \"\".join(\" \".join(map(str, row)) + \"\\n\" for row in rows))\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        ((1,), (1,), (1,)),\n        ((10**9,), (1,), (1,)),\n        ((1,), (10**9,), (1,)),\n        ((2, 2), (2,), (1, 2, 2)),\n    ]\n    result = [_encode(rows) for rows in cases[:n]]\n    while len(result) < n:\n        total = rng.randint(3, 6)\n        i, j = sorted(rng.sample(range(1, total), 2))\n        pool = rng.choice(((1, 2, 3), (1, 10**9), tuple(range(1, 13))))\n        cards = [rng.choice(pool) for _ in range(total)]\n        result.append(_encode((cards[:i], cards[i:j], cards[j:])))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    low = rng.sample(range(1, 10**6), 4)\n    high = rng.sample(range(10**8, 10**9 + 1), 8)\n    middle = rng.sample(range(10**6, 10**8), 4)\n    return [_encode((high[:4], high[4:], low)),\n            _encode((high[:4], middle, low))]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    failures = []\n    if len(tokens) != 1:\n        failures.append((\"POST-1\", \"expected exactly one token\"))\n    if any(re.fullmatch(r\"[A-Za-z]+\", token) is None for token in tokens):\n        failures.append((\"POST-2\", \"token contains a non-letter\"))\n    if any(token not in (\"Takahashi\", \"Aoki\") for token in tokens):\n        failures.append((\"POST-3\", \"invalid winner name\"))\n    return failures\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    _, a, b, c = inp.strip().splitlines()\n    cards = tuple(\n        tuple(int(t.lstrip(\"+\").lstrip(\"0\")) for t in row.split())\n        for row in (a, b, c)\n    )\n    if sum(map(len, cards)) > 6:\n        return None\n\n    @functools.cache\n    def wins(hand, opponent, table):\n        outcomes = []\n        for i, played in enumerate(hand):\n            rest = hand[:i] + hand[i+1:]\n            after = table + (played,)\n            outcomes.append(not wins(opponent, rest, after))\n            for j, taken in enumerate(after):\n                if taken < played:\n                    outcomes.append(not wins(\n                        opponent, rest + (taken,), after[:j] + after[j+1:]\n                    ))\n        return any(outcomes)\n\n    return \"Takahashi\\n\" if wins(*cards) else \"Aoki\\n\"\n",
+  "module_sha256": "414a408b84af3dd7c19711654a6ca1722ca688ca04019ac90cdbe947ae96c541",
+  "raw_response_sha256": "b3b0ffa4441766847df39ecad3ff74a708c3557595320d97a242ccd717c7ce66",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1370,
+    "completion_tokens": 1004,
+    "total_tokens": 2374,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1367,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 14,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.01278,
+  "historical_cost_usd": 0.01278,
+  "seconds": 12.188,
+  "authored_at": "2026-12-09T04:46:34Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one whitespace-delimited token.\nPOST-2: Every output token uses only ASCII letters.\nPOST-3: Every output token is exactly `Takahashi` or `Aoki`, with the stated capitalization.\n\n## Module\n```python\nimport functools\nimport random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.strip().splitlines()\n    if len(lines) != 4:\n        return False\n    rows = [line.split() for line in lines]\n    if len(rows[0]) != 3:\n        return False\n    values = []\n    for row in rows:\n        nums = []\n        for token in row:\n            if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n                return False\n            digits = token.lstrip(\"+-\").lstrip(\"0\")\n            if len(digits) > 10 or token.startswith(\"-\"):\n                return False\n            nums.append(int(digits or \"0\"))\n        values.append(nums)\n    sizes = values[0]\n    return (min(sizes) >= 1 and sum(sizes) <= 12\n            and [len(row) for row in values[1:]] == sizes\n            and all(1 <= x <= 10**9 for row in values[1:] for x in row))\n\n\ndef _encode(rows):\n    return (\" \".join(str(len(row)) for row in rows) + \"\\n\"\n            + \"\".join(\" \".join(map(str, row)) + \"\\n\" for row in rows))\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        ((1,), (1,), (1,)),\n        ((10**9,), (1,), (1,)),\n        ((1,), (10**9,), (1,)),\n        ((2, 2), (2,), (1, 2, 2)),\n    ]\n    result = [_encode(rows) for rows in cases[:n]]\n    while len(result) < n:\n        total = rng.randint(3, 6)\n        i, j = sorted(rng.sample(range(1, total), 2))\n        pool = rng.choice(((1, 2, 3), (1, 10**9), tuple(range(1, 13))))\n        cards = [rng.choice(pool) for _ in range(total)]\n        result.append(_encode((cards[:i], cards[i:j], cards[j:])))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    low = rng.sample(range(1, 10**6), 4)\n    high = rng.sample(range(10**8, 10**9 + 1), 8)\n    middle = rng.sample(range(10**6, 10**8), 4)\n    return [_encode((high[:4], high[4:], low)),\n            _encode((high[:4], middle, low))]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    failures = []\n    if len(tokens) != 1:\n        failures.append((\"POST-1\", \"expected exactly one token\"))\n    if any(re.fullmatch(r\"[A-Za-z]+\", token) is None for token in tokens):\n        failures.append((\"POST-2\", \"token contains a non-letter\"))\n    if any(token not in (\"Takahashi\", \"Aoki\") for token in tokens):\n        failures.append((\"POST-3\", \"invalid winner name\"))\n    return failures\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    _, a, b, c = inp.strip().splitlines()\n    cards = tuple(\n        tuple(int(t.lstrip(\"+\").lstrip(\"0\")) for t in row.split())\n        for row in (a, b, c)\n    )\n    if sum(map(len, cards)) > 6:\n        return None\n\n    @functools.cache\n    def wins(hand, opponent, table):\n        outcomes = []\n        for i, played in enumerate(hand):\n            rest = hand[:i] + hand[i+1:]\n            after = table + (played,)\n            outcomes.append(not wins(opponent, rest, after))\n            for j, taken in enumerate(after):\n                if taken < played:\n                    outcomes.append(not wins(\n                        opponent, rest + (taken,), after[:j] + after[j+1:]\n                    ))\n        return any(outcomes)\n\n    return \"Takahashi\\n\" if wins(*cards) else \"Aoki\\n\"\n```\n"
+}

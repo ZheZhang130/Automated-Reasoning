@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-arc182_e",
+  "text": "## Observations\n\n1. Let \\(a_0<\\cdots<a_{D-1}\\) be the sorted distinct offsets and \\(x=(Ck)\\bmod M\\). At \\(x=0\\), the minimum is \\(a_0\\). As \\(x\\) increases, the minimum rises with slope one between wrap thresholds; at \\(x=M-a_j\\), the newly wrapped residue is zero and becomes the minimum.\n2. The thresholds occur in descending order of offset. The drop at the first threshold is \\(M+a_0-a_{D-1}\\), and the drop at each subsequent threshold \\(M-a_j\\) is \\(a_{j+1}-a_j\\). These drops sum to \\(M\\) if the threshold for offset zero is included formally at \\(x=M\\), where it is never reached.\n3. For each offset \\(a_j\\), the indicator that \\(x\\) has reached \\(M-a_j\\) equals \\(\\lfloor(Ck+a_j)/M\\rfloor-\\lfloor Ck/M\\rfloor\\).\n4. A sum of floors of an arithmetic progression can be evaluated by extracting whole multiples of the modulus and then counting the remaining terms by floor level. The resulting recurrence follows the Euclidean algorithm.\n5. Repeated offsets do not change the minimum, and the same formulas apply when there is only one distinct offset or when \\(C=0\\).\n\n## Solution sketch\n\n> Let \\(a_0<\\cdots<a_{D-1}\\) be the sorted distinct offsets and \\(x=(Ck)\\bmod M\\). At \\(x=0\\), the minimum is \\(a_0\\). As \\(x\\) increases, the minimum rises with slope one between wrap thresholds; at \\(x=M-a_j\\), the newly wrapped residue is zero and becomes the minimum.\n\n1. Sort and deduplicate the offsets. Represent the minimum as the baseline \\(x+a_0\\) minus the drops at all thresholds at or below \\(x\\).\n\n> The thresholds occur in descending order of offset. The drop at the first threshold is \\(M+a_0-a_{D-1}\\), and the drop at each subsequent threshold \\(M-a_j\\) is \\(a_{j+1}-a_j\\). These drops sum to \\(M\\) if the threshold for offset zero is included formally at \\(x=M\\), where it is never reached.\n\n2. Assign weight \\(w_{D-1}=M+a_0-a_{D-1}\\) to the largest offset and weight \\(w_j=a_{j+1}-a_j\\) to each other offset. The weights telescope to \\(M\\). Keep the weight for offset zero, if present: its threshold contributes nothing to the minimum, but keeping it simplifies the next step.\n\n> For each offset \\(a_j\\), the indicator that \\(x\\) has reached \\(M-a_j\\) equals \\(\\lfloor(Ck+a_j)/M\\rfloor-\\lfloor Ck/M\\rfloor\\).\n\n3. Substitute the indicator into the baseline-minus-drops expression. Since \\(x=Ck-M\\lfloor Ck/M\\rfloor\\) and the weights sum to \\(M\\), the terms involving \\(\\lfloor Ck/M\\rfloor\\) cancel. Define \\(F(n,m,a,b)=\\sum_{i=0}^{n-1}\\lfloor(ai+b)/m\\rfloor\\). Summing over \\(k\\) gives the answer\n   \\[\n   C\\frac{K(K-1)}2+Ka_0-\\sum_{j=0}^{D-1}w_jF(K,M,C,a_j).\n   \\]\n\n> A sum of floors of an arithmetic progression can be evaluated by extracting whole multiples of the modulus and then counting the remaining terms by floor level. The resulting recurrence follows the Euclidean algorithm.\n\n4. Evaluate each \\(F(n,m,a,b)\\) iteratively. Add \\(\\lfloor a/m\\rfloor n(n-1)/2+\\lfloor b/m\\rfloor n\\) to an accumulator, then reduce \\(a\\) and \\(b\\) modulo \\(m\\). Set \\(q=\\lfloor(an+b)/m\\rfloor\\) and \\(r=(an+b)\\bmod m\\). If \\(q=0\\), the remaining sum is zero. Otherwise, count the indices reaching each floor level \\(h=1,\\ldots,q\\): there are \\(n-\\lceil(hm-b)/a\\rceil\\) such indices. Reversing the order of these levels turns their sum into \\(F(q,a,m,r)\\), so continue with those arguments. The new modulus is the reduced slope \\(a\\), which is positive whenever \\(q>0\\).\n\n> Repeated offsets do not change the minimum, and the same formulas apply when there is only one distinct offset or when \\(C=0\\).\n\n5. Evaluate the expression with exact integer arithmetic and print it. With one distinct offset, its weight is \\(M\\), so the expression simply sums that offset’s residues. With \\(C=0\\), all floor sums vanish and the answer is \\(Ka_0\\); this also handles \\(M=1\\), when every residue is zero. Sorting and the \\(D\\) Euclidean floor sums take \\(O(N\\log N+D\\log(M+1))\\) time. Storing the offsets takes \\(O(N)\\) space, and the iterative floor-sum routine uses \\(O(1)\\) additional space.\n",
+  "statement_sha256": "74e59839644c2e3da9e491d0785299927fafd1a5a48ba9f3c6a37737e0c503bc",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "74e59839644c2e3da9e491d0785299927fafd1a5a48ba9f3c6a37737e0c503bc",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg3-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-09T04:47:17Z",
+    "finish_reason": "stop",
+    "retries": 0,
+    "ledger_index": 18
+  },
+  "usage": {
+    "prompt_tokens": 683,
+    "completion_tokens": 1595,
+    "total_tokens": 2278,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 432,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 21.36,
+  "cost_usd": 0.017316,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 577,
+  "created_utc": "2026-12-09T04:47:38Z"
+}

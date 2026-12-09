@@ -30,8 +30,8 @@ tomorrow's benchmark; neither is shown better than B, and the evidence is small-
   one runner, strict freeze manifest and preflight, fail-closed ledgers and exit codes (Codex audit fixes), resumable
   queue, task-clustered analysis with Holm and explicit carry-forward rules, sanitized exporter; 245 offline tests.
   The holdout (103 tasks) was reserved before the pilot draw; **the user must pick the 60-task manifest and approve the
-  benchmark budget** (§3–4). Paid FG3 spend: 355 requests, $3.28 standard / $19.70 conservative of the approved
-  550 / $45.
+  benchmark budget** (§3–4). Paid FG3 spend: 373 requests, $3.49 standard / $20.94 conservative of the approved
+  550 / $45 (0 failed calls). The exact launch path was smoke-tested live at `cd7a441` on both lanes.
 * **Incidents.** Windows Update rebooted the host at 03:32 (chain resumed after determinism re-check); the orchestrator
   hit a usage limit overnight; the user paused GPU work 09:47–10:38. No run was lost or double-billed.
 
@@ -52,11 +52,11 @@ tomorrow's benchmark; neither is shown better than B, and the evidence is small-
   runner; one benchmark launcher with strict freeze manifest, preflight, resume/quarantine and fail-closed exits;
   task-clustered analysis tooling; holdout reservation before any pilot draw; sanitized exporter.
 
-## 2. Recommended final definitions (frozen for the pilot at `36f1a69`; manifest `freeze/pilot-freeze.json`)
+## 2. Recommended final definitions (pilot frozen at `36f1a69`, manifest `freeze/pilot-freeze.json`; benchmark launch path smoke-tested at `cd7a441` with A4)
 
 | Label | Arm | Prompt / artifact SHA-256 |
 |---|---|---|
-| F | `F3-verify` | spec `F3-spec-v1` `3652fe19…7f92` (effort low); review `F3-review-v1` `b8786749…6ecc` |
+| F | `F3-verify`, `stress_policy=trigger` (A4) | spec `F3-spec-v1` `3652fe19…7f92` (effort low); review `F3-review-v1` `b8786749…6ecc`; secondary: pre-registered `record` policy reconstructed exactly (= C on stress-only cells) |
 | G | `G3-replan` (strict) | `G3-replan-v1` `d518ca92…d300`; delivery `DELIVERY_G3_MATCHED` `c17e0e87…6689` |
 | C | `C` | plan-v1 prompt `f4f830d2…6da6` (identical to official and FG2) |
 | A, B | `A`, `B` | official definitions through `fg/ab_arms.py` (B: `gpt-6.2-sol`, effort medium, ≤ 28 turns, ledgered) |

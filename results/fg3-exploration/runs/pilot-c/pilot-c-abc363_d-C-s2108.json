@@ -1,0 +1,150 @@
+{
+  "run_id": "pilot-c-abc363_d-C-s2108",
+  "task_id": "lcb-atcoder-abc363_d",
+  "arm": "C",
+  "condition": "C",
+  "state_id": "P3:abc363_d@2108",
+  "cohort": "fg3-pilot-v1",
+  "seed": 2108,
+  "batch": "pilot-c",
+  "exit_status": "action_limit",
+  "raw_exit_status": "ActionLimit",
+  "submission_sha256": "f408b5a92f8ef2d839b92ebc02d9ad9b975a037490d259807a13fb0ae07b06a7",
+  "n_actions": 20,
+  "n_repairs": 1,
+  "public_attempts": 5,
+  "format_errors": 0,
+  "model_calls": 20,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": "inject-v1",
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T06:09:42Z",
+  "finished_utc": "2026-12-09T06:11:08Z",
+  "wall_seconds": 86.61,
+  "elapsed_seconds": 85.76500000001397,
+  "local_coding_seconds": 85.94,
+  "local_coding_seconds_net": 85.94,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "94aafcdec840"
+    },
+    {
+      "action": 4,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "94aafcdec840"
+    },
+    {
+      "action": 6,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "94aafcdec840"
+    },
+    {
+      "action": 8,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "94aafcdec840"
+    },
+    {
+      "action": 13,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "f408b5a92f8e"
+    }
+  ],
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "fg3-pilot-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "1070621be761a9c8e5685333733d386d5ed93e2bddef49f2803f819d06afccdd",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 10.14,
+    "cost_usd": 0.008302,
+    "word_count": 472,
+    "created_utc": "2026-12-09T04:46:29Z",
+    "artifact": "<STUDY>\\guidance\\pilot-plans-fg3\\lcb-atcoder-abc363_d.plan-v1.api.json",
+    "artifact_sha256": "7dfae86496c4447346da27d0797eab45091ee4a59b3e2ec74f979bf83f8e4d93",
+    "usage": {
+      "prompt_tokens": 311,
+      "completion_tokens": 768,
+      "total_tokens": 1079,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 61,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "7ed64f1e5a7734a859df668888ecc1fe5c492d2b3938354009ed3800fe095abf",
+    "fg_sha256_files": 58
+  },
+  "inference": {
+    "calls_captured": 20,
+    "prompt_eval_count": 91295,
+    "eval_count": 6858,
+    "prompt_eval_duration": 2765581998,
+    "eval_duration": 64826364000,
+    "load_duration": 3250920900
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 20,
+      "prompt_tokens": 91295,
+      "completion_tokens": 6858,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "hidden": {
+    "status": "candidate_failure",
+    "passed": 0,
+    "total": 17,
+    "verdict_counts": {
+      "WA": 17
+    },
+    "submission_sha256": "f408b5a92f8ef2d839b92ebc02d9ad9b975a037490d259807a13fb0ae07b06a7",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T18:19:39Z"
+  }
+}

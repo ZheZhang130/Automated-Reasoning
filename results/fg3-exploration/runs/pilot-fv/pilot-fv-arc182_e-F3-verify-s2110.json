@@ -1,0 +1,281 @@
+{
+  "run_id": "pilot-fv-arc182_e-F3-verify-s2110",
+  "task_id": "lcb-atcoder-arc182_e",
+  "arm": "F3-verify",
+  "condition": "F3",
+  "state_id": "P3:arc182_e@2110",
+  "cohort": "fg3-pilot-v1",
+  "seed": 2110,
+  "batch": "pilot-fv",
+  "exit_status": "submitted",
+  "raw_exit_status": "Submitted",
+  "submission_sha256": "a493ad5953ab3c9bcb4cb02a5e66c3408ee51f6e2369d307159ddb0944676f6f",
+  "n_actions": 9,
+  "n_repairs": 1,
+  "public_attempts": 4,
+  "format_errors": 1,
+  "model_calls": 10,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": "inject-v1",
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T16:42:16Z",
+  "finished_utc": "2026-12-09T16:44:03Z",
+  "wall_seconds": 107.17,
+  "elapsed_seconds": 106.29699999999866,
+  "local_coding_seconds": 106.48,
+  "local_coding_seconds_net": 89.84,
+  "frontier_wait_seconds": 0.0,
+  "verification_seconds": 16.625,
+  "spec_author_seconds": 0.016,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "3cb9c90387ea"
+    },
+    {
+      "action": 4,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "3cb9c90387ea"
+    },
+    {
+      "action": 6,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "3cb9c90387ea"
+    },
+    {
+      "action": 8,
+      "status": "pass",
+      "verdict": null,
+      "passed": 3,
+      "total": 3,
+      "sha": "a493ad5953ab"
+    }
+  ],
+  "guidance": {
+    "kind": "f3:F3-verify",
+    "triggered": false,
+    "requested": false,
+    "delivered": false,
+    "decision": null,
+    "defect_class": null,
+    "cache_hits": 0,
+    "fresh_requests": 0,
+    "error": null,
+    "gate_label": "STRESS_FAILURE",
+    "verdict": null,
+    "abstained": null,
+    "rolled_back": false
+  },
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "fg3-pilot-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "74e59839644c2e3da9e491d0785299927fafd1a5a48ba9f3c6a37737e0c503bc",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 21.36,
+    "cost_usd": 0.017316,
+    "word_count": 577,
+    "created_utc": "2026-12-09T04:47:38Z",
+    "artifact": "<STUDY>\\guidance\\pilot-plans-fg3\\lcb-atcoder-arc182_e.plan-v1.api.json",
+    "artifact_sha256": "fd271773412368dcbb27607dc4349accc0945808fec45858fe9977d2b8e7940b",
+    "usage": {
+      "prompt_tokens": 683,
+      "completion_tokens": 1595,
+      "total_tokens": 2278,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 432,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "36f1a69d7d33607cec18ff3b6e421cc294a2ae91",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "cc28b7b8bbed610715d2a9c8f589c197bfe6977993e5971858fdb7d1bc3f0bcb",
+    "fg_sha256_files": 65
+  },
+  "inference": {
+    "calls_captured": 10,
+    "prompt_eval_count": 36942,
+    "eval_count": 6856,
+    "prompt_eval_duration": 2473957999,
+    "eval_duration": 64740998000,
+    "load_duration": 3122446300
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 10,
+      "prompt_tokens": 36942,
+      "completion_tokens": 6856,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "f3": {
+    "schema": "csc2108-f3-record-v1",
+    "version": "f3-v1",
+    "arm": "F3-verify",
+    "mode": "verify",
+    "prompt_id": "F3-review-v1",
+    "prompt_sha256": "b8786749ca360403bcc8f96384083ec1e8c710516f09b4177708ca316dc96ecc",
+    "delivery_sha256": "c46cc6d260065cb70cd2a49e643af5033e77e937f257575ed3bbc3b7a6f3c1e7",
+    "spec_prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+    "stress_policy": "record",
+    "task_id": "lcb-atcoder-arc182_e",
+    "gate_label": "STRESS_FAILURE",
+    "triggered": false,
+    "trigger_source": null,
+    "candidate_sha256": "a493ad5953ab3c9bcb4cb02a5e66c3408ee51f6e2369d307159ddb0944676f6f",
+    "judged_sha256": "a493ad5953ab3c9bcb4cb02a5e66c3408ee51f6e2369d307159ddb0944676f6f",
+    "frontier_requested": false,
+    "fresh_requests": 0,
+    "cache_hits": 0,
+    "verdict": null,
+    "abstained": null,
+    "decision": null,
+    "defect_class": null,
+    "review_flags": [],
+    "validation_problems": [],
+    "delivered": false,
+    "error_category": null,
+    "error_message": null,
+    "messages_sha256": null,
+    "response_sha256": null,
+    "message_sha256": null,
+    "cost_usd": 0.0,
+    "replay_historical_cost_usd": 0.0,
+    "preserved_candidate_sha256": null,
+    "rechecks": [],
+    "recheck_notes_delivered": 0,
+    "rollback": {
+      "applies": false,
+      "final_sha256": "a493ad5953ab3c9bcb4cb02a5e66c3408ee51f6e2369d307159ddb0944676f6f",
+      "preserved_sha256": null,
+      "rolled_back": false,
+      "final_public_status": null,
+      "judged_after_run": false,
+      "reason": "no_delivered_review"
+    },
+    "verification_seconds": 16.625,
+    "spec_author_seconds": 0.016,
+    "frontier_wait_seconds": 0.0,
+    "trajectory_message_count": 21,
+    "event_count": 9,
+    "spec_telemetry": {
+      "status": "reused_bank",
+      "task_id": "lcb-atcoder-arc182_e",
+      "prompt_id": "F3-spec-v1",
+      "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+      "effort": "low",
+      "author_attempts": 0,
+      "author_failures": [],
+      "fresh_requests": 0,
+      "cost_usd": 0.0,
+      "author_seconds": 0.0,
+      "compile_seconds": 0.0,
+      "total_seconds": 0.016,
+      "bank_sha256": "0346d2ad5220a41b2a6d6a3196c9ea3d9a370dd345ff8a8701e791b556630b20",
+      "admission": {
+        "public_cases": 3,
+        "declared": 3,
+        "admitted": 3,
+        "quarantined": 0,
+        "generated_raw": 26,
+        "dropped_invalid": 0,
+        "small_cases": 26,
+        "labelled_small": 26,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "error": null,
+      "reference_status": "admitted",
+      "usable": true,
+      "requests": 0,
+      "admitted_properties": [
+        "POST-1",
+        "POST-2",
+        "POST-3"
+      ],
+      "quarantined_properties": []
+    },
+    "gate": {
+      "label": "STRESS_FAILURE",
+      "triggering": false,
+      "reason": "timeout",
+      "counts": {
+        "small_ran": 26,
+        "stress_ran": 2,
+        "post_fail": 0,
+        "oracle_mismatch": 0,
+        "oracle_checked": 26,
+        "exit_fail": 0,
+        "stress_tle": 2,
+        "stress_re": 0,
+        "check_error": 0,
+        "unadmitted_ids": 0
+      },
+      "seconds": 16.625,
+      "candidate_sha256": "a493ad5953ab3c9bcb4cb02a5e66c3408ee51f6e2369d307159ddb0944676f6f",
+      "stress_policy": "record",
+      "witness": {
+        "kind": "timeout",
+        "input_chars": 988623,
+        "has_expected": false,
+        "n_violations": 0
+      }
+    },
+    "n_skipped_public_passes": 0,
+    "n_observations": 4
+  },
+  "hidden": {
+    "status": "candidate_failure",
+    "passed": 3,
+    "total": 25,
+    "verdict_counts": {
+      "AC": 3,
+      "TLE": 22
+    },
+    "submission_sha256": "a493ad5953ab3c9bcb4cb02a5e66c3408ee51f6e2369d307159ddb0944676f6f",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T18:52:57Z"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-arc186_a",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "d9b3b32728ba192a89df4e9857e296f3b2c48af04d24e5d6b2cc1bc9f7835d80",
+  "messages_sha256": "133973a873db4d1b27302e4ac736be3097a616fe78f1a791991c5834f0400498",
+  "properties_md": "POST-1: The output contains exactly Q answer lines.\nPOST-2: Each answer line contains exactly one token, either `Yes` or `No`, with case preserved.\nPOST-3: For every `Yes` answer at query i, if N² − K_i is positive, it is at least 4: any two distinct similar matrices differ in at least four cells because each changed row and column must contain changes in both directions.",
+  "properties": {
+    "POST-1": "The output contains exactly Q answer lines.",
+    "POST-2": "Each answer line contains exactly one token, either `Yes` or `No`, with case preserved.",
+    "POST-3": "For every `Yes` answer at query i, if N² − K_i is positive, it is at least 4: any two distinct similar matrices differ in at least four cells because each changed row and column must contain changes in both directions."
+  },
+  "properties_sha256": "2c7deec8bdb2c7429533602109a4a5d75ce4232dd1d1ede6393e7ff4221cdfa4",
+  "module_code": "import itertools\nimport random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.strip().splitlines()\n    if not lines:\n        return False\n    head = lines[0].split()\n    if len(head) != 2:\n        return False\n    try:\n        if any(re.fullmatch(r\"[+-]?[0-9]+\", t) is None for t in head):\n            return False\n        size, q = map(int, head)\n        if not 2 <= size <= 30 or not 1 <= q <= size * size + 1:\n            return False\n        if len(lines) != q + 1:\n            return False\n        seen = set()\n        for line in lines[1:]:\n            token = line.strip()\n            if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n                return False\n            k = int(token)\n            if not 0 <= k <= size * size or k in seen:\n                return False\n            seen.add(k)\n    except ValueError:\n        return False\n    return True\n\n\ndef _input(size, queries):\n    return f\"{size} {len(queries)}\\n\" + \"\".join(f\"{k}\\n\" for k in queries)\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    result = []\n    for i in range(n):\n        if i == 0:\n            result.append(_input(2, list(range(5))))\n        elif i == 1:\n            result.append(_input(3, list(range(9, -1, -1))))\n        elif i == 2:\n            result.append(_input(2, [0]))\n        else:\n            size = rng.choice((2, 3))\n            population = range(size * size + 1)\n            queries = rng.sample(population, rng.randint(1, len(population)))\n            result.append(_input(size, queries))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    queries = list(range(901))\n    random.Random(seed).shuffle(queries)\n    return [_input(30, queries)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    size, q, *queries = map(int, inp.split())\n    lines = out.strip().splitlines()\n    errors = []\n    if len(lines) != q:\n        errors.append((\"POST-1\", \"wrong number of answer lines\"))\n    answers = [line.split() for line in lines]\n    if any(a not in ([\"Yes\"], [\"No\"]) for a in answers):\n        errors.append((\"POST-2\", \"expected one Yes or No per line\"))\n    if not errors and any(\n        a == [\"Yes\"] and 0 < size * size - k < 4\n        for a, k in zip(answers, queries)\n    ):\n        errors.append((\"POST-3\", \"positive nonfixed count below four\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    size, _, *queries = map(int, inp.split())\n    if size > 3:\n        return None\n    cells = size * size\n    groups = {}\n    for matrix in itertools.product((0, 1), repeat=cells):\n        rows = tuple(sum(matrix[i:i + size]) for i in range(0, cells, size))\n        cols = tuple(sum(matrix[j::size]) for j in range(size))\n        groups.setdefault((rows, cols), []).append(matrix)\n    possible = set()\n    for matrices in groups.values():\n        for matrix in matrices:\n            possible.add(sum(\n                all(other[i] == matrix[i] for other in matrices)\n                for i in range(cells)\n            ))\n    return \"\".join(\"Yes\\n\" if k in possible else \"No\\n\" for k in queries)\n",
+  "module_sha256": "b27dc070110b79dbb1c429dd965af8c65b35242429cc4cb8d72267218b6182a7",
+  "raw_response_sha256": "48043931da477e404682ff89d02dd9f627f3d6c887f6a92fde72dae0c5b0c649",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1307,
+    "completion_tokens": 1008,
+    "total_tokens": 2315,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1304,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 61,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.012694,
+  "historical_cost_usd": 0.012694,
+  "seconds": 12.25,
+  "authored_at": "2026-12-09T04:50:25Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly Q answer lines.\nPOST-2: Each answer line contains exactly one token, either `Yes` or `No`, with case preserved.\nPOST-3: For every `Yes` answer at query i, if N² − K_i is positive, it is at least 4: any two distinct similar matrices differ in at least four cells because each changed row and column must contain changes in both directions.\n\n## Module\n```python\nimport itertools\nimport random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.strip().splitlines()\n    if not lines:\n        return False\n    head = lines[0].split()\n    if len(head) != 2:\n        return False\n    try:\n        if any(re.fullmatch(r\"[+-]?[0-9]+\", t) is None for t in head):\n            return False\n        size, q = map(int, head)\n        if not 2 <= size <= 30 or not 1 <= q <= size * size + 1:\n            return False\n        if len(lines) != q + 1:\n            return False\n        seen = set()\n        for line in lines[1:]:\n            token = line.strip()\n            if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n                return False\n            k = int(token)\n            if not 0 <= k <= size * size or k in seen:\n                return False\n            seen.add(k)\n    except ValueError:\n        return False\n    return True\n\n\ndef _input(size, queries):\n    return f\"{size} {len(queries)}\\n\" + \"\".join(f\"{k}\\n\" for k in queries)\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    result = []\n    for i in range(n):\n        if i == 0:\n            result.append(_input(2, list(range(5))))\n        elif i == 1:\n            result.append(_input(3, list(range(9, -1, -1))))\n        elif i == 2:\n            result.append(_input(2, [0]))\n        else:\n            size = rng.choice((2, 3))\n            population = range(size * size + 1)\n            queries = rng.sample(population, rng.randint(1, len(population)))\n            result.append(_input(size, queries))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    queries = list(range(901))\n    random.Random(seed).shuffle(queries)\n    return [_input(30, queries)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    size, q, *queries = map(int, inp.split())\n    lines = out.strip().splitlines()\n    errors = []\n    if len(lines) != q:\n        errors.append((\"POST-1\", \"wrong number of answer lines\"))\n    answers = [line.split() for line in lines]\n    if any(a not in ([\"Yes\"], [\"No\"]) for a in answers):\n        errors.append((\"POST-2\", \"expected one Yes or No per line\"))\n    if not errors and any(\n        a == [\"Yes\"] and 0 < size * size - k < 4\n        for a, k in zip(answers, queries)\n    ):\n        errors.append((\"POST-3\", \"positive nonfixed count below four\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    size, _, *queries = map(int, inp.split())\n    if size > 3:\n        return None\n    cells = size * size\n    groups = {}\n    for matrix in itertools.product((0, 1), repeat=cells):\n        rows = tuple(sum(matrix[i:i + size]) for i in range(0, cells, size))\n        cols = tuple(sum(matrix[j::size]) for j in range(size))\n        groups.setdefault((rows, cols), []).append(matrix)\n    possible = set()\n    for matrices in groups.values():\n        for matrix in matrices:\n            possible.add(sum(\n                all(other[i] == matrix[i] for other in matrices)\n                for i in range(cells)\n            ))\n    return \"\".join(\"Yes\\n\" if k in possible else \"No\\n\" for k in queries)\n```\n"
+}

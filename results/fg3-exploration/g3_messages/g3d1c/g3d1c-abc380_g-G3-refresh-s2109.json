@@ -1,0 +1,111 @@
+{
+  "slot": 1,
+  "packet": {
+    "mode": "refresh",
+    "arm": "G3-refresh",
+    "task_id": "lcb-atcoder-abc380_g",
+    "seed": 2109,
+    "draw_index": 1,
+    "intervention_index": 1,
+    "statement_sha256": "590a1a72572905b7f55f45d218352e701a417a0bba2e5a550a727045a2e72ac6",
+    "plan_sha256": "cdc15f20921bbe3dd29aa63a4ab941f71ae781396ce114b02663ae3c933f5d33",
+    "included_sections": [
+      "PROBLEM STATEMENT",
+      "SUBMISSION CONTRACT",
+      "ORIGINAL IMPLEMENTATION PLAN"
+    ],
+    "nonce": "18ed9c567d9c",
+    "user_message": "PROBLEM STATEMENT\n<<<DATA-18ed9c567d9c statement>>>\n# Another Shuffle Window\n\nYou are given a permutation P of (1,2,\\dots,N) and an integer K.  \nFind the expected value, modulo 998244353, of the inversion number of P after performing the following operation:\n\n- First, choose an integer i uniformly at random between 1 and N - K + 1, inclusive.\n- Then, shuffle P_i, P_{i+1}, \\dots, P_{i+K-1} uniformly at random.\n\n\nWhat is the inversion number?\nThe inversion number of a sequence (A_1, A_2, \\dots, A_N) is the number of integer pairs (i, j) satisfying 1 \\le i < j \\le N and A_i > A_j.\n\n\nWhat does \"expected value modulo 998244353\" mean?\nIt can be proved that the sought expected value is always rational. Under the constraints of this problem, when this value is represented as an irreducible fraction \\frac{P}{Q}, it can also be proved that Q \\not\\equiv 0 \\pmod{998244353}. Thus, there is a unique integer R satisfying R \\times Q \\equiv P \\pmod{998244353}, \\ 0 \\le R < 998244353. Report this integer R.\n\nInput\n\nThe input is given from Standard Input in the following format:\nN K\nP_1 P_2 \\dots P_N\n\nOutput\n\nPrint the answer in one line.\n\nConstraints\n\n\n- All input values are integers.\n- 1 \\le K \\le N \\le 2 \\times 10^5\n- P is a permutation of (1,2,\\dots,N).\n\nSample Input 1\n\n4 2\n1 4 2 3\n\nSample Output 1\n\n166374061\n\nThe operation changes the permutation P into the following:\n\n- (1,4,2,3) ... probability 1/2\n- (4,1,2,3) ... probability 1/6\n- (1,2,4,3) ... probability 1/6\n- (1,4,3,2) ... probability 1/6\n\nThe expected value of the inversion number is \\displaystyle 2 \\times \\frac{1}{2} + 3 \\times \\frac{1}{6} + 1 \\times \\frac{1}{6} + 3 \\times \\frac{1}{6} = \\frac{13}{6}.\n\\displaystyle \\frac{13}{6} modulo 998244353 is 166374061, so print this number.\n\nSample Input 2\n\n1 1\n1\n\nSample Output 2\n\n0\n\nSample Input 3\n\n10 6\n7 4 10 5 6 1 8 2 3 9\n\nSample Output 3\n\n499122200\n\n## Submission\n\nWrite a Python 3 program that reads the input from standard input and prints\nthe answer to standard output.\n<<<END-DATA-18ed9c567d9c>>>\n\nSUBMISSION CONTRACT\nA Python 3.11 program saved at /workspace/solution.py that reads standard input and writes standard output. The public judge runs it on each public case with a time limit and compares its output line by line with the expected output (numbers are compared exactly as decimals).\n\nORIGINAL IMPLEMENTATION PLAN given to the smaller model before coding\n<<<DATA-18ed9c567d9c plan>>>\n## Observations\n\n1. For a fixed window, all inversions with at least one endpoint outside the window contribute the same total before and after shuffling: each outside element stays on the same side of every window element, and the window’s set of values does not change.\n2. Each pair of distinct values inside a uniformly shuffled window forms an inversion with probability \\(1/2\\), so the expected number of inversions inside the window is \\(\\binom K2/2=K(K-1)/4\\).\n3. Let \\(T\\) be the original inversion count, \\(W=N-K+1\\) the number of windows, and \\(S\\) the sum of the original inversion counts inside all windows. The requested expectation is \\(T-S/W+K(K-1)/4\\).\n4. When values are inserted from left to right, the new inversions are exactly the previously inserted values greater than the new value. A Fenwick tree indexed by value can count them using prefix frequencies.\n5. When the window slides, removing its leftmost value destroys one inversion for each smaller value still in the window; appending the new rightmost value creates one inversion for each larger value already in the window.\n6. The divisors \\(W\\) and \\(4\\) are nonzero modulo \\(998244353\\), so both have modular inverses.\n\n## Solution sketch\n\n1. “When values are inserted from left to right, the new inversions are exactly the previously inserted values greater than the new value. A Fenwick tree indexed by value can count them using prefix frequencies.”\n\n   Scan the entire permutation with an initially empty Fenwick tree to compute \\(T\\). For each value \\(x\\), subtract the prefix count through \\(x\\) from the number of values already inserted, add the result to \\(T\\), and then insert \\(x\\). Reset the tree and repeat the scan over just the first \\(K\\) elements to obtain the first window’s inversion count. Initialize \\(S\\) to that count.\n\n2. “When the window slides, removing its leftmost value destroys one inversion for each smaller value still in the window; appending the new rightmost value creates one inversion for each larger value already in the window.”\n\n   For each shift, subtract the prefix count strictly below the outgoing value from the current inversion count, then remove that value from the tree. For the incoming value, subtract the prefix count through that value from the remaining size \\(K-1\\), add the result to the current inversion count, and insert the value. Add the updated count to \\(S\\). If \\(K=N\\), there are no shifts. If \\(K=1\\), both updates contribute zero, as every window has no internal inversions.\n\n3. “Let \\(T\\) be the original inversion count, \\(W=N-K+1\\) the number of windows, and \\(S\\) the sum of the original inversion counts inside all windows. The requested expectation is \\(T-S/W+K(K-1)/4\\).”\n\n   For each window, subtract its old internal inversion count from \\(T\\) and replace it with the expected internal count \\(K(K-1)/4\\). Averaging over the \\(W\\) windows gives the stated formula. In particular, shuffling a single element leaves \\(T\\) unchanged, and shuffling the whole permutation gives \\(N(N-1)/4\\).\n\n4. “The divisors \\(W\\) and \\(4\\) are nonzero modulo \\(998244353\\), so both have modular inverses.”\n\n   Compute the inverses by modular exponentiation, evaluate the formula using multiplication by those inverses instead of division, and print the result reduced to the range from \\(0\\) to \\(998244352\\). The scans and slides use \\(O(N)\\) Fenwick tree operations, each taking \\(O(\\log(N+1))\\) time. Including modular exponentiation, the total time is \\(O(N\\log(N+1)+\\log 998244353)\\), and the space usage is \\(O(N)\\).\n<<<END-DATA-18ed9c567d9c>>>",
+    "user_message_sha256": "0b99803200af9f1af82584a03222f33493bdfcff82f01ab35d4253ef8584cf31",
+    "messages_sha256": "0e4f3c54e89bb08f15c9d5283fd824d8b9dcf8fa31482ab0e025f0dcc06e2cb6"
+  },
+  "delivered_message": null,
+  "body": null,
+  "raw": "## Diagnosis\nHigh confidence: Step 2 gives the correct update order and prefix boundaries: count values strictly below the outgoing value before removing it, then count values greater than the incoming value among the remaining `K-1` elements. The plan also covers both endpoint cases and gives the correct modular formula and complexity.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- `4 3` with permutation `4 2 1 3` → `499122180`. The slide reduces the internal inversion count from 3 to 1, so the expectation is `4 - 2 + 3/2 = 7/2`.\n- `2 1` with permutation `2 1` → `1`. Both singleton windows leave the original inversion unchanged.\n\nVerify `O(N log(N+1))` time and `O(N)` space for the fixed modulus.",
+  "entry": {
+    "index": 1,
+    "arm": "G3-refresh",
+    "seed": 2109,
+    "draw_index": 1,
+    "trigger_reason": "qualifying:WA",
+    "trigger_action": 2,
+    "trigger_verdict": "WA",
+    "trigger_candidate_sha256": "8929c69218116b60ddc085b2ad002b932bec75fd161d1f8198515ed3c4a55363",
+    "last_judged_sha256": "8929c69218116b60ddc085b2ad002b932bec75fd161d1f8198515ed3c4a55363",
+    "current_sha256": "8929c69218116b60ddc085b2ad002b932bec75fd161d1f8198515ed3c4a55363",
+    "trigger_model_call_index": 2,
+    "trigger_total_model_calls": 2,
+    "actions_left": 18,
+    "repairs_used": 0,
+    "frontier_requested": true,
+    "frontier_returned": true,
+    "cache_hit": false,
+    "fresh_request": true,
+    "new_spend_usd": 0.009316,
+    "replayed_historical_cost_usd": 0.0,
+    "delivered": false,
+    "abstained": true,
+    "abstention_reason": "keep_no_defect",
+    "decision": "KEEP",
+    "defect_class": "NO_DEFECT",
+    "error": null,
+    "error_category": null,
+    "frontier_wait_seconds": 10.75,
+    "requested_utc": "2026-12-09T08:14:00Z",
+    "raw_sha256": "87c53294866b89ff710e1f5d78122e2a4f08726e4c889390443ee68b9a11fabd",
+    "raw_words": 136,
+    "abstained_utc": "2026-12-09T08:14:11Z",
+    "response": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "observed_model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "usage": {
+        "prompt_tokens": 2883,
+        "completion_tokens": 355,
+        "total_tokens": 3238,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 2880,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 144,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "latency_seconds": 10.73,
+      "cost_usd": 0.009316,
+      "ledger_index": 216,
+      "cache_hit": false,
+      "fresh_request": true,
+      "new_spend_usd": 0.009316,
+      "original_cost_usd": null,
+      "response_sha256": "cf21b4eee5cafa6160449580e5115885f41eb54feef9cc67b8927749ee9c6aed"
+    },
+    "packet_messages_sha256": "0e4f3c54e89bb08f15c9d5283fd824d8b9dcf8fa31482ab0e025f0dcc06e2cb6"
+  },
+  "provider_response": {
+    "model": "gpt-6.2-sol",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 2883,
+      "completion_tokens": 355,
+      "total_tokens": 3238,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2880,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 144,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "service_tier": "default"
+  }
+}

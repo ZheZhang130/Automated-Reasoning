@@ -1,0 +1,58 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-codeonly",
+    "mode": "codeonly",
+    "prompt_id": "G3-codeonly-v1",
+    "prompt_sha256": "93a98dd78c7201c2431ddd254cf4edbcbf1fc30a11bc692426c00895c49125cd",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "beafa73fc43856548cebe6d93d2cc68e6d283628dac922bbbe6a49739d055095",
+    "user_message_sha256": "70316a2cebc4b05ec0ec08f412ee2e263b126d5c84d889a2d1d77edc534803a8",
+    "statement_sha256": "d9b3b32728ba192a89df4e9857e296f3b2c48af04d24e5d6b2cc1bc9f7835d80",
+    "plan_sha256": "e2352e4d0a53326306313e499ba2fb423c633920f1a6cffc7a773f0f65e134cf",
+    "seed": 2110,
+    "draw_index": 1,
+    "candidate_sha256": "4e62509c376feba795c4ac0a21758503c2ea1a5ed44d11270b10939c0b189ce9"
+  },
+  "task_id": "lcb-atcoder-arc186_a",
+  "arm": "G3-codeonly",
+  "seed": 2110,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T08:21:07Z",
+  "messages_sha256": "beafa73fc43856548cebe6d93d2cc68e6d283628dac922bbbe6a49739d055095",
+  "packet_user_message_sha256": "70316a2cebc4b05ec0ec08f412ee2e263b126d5c84d889a2d1d77edc534803a8",
+  "text_sha256": "06a50bdd30fa630941423dfad2bcb8fc6b0bc7505655f263136534d2198d3222",
+  "response_sha256": "69d2c89c9db8506079d5934175e6aba7dabeca241c6dfd850688227702e811ad",
+  "response": {
+    "text": "## Diagnosis\nL131 is a syntax error: a generator expression on the right-hand side of an assignment needs parentheses. L114–L138 also diverge from the original plan by using exact-budget sets and a final union instead of at-most-budget integer bitsets. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N`, `Q`, and the `Q` query values in input order. Set `total = N * N`.\n2. (FIX) DELETE L018–L149, including the set-based DP and its union loop. Allocate an `(N+1) × (N+1)` table `dp` of integer bitsets. Bit `s` in `dp[r][c]` means that `s` non-fixed cells are attainable using at most `r` rows and `c` columns.\n3. (FIX) Visit `0 <= r <= N` in increasing order and, within each row, visit `0 <= c <= N`. Start `bits = 1` for the empty collection. For every `2 <= a <= r` and `2 <= b <= c`, set `prev_r = r - a`, `prev_c = c - b`, and `area = a * b`; OR `dp[prev_r][prev_c] << area` into `bits`. Store `bits` in `dp[r][c]` after both block loops.\n4. (FIX) Decode bits `0 <= s <= total` of `dp[N][N]` into a Boolean lookup. For each query `K`, print `Yes` if the lookup at `total - K` is true, otherwise print `No`.\n\n## Check\n- Input lines `2 3`, `0`, `4`, `1` → `Yes`, `Yes`, `No`. The only attainable non-fixed counts are 0 and 4.\n- Input lines `5 1`, `12` → `Yes`. A `2 × 2` block and a `3 × 3` block give 13 non-fixed cells.\n- Target: \\(O(N^4\\lceil(N^2+1)/w\\rceil+Q)\\) time with \\(w\\)-bit storage words.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 5804,
+      "completion_tokens": 476,
+      "total_tokens": 6280,
+      "prompt_tokens_details": {
+        "cached_tokens": 1366,
+        "cache_write_tokens": 4435,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 10.48,
+    "cost_usd": 0.016368,
+    "ledger_index": 221
+  }
+}

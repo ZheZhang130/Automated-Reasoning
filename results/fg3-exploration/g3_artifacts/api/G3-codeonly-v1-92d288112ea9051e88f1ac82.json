@@ -1,0 +1,58 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-codeonly",
+    "mode": "codeonly",
+    "prompt_id": "G3-codeonly-v1",
+    "prompt_sha256": "93a98dd78c7201c2431ddd254cf4edbcbf1fc30a11bc692426c00895c49125cd",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "8195b93794823f3438b6e0518c3dd8264455174a20212f93c8013fab5ab7fd2d",
+    "user_message_sha256": "b67534ad5b049ab788074e23a0292bf75a257681dde830e094434827b2579a31",
+    "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+    "plan_sha256": "0f06f893ca7c28a7bf60bdd9c4a0c6b7a89929d2dc0529d3fcb9348060b63082",
+    "seed": 2108,
+    "draw_index": 1,
+    "candidate_sha256": "fe2b52a4c3cdf8066c0f2c209a46612fd4f88ab3ec2b6e69553c7e3b0975009b"
+  },
+  "task_id": "lcb-atcoder-abc399_b",
+  "arm": "G3-codeonly",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:29:20Z",
+  "messages_sha256": "8195b93794823f3438b6e0518c3dd8264455174a20212f93c8013fab5ab7fd2d",
+  "packet_user_message_sha256": "b67534ad5b049ab788074e23a0292bf75a257681dde830e094434827b2579a31",
+  "text_sha256": "b676f81ce021fed1c0f8b1397b2a25d1309e14d80d0f7ea15068f43c32bf3eae",
+  "response_sha256": "0e7963776295cebdfce0cab71162250242757fb3e92a60c8191a5c44b78fc79e",
+  "response": {
+    "text": "## Diagnosis\nL016–L026 print ranks in descending score order rather than in the original participant order. The program diverges from original plan steps 1–3, which correctly specify scanning and printing one rank per participant in input order. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N` and store the `N` scores in `P` in input order.\n2. (FIX) DELETE the `Counter` import (L002) and all frequency grouping, sorting, and group output (L012–L026). Instead, visit each `person_score` in `P` in input order. Start `rank` at `1` for that person, scan every `other_score` in `P`, and increment `rank` by `1` only if `other_score > person_score`.\n3. After the inner scan finishes, print `rank` on its own line before visiting the next participant.\n\n## Check\n- Input `3\\n1 2 2\\n` → output `3\\n1\\n1\\n` (checks input order and ties).\n- Time: \\(O(N^2)\\). Space: \\(O(N)\\).\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2923,
+      "completion_tokens": 256,
+      "total_tokens": 3179,
+      "prompt_tokens_details": {
+        "cached_tokens": 1366,
+        "cache_write_tokens": 1554,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 5.58,
+    "cost_usd": 0.008406,
+    "ledger_index": 187
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "fg3-bench-config-v1",
+  "batch_prefix": "livesmoke",
+  "study": "<STUDY>",
+  "cohort": "fg3-livesmoke",
+  "task_manifest": "<STUDY>\\plans\\livesmoke-manifest.json",
+  "seeds": [
+    2108
+  ],
+  "ledger_profile": "fg3",
+  "plan_dir": "<STUDY>\\guidance\\final-plans",
+  "state_prefix": "LS",
+  "_add_at_freeze": "add the frozen F and G entries, e.g. F: {arm: F3-verify, plan: true, outer_timeout_extra: 600, extra: {...}}, G: {arm: G3-replan, plan: true, outer_timeout_extra: 330, extra: {...}}",
+  "arms": {
+    "A": {
+      "arm": "A"
+    },
+    "B": {
+      "arm": "B",
+      "lane": "api",
+      "coder": {
+        "provider": "api",
+        "max_requests": 28,
+        "purpose": "fg3 livesmoke B"
+      }
+    },
+    "C": {
+      "arm": "C",
+      "plan": true
+    }
+  }
+}

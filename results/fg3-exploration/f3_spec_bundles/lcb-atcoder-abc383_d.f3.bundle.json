@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc383_d",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "b45805c74c9d5c088d1767dc9a67bf42dc9a3d3ab5613b06d9197af0bfce3988",
+  "messages_sha256": "8a64b9412a9a1aa3bc01ec385dc191c03d0473fc9e97dbbebe5ca500bae56988",
+  "properties_md": "POST-1: The output contains exactly one whitespace-delimited signed or unsigned decimal integer token.\nPOST-2: The printed integer is nonnegative because it counts qualifying integers.\nPOST-3: The printed integer is at most \\(\\lfloor\\sqrt N\\rfloor-1\\), because an odd divisor count requires a perfect square and 1 has only one divisor.",
+  "properties": {
+    "POST-1": "The output contains exactly one whitespace-delimited signed or unsigned decimal integer token.",
+    "POST-2": "The printed integer is nonnegative because it counts qualifying integers.",
+    "POST-3": "The printed integer is at most \\(\\lfloor\\sqrt N\\rfloor-1\\), because an odd divisor count requires a perfect square and 1 has only one divisor."
+  },
+  "properties_sha256": "273f530fadd914f078e9d515d17405daef6ba7d0b9275ee403d8f684304fd0f0",
+  "module_code": "import math\nimport random\nimport re\n\nLIMIT = 4 * 10**12\nTINY = 512\n\ndef _integer_token(text):\n    tokens = text.split()\n    if len(tokens) != 1 or re.fullmatch(r\"[+-]?[0-9]+\", tokens[0]) is None:\n        return None\n    return tokens[0]\n\ndef _bounded_value(token):\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    magnitude = int(digits or \"0\") if len(digits) <= 13 else LIMIT + 1\n    return -magnitude if token.startswith(\"-\") else magnitude\n\ndef validate_input(inp: str) -> bool:\n    token = _integer_token(inp)\n    return token is not None and 1 <= _bounded_value(token) <= LIMIT\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    edges = (1, 2, 35, 36, 37, 99, 100, 101, 255, 256, 257, TINY)\n    return [\n        f\"{edges[i] if i < len(edges) else rng.randint(1, TINY)}\\n\"\n        for i in range(n)\n    ]\n\ndef gen_stress(seed: int) -> list[str]:\n    return [f\"{LIMIT}\\n\"]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = _integer_token(out)\n    if token is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    value = _bounded_value(token)\n    errors = []\n    if value < 0:\n        errors.append((\"POST-2\", \"count is negative\"))\n    if validate_input(inp):\n        bound = math.isqrt(_bounded_value(_integer_token(inp))) - 1\n        if value > bound:\n            errors.append((\"POST-3\", \"count exceeds the number of squares other than 1\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    n = _bounded_value(_integer_token(inp))\n    if n > TINY:\n        return None\n    answer = 0\n    for k in range(1, n + 1):\n        divisors = sum(k % d == 0 for d in range(1, k + 1))\n        if divisors == 9:\n            answer += 1\n    return f\"{answer}\\n\"\n",
+  "module_sha256": "b92dafd25033bba015135e3bbcdfa73f9820c8fafca33707030c042ee9f3fbc1",
+  "raw_response_sha256": "abbfa678ab95ae7bada8bb00b2ba1db43a0d101b0c27a4dade4717f9c582a10b",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 811,
+    "completion_tokens": 681,
+    "total_tokens": 1492,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 56,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.008432,
+  "historical_cost_usd": 0.008432,
+  "seconds": 8.515,
+  "authored_at": "2026-12-09T04:47:11Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one whitespace-delimited signed or unsigned decimal integer token.\nPOST-2: The printed integer is nonnegative because it counts qualifying integers.\nPOST-3: The printed integer is at most \\(\\lfloor\\sqrt N\\rfloor-1\\), because an odd divisor count requires a perfect square and 1 has only one divisor.\n\n## Module\n```python\nimport math\nimport random\nimport re\n\nLIMIT = 4 * 10**12\nTINY = 512\n\ndef _integer_token(text):\n    tokens = text.split()\n    if len(tokens) != 1 or re.fullmatch(r\"[+-]?[0-9]+\", tokens[0]) is None:\n        return None\n    return tokens[0]\n\ndef _bounded_value(token):\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    magnitude = int(digits or \"0\") if len(digits) <= 13 else LIMIT + 1\n    return -magnitude if token.startswith(\"-\") else magnitude\n\ndef validate_input(inp: str) -> bool:\n    token = _integer_token(inp)\n    return token is not None and 1 <= _bounded_value(token) <= LIMIT\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    edges = (1, 2, 35, 36, 37, 99, 100, 101, 255, 256, 257, TINY)\n    return [\n        f\"{edges[i] if i < len(edges) else rng.randint(1, TINY)}\\n\"\n        for i in range(n)\n    ]\n\ndef gen_stress(seed: int) -> list[str]:\n    return [f\"{LIMIT}\\n\"]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = _integer_token(out)\n    if token is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    value = _bounded_value(token)\n    errors = []\n    if value < 0:\n        errors.append((\"POST-2\", \"count is negative\"))\n    if validate_input(inp):\n        bound = math.isqrt(_bounded_value(_integer_token(inp))) - 1\n        if value > bound:\n            errors.append((\"POST-3\", \"count exceeds the number of squares other than 1\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    n = _bounded_value(_integer_token(inp))\n    if n > TINY:\n        return None\n    answer = 0\n    for k in range(1, n + 1):\n        divisors = sum(k % d == 0 for d in range(1, k + 1))\n        if divisors == 9:\n            answer += 1\n    return f\"{answer}\\n\"\n```\n"
+}

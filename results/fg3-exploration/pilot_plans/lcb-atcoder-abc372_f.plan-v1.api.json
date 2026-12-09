@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc372_f",
+  "text": "## Observations\n\n1. If every walk takes the cycle edge on its next move, the count at each vertex shifts one position forward around the cycle; no counts need to be added together.\n2. After \\(t\\) moves, storing the count for vertex \\(v\\) in slot \\((v-1-t)\\bmod N\\) makes a cycle move leave the count in the same slot.\n3. An extra edge \\(X_i\\to Y_i\\) contributes the count at \\(X_i\\) after \\(t\\) moves to the count at \\(Y_i\\) after \\(t+1\\) moves. All extra-edge contributions must be read before any are applied, so that no walk takes two edges in one move.\n4. Every vertex is a valid endpoint. If there are no extra edges, the cycle gives exactly one walk of length \\(K\\).\n\n## Solution sketch\n\n> 1. If every walk takes the cycle edge on its next move, the count at each vertex shifts one position forward around the cycle; no counts need to be added together.\n>\n> 2. After \\(t\\) moves, storing the count for vertex \\(v\\) in slot \\((v-1-t)\\bmod N\\) makes a cycle move leave the count in the same slot.\n\n1. Initialize an array of \\(N\\) counts with a 1 in slot 0 and zeros elsewhere, representing the starting vertex 1 at time 0. On each move, interpret the same array using the next time index. This accounts for all cycle-edge moves, including the wrap from vertex \\(N\\) to vertex 1, without moving any array entries.\n\n> 3. An extra edge \\(X_i\\to Y_i\\) contributes the count at \\(X_i\\) after \\(t\\) moves to the count at \\(Y_i\\) after \\(t+1\\) moves. All extra-edge contributions must be read before any are applied, so that no walk takes two edges in one move.\n\n2. For each \\(t\\) from 0 through \\(K-1\\), first read and save the contribution from slot \\((X_i-1-t)\\bmod N\\) for every extra edge. Then add each saved contribution to slot \\((Y_i-1-(t+1))\\bmod N\\), reducing modulo \\(998244353\\). Shared destinations accumulate all their contributions. Since every walk extends by either a cycle edge or an extra edge, the array now represents exactly the walks of length \\(t+1\\).\n\n> 4. Every vertex is a valid endpoint. If there are no extra edges, the cycle gives exactly one walk of length \\(K\\).\n\n3. Sum all slots after \\(K\\) moves and print the result modulo \\(998244353\\). If \\(M=0\\), return 1 immediately. Otherwise, initialization and the final sum cost \\(O(N)\\), and each move processes \\(M\\) extra edges, for \\(O(N+KM)\\) total time and \\(O(N+M)\\) space.\n",
+  "statement_sha256": "8d78c9c0268c86643c5f8fac62a3210baa46f0bdb51d97cadbcbc9640605abcc",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "8d78c9c0268c86643c5f8fac62a3210baa46f0bdb51d97cadbcbc9640605abcc",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg3-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-09T04:47:38Z",
+    "finish_reason": "stop",
+    "retries": 0,
+    "ledger_index": 20
+  },
+  "usage": {
+    "prompt_tokens": 827,
+    "completion_tokens": 732,
+    "total_tokens": 1559,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 86,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 10.31,
+  "cost_usd": 0.008974,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 409,
+  "created_utc": "2026-12-09T04:47:48Z"
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-codeonly",
+    "mode": "codeonly",
+    "prompt_id": "G3-codeonly-v1",
+    "prompt_sha256": "93a98dd78c7201c2431ddd254cf4edbcbf1fc30a11bc692426c00895c49125cd",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "e2a168469d8b7a1d0059677231d03827f87f04efa82041157a6957b3e68d21b4",
+    "user_message_sha256": "51b678ef6254c1dfa9c33b10f3189abb6752de20817f1f486943e83d061dbb78",
+    "statement_sha256": "0eeb2ea0b45787769e39a60c0c3ca62755e262ec389814cfc194970a214529ab",
+    "plan_sha256": "630e8928c39cdae28379f6dd57022746203dcfecc0cbf89cd13ad33a71c0d900",
+    "seed": 2108,
+    "draw_index": 1,
+    "candidate_sha256": "ea9ae1fef0010d3318a315542ed7b6dcb7e8dbd4835942864eb5e0e28668e390"
+  },
+  "task_id": "lcb-atcoder-abc389_g",
+  "arm": "G3-codeonly",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:10:30Z",
+  "messages_sha256": "e2a168469d8b7a1d0059677231d03827f87f04efa82041157a6957b3e68d21b4",
+  "packet_user_message_sha256": "51b678ef6254c1dfa9c33b10f3189abb6752de20817f1f486943e83d061dbb78",
+  "text_sha256": "18705a3a414d31325602b04465b2c1f9164ef885840d313e18633fce49884fdd",
+  "response_sha256": "a4c4aee7e6ad66af3e43f96f09ecc99251ab0ca08639d782cb74c110c760fd1e",
+  "response": {
+    "text": "## Diagnosis\nL029–L036 access nonexistent Pascal row 2 when `N=2`; plan step 2 limits layer sizes to `N/2`. L083–L140 process by layer count rather than vertex total, discarding early terminals and merging unequal-length polynomials unsafely at L138. L044–L062 and L118–L124 also abandon the planned efficient polynomial arithmetic for nested coefficient loops; the BFS-layer strategy itself is sound (high confidence).\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N, P`, set `H=N//2` and `D=N*(N-1)//2`, and build Pascal’s triangle modulo `P` through row `D`.\n2. (FIX) DELETE L027–L064. For `1 <= a,b <= H`, set `inside=b*(b-1)//2` and `degree=inside+a*b`. For `0 <= k <= degree`, sum `(-1)^(b-j)*C[b][j]*C[row][k]` over `0 <= j <= b`, where `row=inside+a*j` and terms with `k>row` are zero. Reduce modulo `P`.\n3. (FIX) Use the smallest positive byte width `w` with `256^w > (D+1)*(P-1)^2`. Pack coefficients in consecutive little-endian slots, constant first. Cache packed transitions and their lengths. Pack each source once; multiply the packed integers and unpack exactly `source length + transition length - 1` slots, including zero padding.\n4. (FIX) DELETE L074–L151. Use dictionaries bucketed by vertex total, keyed by `(e,o,parity,a)`. Seed bucket 1 with `(1,0,0,1): [1]`. Process totals `1 <= total < N`. Try `1 <= b <= H-o` after an even layer or `1 <= b <= H-e` after an odd layer. Flip parity, increase its count by `b`, and set last size to `b`. In bucket `total+b`, zero-extend the destination as needed and accumulate product coefficients times `C[N-total][b]` modulo `P`.\n5. Sum bucket `N` modulo `P` into a zero-filled length-`D+1` array; print coefficients `N-1` through `D`.\n\n## Check\n`2 998244353` → `1`; `4 998244353` → `12 9 3 0` (both three-layer and four-layer completions). Target: `O(D²+N³D)` precomputation and `O(N⁴(M(8Dw)+D))` DP time, where `M` is integer multiplication cost.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 5604,
+      "completion_tokens": 782,
+      "total_tokens": 6386,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 5601,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 188,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 16.58,
+    "cost_usd": 0.019028,
+    "ledger_index": 181
+  }
+}

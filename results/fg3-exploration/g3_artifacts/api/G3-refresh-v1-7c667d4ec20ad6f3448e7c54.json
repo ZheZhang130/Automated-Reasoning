@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "9b5090b5340978bc535778591acc8ef0f0290ddc717840d9c65f19d5dde3a4d2",
+    "user_message_sha256": "b5f76296f7cc4f6805cce1dc5a8477c270c62ed0d79787969e3585857878410a",
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "plan_sha256": "b936c9320fbc047d470c2d5ada5b3d69296c230bf56df2e342a0b13b893541e4",
+    "seed": 2109,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc394_e",
+  "arm": "G3-refresh",
+  "seed": 2109,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:21:44Z",
+  "messages_sha256": "9b5090b5340978bc535778591acc8ef0f0290ddc717840d9c65f19d5dde3a4d2",
+  "packet_user_message_sha256": "b5f76296f7cc4f6805cce1dc5a8477c270c62ed0d79787969e3585857878410a",
+  "text_sha256": "0d3777598f062f25dd373c4d62c9c38c118b63c4e3f12de73180fc3ab9b2679f",
+  "response_sha256": "f3c2ac5c95b9f6432f59ad787b02fe606c1902a96d4e988c0c508faabc858013",
+  "response": {
+    "text": "## Diagnosis\nHigh confidence: Steps 3–4 correctly specify the pending-state key, both transitions, and the seed order needed for first-discovery BFS. Step 6 correctly bounds the work by \\(O(N^2+NM)\\), since each edge is scanned at most \\(N\\) times per transition type.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\nInput lines: `3`, `-a-`, `--a`, `---`. Expected output lines: `0 1 2`, `-1 0 1`, `-1 -1 0`. Verify that the two matching edges complete a length-2 palindrome from vertex 1 to vertex 3 and that no reverse path is reported.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3026,
+      "completion_tokens": 235,
+      "total_tokens": 3261,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1753,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 54,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 5.08,
+    "cost_usd": 0.008402,
+    "ledger_index": 184
+  }
+}

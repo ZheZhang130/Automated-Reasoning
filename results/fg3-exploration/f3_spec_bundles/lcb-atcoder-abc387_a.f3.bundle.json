@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc387_a",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "cd4841675238a190c6a077be9fa57778e57b07e53ffbb9914c469df13cccd369",
+  "messages_sha256": "ae28e0b6e6838156dc3d61f953c2bfbff61fbf7c90efdb7f29e452d25b258059",
+  "properties_md": "POST-1: The output contains exactly one decimal integer token and no other non-whitespace text.\nPOST-2: The printed integer is between \\(2^2\\) and \\(4050^2\\), inclusive.\nPOST-3: The printed integer has the same parity as \\(A+B\\).",
+  "properties": {
+    "POST-1": "The output contains exactly one decimal integer token and no other non-whitespace text.",
+    "POST-2": "The printed integer is between \\(2^2\\) and \\(4050^2\\), inclusive.",
+    "POST-3": "The printed integer has the same parity as \\(A+B\\)."
+  },
+  "properties_sha256": "82c77b724ff69fff759052b40293686e9acd2ed7258e4f96e476eeaaf1817b80",
+  "module_code": "import random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    return len(tokens) == 2 and all(\n        re.fullmatch(r\"\\+?[0-9]+\", t) is not None\n        and 1 <= int(t.lstrip(\"+\").lstrip(\"0\") or \"0\") <= 2025\n        for t in tokens\n        if len(t.lstrip(\"+\").lstrip(\"0\")) <= 4\n    ) and all(len(t.lstrip(\"+\").lstrip(\"0\")) <= 4 for t in tokens)\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    edges = [(1, 1), (1, 2025), (2025, 2025), (2, 2), (1, 2)]\n    cases = []\n    for i in range(n):\n        if i < len(edges):\n            a, b = edges[i]\n        else:\n            limit = rng.choice((6, 2025))\n            a, b = rng.randint(1, limit), rng.randint(1, limit)\n        cases.append(f\"{a} {b}\\n\")\n    return cases\n\n\ndef gen_stress(seed: int) -> list[str]:\n    return [\"2025 2025\\n\"]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    tokens = out.split()\n    if len(tokens) != 1 or re.fullmatch(r\"[+-]?[0-9]+\", tokens[0]) is None:\n        return [(\"POST-1\", \"expected one decimal integer token\")]\n    token = tokens[0]\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    failures = []\n    if (token.startswith(\"-\") or len(digits) > 8\n            or not 4 <= int(digits) <= 4050 ** 2):\n        failures.append((\"POST-2\", \"integer is outside the allowed range\"))\n    if int(digits[-1]) % 2 != sum(int(t[-1]) for t in inp.split()) % 2:\n        failures.append((\"POST-3\", \"integer has the wrong parity\"))\n    return failures\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    a, b = (int(t.lstrip(\"+\").lstrip(\"0\")) for t in inp.split())\n    return f\"{(a + b) ** 2}\\n\"\n",
+  "module_sha256": "80c5acd4a281e31cf44fee087cfb8287312a5c46173088f75a3edc61a1c0399a",
+  "raw_response_sha256": "4bba47ce647d0100c8b45daa2d0dd12e84cbdf1157f50dc33daba5ca53cdfc3c",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 843,
+    "completion_tokens": 622,
+    "total_tokens": 1465,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.007906,
+  "historical_cost_usd": 0.007906,
+  "seconds": 9.422,
+  "authored_at": "2026-12-09T19:50:59Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one decimal integer token and no other non-whitespace text.\nPOST-2: The printed integer is between \\(2^2\\) and \\(4050^2\\), inclusive.\nPOST-3: The printed integer has the same parity as \\(A+B\\).\n\n## Module\n```python\nimport random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    return len(tokens) == 2 and all(\n        re.fullmatch(r\"\\+?[0-9]+\", t) is not None\n        and 1 <= int(t.lstrip(\"+\").lstrip(\"0\") or \"0\") <= 2025\n        for t in tokens\n        if len(t.lstrip(\"+\").lstrip(\"0\")) <= 4\n    ) and all(len(t.lstrip(\"+\").lstrip(\"0\")) <= 4 for t in tokens)\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    edges = [(1, 1), (1, 2025), (2025, 2025), (2, 2), (1, 2)]\n    cases = []\n    for i in range(n):\n        if i < len(edges):\n            a, b = edges[i]\n        else:\n            limit = rng.choice((6, 2025))\n            a, b = rng.randint(1, limit), rng.randint(1, limit)\n        cases.append(f\"{a} {b}\\n\")\n    return cases\n\n\ndef gen_stress(seed: int) -> list[str]:\n    return [\"2025 2025\\n\"]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    tokens = out.split()\n    if len(tokens) != 1 or re.fullmatch(r\"[+-]?[0-9]+\", tokens[0]) is None:\n        return [(\"POST-1\", \"expected one decimal integer token\")]\n    token = tokens[0]\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    failures = []\n    if (token.startswith(\"-\") or len(digits) > 8\n            or not 4 <= int(digits) <= 4050 ** 2):\n        failures.append((\"POST-2\", \"integer is outside the allowed range\"))\n    if int(digits[-1]) % 2 != sum(int(t[-1]) for t in inp.split()) % 2:\n        failures.append((\"POST-3\", \"integer has the wrong parity\"))\n    return failures\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    a, b = (int(t.lstrip(\"+\").lstrip(\"0\")) for t in inp.split())\n    return f\"{(a + b) ** 2}\\n\"\n```\n"
+}

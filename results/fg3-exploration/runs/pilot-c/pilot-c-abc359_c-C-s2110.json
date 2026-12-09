@@ -1,0 +1,118 @@
+{
+  "run_id": "pilot-c-abc359_c-C-s2110",
+  "task_id": "lcb-atcoder-abc359_c",
+  "arm": "C",
+  "condition": "C",
+  "state_id": "P3:abc359_c@2110",
+  "cohort": "fg3-pilot-v1",
+  "seed": 2110,
+  "batch": "pilot-c",
+  "exit_status": "submitted",
+  "raw_exit_status": "Submitted",
+  "submission_sha256": "f91768bd4640cfa449cfd41a25d90a2208ec5c7d7d1d19ad02d9316d21070231",
+  "n_actions": 3,
+  "n_repairs": 0,
+  "public_attempts": 1,
+  "format_errors": 0,
+  "model_calls": 3,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": "inject-v1",
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T06:15:43Z",
+  "finished_utc": "2026-12-09T06:15:58Z",
+  "wall_seconds": 14.75,
+  "elapsed_seconds": 13.891000000061467,
+  "local_coding_seconds": 14.08,
+  "local_coding_seconds_net": 14.08,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "pass",
+      "verdict": null,
+      "passed": 3,
+      "total": 3,
+      "sha": "f91768bd4640"
+    }
+  ],
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "fg3-pilot-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "54794664b1d045176f9c536956e32c4eef24ca38262fa5c36dc24837a3444259",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 10.83,
+    "cost_usd": 0.00991,
+    "word_count": 505,
+    "created_utc": "2026-12-09T04:46:40Z",
+    "artifact": "<STUDY>\\guidance\\pilot-plans-fg3\\lcb-atcoder-abc359_c.plan-v1.api.json",
+    "artifact_sha256": "9398ebb523bf32383c7ac4595bf2e04fb26381940c818404cb6806d7f3ccd13f",
+    "usage": {
+      "prompt_tokens": 750,
+      "completion_tokens": 841,
+      "total_tokens": 1591,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 70,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "7ed64f1e5a7734a859df668888ecc1fe5c492d2b3938354009ed3800fe095abf",
+    "fg_sha256_files": 58
+  },
+  "inference": {
+    "calls_captured": 3,
+    "prompt_eval_count": 6152,
+    "eval_count": 401,
+    "prompt_eval_duration": 747172000,
+    "eval_duration": 3718358000,
+    "load_duration": 3202761100
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 3,
+      "prompt_tokens": 6152,
+      "completion_tokens": 401,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "hidden": {
+    "status": "pass",
+    "passed": 28,
+    "total": 28,
+    "verdict_counts": {
+      "AC": 28
+    },
+    "submission_sha256": "f91768bd4640cfa449cfd41a25d90a2208ec5c7d7d1d19ad02d9316d21070231",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T18:19:26Z"
+  }
+}

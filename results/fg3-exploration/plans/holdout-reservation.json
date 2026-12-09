@@ -1,0 +1,3217 @@
+{
+  "schema": "csc2108-fg3-holdout-v1",
+  "created_utc": "2026-12-09T04:10:41Z",
+  "hf_revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
+  "shard_sha256": {
+    "test3.jsonl": "28ed26cc83363ce3f1fe2d5fad9f8393077beb1907b167a31bd3b32f80801b79",
+    "test4.jsonl": "d711138ddaebfcf5f8ec6a4283ee677298c0f5c5d374a235af92aaf0584510da",
+    "test5.jsonl": "7f77571c2a6df0c2a72a3277650309f67e01e0008e18117e624633df53f81214",
+    "test6.jsonl": "bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5"
+  },
+  "eligibility": "AtCoder stdin, >=1 public case, output_semantics auto_category==\"exact\" with needs_review==False, n_hidden>=10, not in the consumed set; manifests additionally require the output-size screen (largest expected hidden output <= 524288 bytes).",
+  "order": "ascending sha256('2108:fg3-holdout:<difficulty>:<task_id>'), task_id = full 'lcb-atcoder-...' id",
+  "consumed_count": 141,
+  "consumed_sha256": "225dc3f03cce56703b83f5642b76ee0599feb4fa3c993766262fdfaeee03c6e9",
+  "reserved_task_ids": [
+    "lcb-atcoder-abc356_c",
+    "lcb-atcoder-abc356_d",
+    "lcb-atcoder-abc358_c",
+    "lcb-atcoder-abc358_d",
+    "lcb-atcoder-abc361_b",
+    "lcb-atcoder-abc361_c",
+    "lcb-atcoder-abc363_c",
+    "lcb-atcoder-abc364_c",
+    "lcb-atcoder-abc365_c",
+    "lcb-atcoder-abc365_d",
+    "lcb-atcoder-abc366_a",
+    "lcb-atcoder-abc366_b",
+    "lcb-atcoder-abc366_e",
+    "lcb-atcoder-abc367_a",
+    "lcb-atcoder-abc367_d",
+    "lcb-atcoder-abc368_b",
+    "lcb-atcoder-abc368_c",
+    "lcb-atcoder-abc368_d",
+    "lcb-atcoder-abc368_f",
+    "lcb-atcoder-abc369_b",
+    "lcb-atcoder-abc369_c",
+    "lcb-atcoder-abc369_d",
+    "lcb-atcoder-abc369_e",
+    "lcb-atcoder-abc370_b",
+    "lcb-atcoder-abc370_d",
+    "lcb-atcoder-abc370_f",
+    "lcb-atcoder-abc371_b",
+    "lcb-atcoder-abc371_c",
+    "lcb-atcoder-abc372_a",
+    "lcb-atcoder-abc373_a",
+    "lcb-atcoder-abc373_b",
+    "lcb-atcoder-abc373_c",
+    "lcb-atcoder-abc373_f",
+    "lcb-atcoder-abc374_a",
+    "lcb-atcoder-abc374_b",
+    "lcb-atcoder-abc374_c",
+    "lcb-atcoder-abc374_e",
+    "lcb-atcoder-abc374_f",
+    "lcb-atcoder-abc374_g",
+    "lcb-atcoder-abc375_a",
+    "lcb-atcoder-abc375_d",
+    "lcb-atcoder-abc375_e",
+    "lcb-atcoder-abc375_f",
+    "lcb-atcoder-abc375_g",
+    "lcb-atcoder-abc376_d",
+    "lcb-atcoder-abc376_f",
+    "lcb-atcoder-abc377_a",
+    "lcb-atcoder-abc377_b",
+    "lcb-atcoder-abc377_e",
+    "lcb-atcoder-abc377_f",
+    "lcb-atcoder-abc377_g",
+    "lcb-atcoder-abc378_a",
+    "lcb-atcoder-abc378_b",
+    "lcb-atcoder-abc378_c",
+    "lcb-atcoder-abc378_d",
+    "lcb-atcoder-abc378_f",
+    "lcb-atcoder-abc378_g",
+    "lcb-atcoder-abc379_a",
+    "lcb-atcoder-abc379_b",
+    "lcb-atcoder-abc379_d",
+    "lcb-atcoder-abc380_a",
+    "lcb-atcoder-abc380_b",
+    "lcb-atcoder-abc380_e",
+    "lcb-atcoder-abc381_a",
+    "lcb-atcoder-abc381_b",
+    "lcb-atcoder-abc381_d",
+    "lcb-atcoder-abc381_e",
+    "lcb-atcoder-abc382_a",
+    "lcb-atcoder-abc382_b",
+    "lcb-atcoder-abc383_a",
+    "lcb-atcoder-abc383_e",
+    "lcb-atcoder-abc384_a",
+    "lcb-atcoder-abc384_d",
+    "lcb-atcoder-abc384_e",
+    "lcb-atcoder-abc384_g",
+    "lcb-atcoder-abc385_a",
+    "lcb-atcoder-abc385_b",
+    "lcb-atcoder-abc385_d",
+    "lcb-atcoder-abc386_a",
+    "lcb-atcoder-abc386_b",
+    "lcb-atcoder-abc386_d",
+    "lcb-atcoder-abc386_e",
+    "lcb-atcoder-abc386_f",
+    "lcb-atcoder-abc392_g",
+    "lcb-atcoder-abc396_g",
+    "lcb-atcoder-abc397_g",
+    "lcb-atcoder-arc181_a",
+    "lcb-atcoder-arc182_a",
+    "lcb-atcoder-arc182_c",
+    "lcb-atcoder-arc183_b",
+    "lcb-atcoder-arc183_c",
+    "lcb-atcoder-arc184_c",
+    "lcb-atcoder-arc184_d",
+    "lcb-atcoder-arc186_b",
+    "lcb-atcoder-arc186_d",
+    "lcb-atcoder-arc186_e",
+    "lcb-atcoder-arc187_b",
+    "lcb-atcoder-arc188_a",
+    "lcb-atcoder-arc188_c",
+    "lcb-atcoder-arc188_d",
+    "lcb-atcoder-arc189_a",
+    "lcb-atcoder-arc189_b",
+    "lcb-atcoder-arc189_d"
+  ],
+  "reserved": {
+    "test5_test6_all_unconsumed_eligible": {
+      "easy": [
+        {
+          "task_id": "lcb-atcoder-abc382_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-30T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "01589f7a96cc369017d36007dd786276c451fac5dbf673669e256f5036916687",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0fbe92a5b066136d410d2f724acf2e235b9684b8c794492a8d0973883afc4bd2",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 22,
+          "order_hash": "0fc63a23e12809c539860d618554df624023f6e45d0c94cea56448ece2c04ab0",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 14,
+          "order_hash": "1691b04c396cab23b3009fd2a5e124afc3efe734e7a1fc5996e0859bcc8dc7b7",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "240317b247736413252a5575dcf4362be212bba137e2f0dd9a3c9881b5545689",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "28dc74daf0aa3b8d8c211028b0294261e0c61b4629534bba720daa189ef13900",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 14,
+          "order_hash": "2f9debd7aa3fc9ea1f25324006f453c4b1a6b2fd7bbaaa5ebd8ef2d261e822ee",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3297c33cadb1f28d969ab65b580dfd7ea4614774883ecb882f452d32342fdb26",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc383_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-07T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "49deeb43f3665aa68209a7474df403d2f3ebd7cbeb017e3357770bf2ee98716c",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "5c5eb3815500c4003e21c752251e679eaba1193fcd59f86d156f05a9911e2d78",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 20,
+          "order_hash": "5ef7dbb775b6c9929f2230645c1eeb040aceca838da9f738c6f9048587b17388",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc380_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-16T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "70fc8b59bc11c6625396977aa2f2147897ef2df392faf62a42c0fad8da01ef60",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 17,
+          "order_hash": "7e6d1a9bc0139466fa9218a29e534f8cdb69be0e4fc3a98429632ed7dfcef9d6",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "8217fce25e6b490d7992543d950d4fc39889c2dcf4ea784ddc9df10c2d720aef",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc380_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-16T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "85ff80cbaa46999601eb870ff2e418c594c73eafb1b98a14ee73072d218d0c9b",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a4e7778ebe3eb08e089baa7630e6cff0436ac828f88089600f65d253348d98bf",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "b554904d32bdc0e75b16458be5130b5355f05ac2fa89c3ce40f3ada7fe459dfb",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "c76a2731df58d98314212651daa0a5ed667a914a824783e22289a16a35318d2e",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "e971f2d4b1c476771f262aa1307b311cf42ea65ad5bc15b8458a480ae495789a",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "eac4706aa5f6a4b7f8d535c355cc17ecda028bab729e1898343df76fc557b2f0",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc382_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-30T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "f0fa7569e7af7e3667e8709eecca6c4e14d5afb25a52e5ce4a589b96f162c2ad",
+          "screen_ok": true
+        }
+      ],
+      "medium": [
+        {
+          "task_id": "lcb-atcoder-abc374_c",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 27,
+          "order_hash": "0e1da05c2860593c7017231bd5c5d74f39b06e578780d13471ed1df6df975d93",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_a",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "2db886e8eb923e2d3f1a1d6afcea9495b4f342faa70a196e97f3b245b3f7c1e9",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "7834d3193fb52e238b878b57da2a3f312a9c732bb0dfeb6f696fbcc0261c0f7c",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc376_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-19T00:00:00",
+          "n_hidden": 36,
+          "order_hash": "9e91b705fdee6db5935aa45d174d51e88bbb90e92ca13404e7240ef03c4e241d",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_c",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "bed63b3917639c8a05690d1fad5944b29633703b0ec1b25247a38bd9c0158076",
+          "screen_ok": false
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "f14f19c0878bac8f3e71254427b009362093c5682d642ce79a01c40311e473c6",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 31,
+          "order_hash": "f6a98374c39d856ddb6b6815da7a276704bfd789493849686dc788a708c13fc2",
+          "screen_ok": true
+        }
+      ],
+      "hard": [
+        {
+          "task_id": "lcb-atcoder-abc392_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-02-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "008bd1809a04695a36943a52ff9b3b92c05e085bc56dd2b214b09d1101fe4f88",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "012c97c67bed3c6512d6c2a35e82ab0d3f5705d19866af62e32e7a5dc9787166",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0455d4dff3dd956bc9867b676b724abdd02e894f253b7d2c47041cba89c7c8a8",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "09562d20b78f37be6c042af837a45e7ea53b1fa226cc3061c6c4e058e6e49c04",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0ae5aec64bddfbda3246df9a186bf06816391ddf11f06427996e2b63e5528a94",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_c",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "16dff3bcf06781bc109c44d983e4b206731ec1c015359f9ae26993d29d123a0d",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "18d4cb61e5cd6e946f5a98c6737736d59380f34c904e03c48793de7e969f0d71",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc184_c",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-09-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "2247ef3a097f6e40653ad16c0dfcf87e47df98b0cb0e31ccafa5080b0ac86bf1",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "239fb5477ac08268fa32856f37c96ceb4096ecfe5c3b0e30f22f9fc55cc6082c",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "27b513a949912290dab9f049fc96bc3dead182c160ffc38da3d81654a4607a6e",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc184_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-09-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "35e9cedb83e9db95856809862cfb60344d7b1aecd179fe8e078bd3a3f04fc82c",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_a",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3a0652b09467ec6d702b692255b1ea0d337c20a42ac5a82f826c7fa1c2940f97",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3de8f24eeec1ca1cd1c60ce6052fc5d8bd1d04ddf5ab0d4cc079ff6309d36f9b",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 37,
+          "order_hash": "3e9cc0ebdafc78994df66ed6a60a67f83977ff85f83c0d2b98dfa0ed174a6506",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc376_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-19T00:00:00",
+          "n_hidden": 34,
+          "order_hash": "40bd559e654d54c31407abeaa2928f60c2ec5a2b0d5d55112784195be155e624",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 27,
+          "order_hash": "415db149bd6492d49aef20dadae62392f5fe51705cf63a8ee5c6516f8b1c196b",
+          "screen_ok": false
+        },
+        {
+          "task_id": "lcb-atcoder-abc383_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-07T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "4682192c85a27732a14ffa2897cdf61d88122f9809525080df22b62d58eaaa2a",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 42,
+          "order_hash": "4a1b7aefd078fe05b32c31c684fc189c6b40c93ed5eeacac93ff307fb2a04b99",
+          "screen_ok": false
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "4d1bcb7bb3330cb87fbc65fbe203b50f1a40048a5bb4b990a422fbda78e7955e",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 30,
+          "order_hash": "699821b0eae823e999244bb65c5a0f7a4ed24554ca50c7aacef58d01972824d6",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc187_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-17T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "74a2cd2ddca45e81b1d8f43b237559bbad53cd4d009c9322ab2eb2d51ccb2b5e",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "74b9be349a3b56e7108eb14a971d324826b69037ff2fb7b2fd49309938366251",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "82648f1a7c9cc8d1a8579858fee0f715a5581229e3cd79ed26abdb3ca0cb9232",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc396_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-03-08T00:00:00",
+          "n_hidden": 33,
+          "order_hash": "9836f300e4e2a6980a91baf4b9cf483432dc578bd6df53300b53a2c25c55a9c9",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc397_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-03-15T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a11be9e06723b360f3dfbbb773aa07f798c4dd17156b9771e0d0952d644d8a0d",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a6d1273f1f379b83a9d1d64157f4b22a49ab5c2d9bfaa26373793bbec4709dc5",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a81262ec11664210ec81812e065371e1bf73e8a494f88d20f265bb0e7c606383",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 47,
+          "order_hash": "a94a6246217bcf7a18fa5d4a2b454d50c3d452075afb85c733d23a8ed473e93a",
+          "screen_ok": false
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "b2e39ee9c0ab4a2c2a2383e53503da72f8a51147c379b7fdc8db6be064a302a6",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "b976328a004cf99e2e408af9a2674f6b73c8a7d6c1d530fca528cbc86e388e23",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "bfeed93f2925851e675092f9ada43ec32c68a590b611d1072f68f16093278113",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "c43d6282f6ab9c90528c88d058816fa4a5bbb9f8b26e0db06ebe4ac5399a394e",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 48,
+          "order_hash": "c5e711da7cf74e2a211e9a1c6bf493336483ddec0982a3da07e0ac025d539345",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc380_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-16T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "cb9ba84bbabfa7a5b674582bb51253d5b3df9cd2d29ef50951a98e6485cd50b7",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "e8fdd29af7b41e0dd911f9729c98ca10429c1858edfa0833b3954942b5f3dcaa",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "f24cfc20d3f09ce1d88ec803ca63bae8fa0d5ed492e823a8e09fb245a626fc8f",
+          "screen_ok": true
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "f40c9cbfd6051daa934c42a8c2280c44cf1f2d2eb97c2239560a863240477ee4",
+          "screen_ok": true
+        }
+      ]
+    },
+    "test4_medium_primary_20": [
+      {
+        "task_id": "lcb-atcoder-abc370_d",
+        "difficulty": "medium",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-09-07T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "204ab399121ff36bc885a0a8cbe1c5449b83e5d120692c93f0e7f76bdb91b2b4"
+      },
+      {
+        "task_id": "lcb-atcoder-abc368_c",
+        "difficulty": "medium",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-24T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "42be0384ba5c51bab670f456489281a69c5b1eaf88bc1555b941176a61671fba"
+      },
+      {
+        "task_id": "lcb-atcoder-abc369_d",
+        "difficulty": "medium",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-31T00:00:00",
+        "n_hidden": 25,
+        "order_hash": "57822e30caf2d5f43bbb92e403044fb57522772331f1603e24efc73eddc10b00"
+      },
+      {
+        "task_id": "lcb-atcoder-abc369_c",
+        "difficulty": "medium",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-31T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "730693466b7b910d9b907b3c98c8619a5afd8999ef821d64dbc4c568311cae3b"
+      },
+      {
+        "task_id": "lcb-atcoder-abc367_d",
+        "difficulty": "medium",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-17T00:00:00",
+        "n_hidden": 25,
+        "order_hash": "95950fc19a665872d6338898f723921e7e92f69e391d11bbb78721fbb8d5bfdf"
+      },
+      {
+        "task_id": "lcb-atcoder-arc181_a",
+        "difficulty": "medium",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-04T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "b321ea9a13f8b90bf814ac992b5583a3b7aef3e14fb5f39163940e7c4ae37571"
+      },
+      {
+        "task_id": "lcb-atcoder-abc373_c",
+        "difficulty": "medium",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-09-28T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "bbbb9be855202afd94813810429e41878163e8027014d1d9e1f27dd97c3c382d"
+      },
+      {
+        "task_id": "lcb-atcoder-abc371_c",
+        "difficulty": "medium",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-09-14T00:00:00",
+        "n_hidden": 25,
+        "order_hash": "e9fbe692bf4016c5e89d1049d6159fdc865e8dabb0ae7af8a98b1641e015d8f2"
+      }
+    ],
+    "test4_easy_spare_10": [
+      {
+        "task_id": "lcb-atcoder-abc373_b",
+        "difficulty": "easy",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-09-28T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "218fb21c5a1f903ab4d728a3d606260969a55509de2827298f2b0fc53ddf5f68"
+      },
+      {
+        "task_id": "lcb-atcoder-abc366_a",
+        "difficulty": "easy",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-10T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "2f1b45752d992e115c256677820cbaafd32c164e9a20b790ea7d76bf4eef0c8a"
+      },
+      {
+        "task_id": "lcb-atcoder-abc367_a",
+        "difficulty": "easy",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-17T00:00:00",
+        "n_hidden": 11,
+        "order_hash": "309b52ac01a8f84c8b9661d31d767b37e9146b890660deffcd3fa2eee402f943"
+      },
+      {
+        "task_id": "lcb-atcoder-abc371_b",
+        "difficulty": "easy",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-09-14T00:00:00",
+        "n_hidden": 14,
+        "order_hash": "46f62f9fc5ff432df304b62fd709a07d54413c61ed08ebbd06fb116dc7e23c43"
+      },
+      {
+        "task_id": "lcb-atcoder-abc368_b",
+        "difficulty": "easy",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-24T00:00:00",
+        "n_hidden": 13,
+        "order_hash": "7b911e1bb4386088e9c6633fa437a88509fd335556c2cad17f45489393fa7db7"
+      },
+      {
+        "task_id": "lcb-atcoder-abc370_b",
+        "difficulty": "easy",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-09-07T00:00:00",
+        "n_hidden": 13,
+        "order_hash": "a88d4123ce293de92043c31bb31472a7a6a0dc4c4dc41a956a632d4f990c15cc"
+      },
+      {
+        "task_id": "lcb-atcoder-abc369_b",
+        "difficulty": "easy",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-31T00:00:00",
+        "n_hidden": 17,
+        "order_hash": "b59a88d9763848e3f423d75fe1127b25781fb91468704ce01671e74a1438c0d2"
+      },
+      {
+        "task_id": "lcb-atcoder-abc372_a",
+        "difficulty": "easy",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-09-21T00:00:00",
+        "n_hidden": 16,
+        "order_hash": "dc6e441bc5883e8e49e6f7d52cc9600521dd2e262121842ebb23a1248e7f90bb"
+      },
+      {
+        "task_id": "lcb-atcoder-abc366_b",
+        "difficulty": "easy",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-10T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "e83499adfcd31c59922933b349c1e7c30890a81dc4ce059de38ca9bcd3e728f3"
+      },
+      {
+        "task_id": "lcb-atcoder-abc373_a",
+        "difficulty": "easy",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-09-28T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "f8efef03ce43e9ae798e27c62c742c903c1effda5bf64a03d65773f4c33a6fde"
+      }
+    ],
+    "test4_hard_spare_10": [
+      {
+        "task_id": "lcb-atcoder-abc368_f",
+        "difficulty": "hard",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-24T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "062c9ed1fdac57507b6778d668dab971c006358093eed29bf35207ffdf03cc3a"
+      },
+      {
+        "task_id": "lcb-atcoder-arc182_c",
+        "difficulty": "hard",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-11T00:00:00",
+        "n_hidden": 25,
+        "order_hash": "07a4893d0a85f6ca817e95aa370f4e1518a18eb29377ac971e2e581e3b140899"
+      },
+      {
+        "task_id": "lcb-atcoder-arc183_c",
+        "difficulty": "hard",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-25T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "197dea15d8e57de538bc6aac151b4b9edf6ee9150dc39455799f2c19a6f95f9b"
+      },
+      {
+        "task_id": "lcb-atcoder-abc368_d",
+        "difficulty": "hard",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-24T00:00:00",
+        "n_hidden": 25,
+        "order_hash": "1e59623422e5463a1233993358bd7d83e7a3750a0c6759a3430c3d241043ab84"
+      },
+      {
+        "task_id": "lcb-atcoder-arc182_a",
+        "difficulty": "hard",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-11T00:00:00",
+        "n_hidden": 25,
+        "order_hash": "23aff697a2c4a6715f736db380c5093c9e9c55cbbdc2aa51c6065b1d917df12b"
+      },
+      {
+        "task_id": "lcb-atcoder-abc369_e",
+        "difficulty": "hard",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-31T00:00:00",
+        "n_hidden": 25,
+        "order_hash": "58172339fadaaeac87fcaaf5afe4273811408d283281f0b8d95d9a87ff8ed36a"
+      },
+      {
+        "task_id": "lcb-atcoder-abc373_f",
+        "difficulty": "hard",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-09-28T00:00:00",
+        "n_hidden": 25,
+        "order_hash": "5e2df2888c6c0263373fa36d6163761a31fbc26c2d4ddae3a627c2c2c71d800a"
+      },
+      {
+        "task_id": "lcb-atcoder-abc370_f",
+        "difficulty": "hard",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-09-07T00:00:00",
+        "n_hidden": 25,
+        "order_hash": "715459f056aad6eb2f46cf335c3dd87b647c5a668f3002124d336802928ff894"
+      },
+      {
+        "task_id": "lcb-atcoder-abc366_e",
+        "difficulty": "hard",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-10T00:00:00",
+        "n_hidden": 18,
+        "order_hash": "71ce606d7aa6d9203552d57fae02cd0fcaceb05311acbccc1dbc034c93404c2f"
+      },
+      {
+        "task_id": "lcb-atcoder-arc183_b",
+        "difficulty": "hard",
+        "shard": "test4.jsonl",
+        "contest_date": "2024-08-25T00:00:00",
+        "n_hidden": 25,
+        "order_hash": "7a2c0172ec6b9891acf93affc24cdcf2f48c7fac2ef9501332e8f1517663c536"
+      }
+    ],
+    "test4_skipped_by_screen": [
+      "lcb-atcoder-abc367_c",
+      "lcb-atcoder-abc371_d",
+      "lcb-atcoder-abc372_c",
+      "lcb-atcoder-abc372_d",
+      "lcb-atcoder-abc366_d",
+      "lcb-atcoder-arc183_a",
+      "lcb-atcoder-abc366_c",
+      "lcb-atcoder-abc372_g",
+      "lcb-atcoder-abc369_g",
+      "lcb-atcoder-abc372_e",
+      "lcb-atcoder-abc367_f",
+      "lcb-atcoder-arc181_d",
+      "lcb-atcoder-abc367_e",
+      "lcb-atcoder-abc371_g",
+      "lcb-atcoder-abc373_e",
+      "lcb-atcoder-abc368_g"
+    ],
+    "test3_medium_shortfall_10": [
+      {
+        "task_id": "lcb-atcoder-abc358_c",
+        "difficulty": "medium",
+        "shard": "test3.jsonl",
+        "contest_date": "2024-06-15T00:00:00",
+        "n_hidden": 20,
+        "order_hash": "00602f101ab61d3cb6072d360062ae913dda9fe23788dca27ffa0aa5bc30c647"
+      },
+      {
+        "task_id": "lcb-atcoder-abc356_d",
+        "difficulty": "medium",
+        "shard": "test3.jsonl",
+        "contest_date": "2024-06-01T00:00:00",
+        "n_hidden": 28,
+        "order_hash": "2ccc17b44ee0cc9dd223856bd35618d2d588a6c9bd9dde60697da88ed73cead9"
+      },
+      {
+        "task_id": "lcb-atcoder-abc365_c",
+        "difficulty": "medium",
+        "shard": "test3.jsonl",
+        "contest_date": "2024-08-03T00:00:00",
+        "n_hidden": 20,
+        "order_hash": "47d445e2119dd8263b4fdd2c11d76d270b07260d1f1c05138a6e805ad8c1926c"
+      },
+      {
+        "task_id": "lcb-atcoder-abc363_c",
+        "difficulty": "medium",
+        "shard": "test3.jsonl",
+        "contest_date": "2024-07-20T00:00:00",
+        "n_hidden": 28,
+        "order_hash": "4bdae6a3551c5f0c7dd90a518a74d66df87af95c6bce4b78b5851eb3386a31bf"
+      },
+      {
+        "task_id": "lcb-atcoder-abc356_c",
+        "difficulty": "medium",
+        "shard": "test3.jsonl",
+        "contest_date": "2024-06-01T00:00:00",
+        "n_hidden": 28,
+        "order_hash": "50e6393248c26b557b465a95b1e9e131dfe2e57c5f423b575d48566b5ce1da71"
+      },
+      {
+        "task_id": "lcb-atcoder-abc365_d",
+        "difficulty": "medium",
+        "shard": "test3.jsonl",
+        "contest_date": "2024-08-03T00:00:00",
+        "n_hidden": 20,
+        "order_hash": "5c923fa8489de98936e52cb63664ae8018a4aae8b76b91e79aaa3db8e2f58484"
+      },
+      {
+        "task_id": "lcb-atcoder-abc364_c",
+        "difficulty": "medium",
+        "shard": "test3.jsonl",
+        "contest_date": "2024-07-27T00:00:00",
+        "n_hidden": 20,
+        "order_hash": "7d711e76ba91fb089b1682849f2aeac75bc365b6e870ef724c1c3c697c7e53b1"
+      },
+      {
+        "task_id": "lcb-atcoder-abc361_c",
+        "difficulty": "medium",
+        "shard": "test3.jsonl",
+        "contest_date": "2024-07-06T00:00:00",
+        "n_hidden": 28,
+        "order_hash": "a495b420111fd6f3fab5b944dd3600403a00fa6b70b433e12ad4c46029ec5e3e"
+      },
+      {
+        "task_id": "lcb-atcoder-abc361_b",
+        "difficulty": "medium",
+        "shard": "test3.jsonl",
+        "contest_date": "2024-07-06T00:00:00",
+        "n_hidden": 19,
+        "order_hash": "b0fc1a6d7445df29907bc76d30e995812d5e0f1616af9683216a844ef7e91e0b"
+      },
+      {
+        "task_id": "lcb-atcoder-abc358_d",
+        "difficulty": "medium",
+        "shard": "test3.jsonl",
+        "contest_date": "2024-06-15T00:00:00",
+        "n_hidden": 20,
+        "order_hash": "b4fc40580eaa3d36cb1436673e9a2b4e340c0109d0e6bda28c25a3bc8e476cf8"
+      }
+    ]
+  },
+  "reserved_summary": {
+    "n": 103,
+    "split": {
+      "easy": 31,
+      "medium": 25,
+      "hard": 47
+    },
+    "by_shard": {
+      "test3.jsonl": 10,
+      "test4.jsonl": 28,
+      "test5.jsonl": 62,
+      "test6.jsonl": 3
+    },
+    "contest_date_range": [
+      "2024-06-01",
+      "2025-03-15"
+    ]
+  },
+  "deviation": "test4 has only 8 screen-passing mediums (20 were intended), so 20-medium manifests need test3; 10 test3 mediums are reserved by the same hash rule.",
+  "candidate_manifests": {
+    "H-fresh": {
+      "note": "test5+test6 only: every unconsumed screen-passing easy and medium, the rest hard in hash order.",
+      "n": 60,
+      "split": {
+        "easy": 21,
+        "medium": 6,
+        "hard": 33
+      },
+      "by_shard": {
+        "test5.jsonl": 57,
+        "test6.jsonl": 3
+      },
+      "contest_date_range": [
+        "2024-09-22",
+        "2025-03-15"
+      ],
+      "tasks": [
+        {
+          "task_id": "lcb-atcoder-abc382_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-30T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "01589f7a96cc369017d36007dd786276c451fac5dbf673669e256f5036916687"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0fbe92a5b066136d410d2f724acf2e235b9684b8c794492a8d0973883afc4bd2"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 22,
+          "order_hash": "0fc63a23e12809c539860d618554df624023f6e45d0c94cea56448ece2c04ab0"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 14,
+          "order_hash": "1691b04c396cab23b3009fd2a5e124afc3efe734e7a1fc5996e0859bcc8dc7b7"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "240317b247736413252a5575dcf4362be212bba137e2f0dd9a3c9881b5545689"
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "28dc74daf0aa3b8d8c211028b0294261e0c61b4629534bba720daa189ef13900"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 14,
+          "order_hash": "2f9debd7aa3fc9ea1f25324006f453c4b1a6b2fd7bbaaa5ebd8ef2d261e822ee"
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3297c33cadb1f28d969ab65b580dfd7ea4614774883ecb882f452d32342fdb26"
+        },
+        {
+          "task_id": "lcb-atcoder-abc383_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-07T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "49deeb43f3665aa68209a7474df403d2f3ebd7cbeb017e3357770bf2ee98716c"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "5c5eb3815500c4003e21c752251e679eaba1193fcd59f86d156f05a9911e2d78"
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 20,
+          "order_hash": "5ef7dbb775b6c9929f2230645c1eeb040aceca838da9f738c6f9048587b17388"
+        },
+        {
+          "task_id": "lcb-atcoder-abc380_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-16T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "70fc8b59bc11c6625396977aa2f2147897ef2df392faf62a42c0fad8da01ef60"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 17,
+          "order_hash": "7e6d1a9bc0139466fa9218a29e534f8cdb69be0e4fc3a98429632ed7dfcef9d6"
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "8217fce25e6b490d7992543d950d4fc39889c2dcf4ea784ddc9df10c2d720aef"
+        },
+        {
+          "task_id": "lcb-atcoder-abc380_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-16T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "85ff80cbaa46999601eb870ff2e418c594c73eafb1b98a14ee73072d218d0c9b"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a4e7778ebe3eb08e089baa7630e6cff0436ac828f88089600f65d253348d98bf"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "b554904d32bdc0e75b16458be5130b5355f05ac2fa89c3ce40f3ada7fe459dfb"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "c76a2731df58d98314212651daa0a5ed667a914a824783e22289a16a35318d2e"
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "e971f2d4b1c476771f262aa1307b311cf42ea65ad5bc15b8458a480ae495789a"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "eac4706aa5f6a4b7f8d535c355cc17ecda028bab729e1898343df76fc557b2f0"
+        },
+        {
+          "task_id": "lcb-atcoder-abc382_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-30T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "f0fa7569e7af7e3667e8709eecca6c4e14d5afb25a52e5ce4a589b96f162c2ad"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_c",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 27,
+          "order_hash": "0e1da05c2860593c7017231bd5c5d74f39b06e578780d13471ed1df6df975d93"
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_a",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "2db886e8eb923e2d3f1a1d6afcea9495b4f342faa70a196e97f3b245b3f7c1e9"
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "7834d3193fb52e238b878b57da2a3f312a9c732bb0dfeb6f696fbcc0261c0f7c"
+        },
+        {
+          "task_id": "lcb-atcoder-abc376_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-19T00:00:00",
+          "n_hidden": 36,
+          "order_hash": "9e91b705fdee6db5935aa45d174d51e88bbb90e92ca13404e7240ef03c4e241d"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "f14f19c0878bac8f3e71254427b009362093c5682d642ce79a01c40311e473c6"
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 31,
+          "order_hash": "f6a98374c39d856ddb6b6815da7a276704bfd789493849686dc788a708c13fc2"
+        },
+        {
+          "task_id": "lcb-atcoder-abc392_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-02-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "008bd1809a04695a36943a52ff9b3b92c05e085bc56dd2b214b09d1101fe4f88"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "012c97c67bed3c6512d6c2a35e82ab0d3f5705d19866af62e32e7a5dc9787166"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0455d4dff3dd956bc9867b676b724abdd02e894f253b7d2c47041cba89c7c8a8"
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "09562d20b78f37be6c042af837a45e7ea53b1fa226cc3061c6c4e058e6e49c04"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0ae5aec64bddfbda3246df9a186bf06816391ddf11f06427996e2b63e5528a94"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_c",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "16dff3bcf06781bc109c44d983e4b206731ec1c015359f9ae26993d29d123a0d"
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "18d4cb61e5cd6e946f5a98c6737736d59380f34c904e03c48793de7e969f0d71"
+        },
+        {
+          "task_id": "lcb-atcoder-arc184_c",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-09-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "2247ef3a097f6e40653ad16c0dfcf87e47df98b0cb0e31ccafa5080b0ac86bf1"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "239fb5477ac08268fa32856f37c96ceb4096ecfe5c3b0e30f22f9fc55cc6082c"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "27b513a949912290dab9f049fc96bc3dead182c160ffc38da3d81654a4607a6e"
+        },
+        {
+          "task_id": "lcb-atcoder-arc184_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-09-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "35e9cedb83e9db95856809862cfb60344d7b1aecd179fe8e078bd3a3f04fc82c"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_a",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3a0652b09467ec6d702b692255b1ea0d337c20a42ac5a82f826c7fa1c2940f97"
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3de8f24eeec1ca1cd1c60ce6052fc5d8bd1d04ddf5ab0d4cc079ff6309d36f9b"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 37,
+          "order_hash": "3e9cc0ebdafc78994df66ed6a60a67f83977ff85f83c0d2b98dfa0ed174a6506"
+        },
+        {
+          "task_id": "lcb-atcoder-abc376_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-19T00:00:00",
+          "n_hidden": 34,
+          "order_hash": "40bd559e654d54c31407abeaa2928f60c2ec5a2b0d5d55112784195be155e624"
+        },
+        {
+          "task_id": "lcb-atcoder-abc383_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-07T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "4682192c85a27732a14ffa2897cdf61d88122f9809525080df22b62d58eaaa2a"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "4d1bcb7bb3330cb87fbc65fbe203b50f1a40048a5bb4b990a422fbda78e7955e"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 30,
+          "order_hash": "699821b0eae823e999244bb65c5a0f7a4ed24554ca50c7aacef58d01972824d6"
+        },
+        {
+          "task_id": "lcb-atcoder-arc187_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-17T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "74a2cd2ddca45e81b1d8f43b237559bbad53cd4d009c9322ab2eb2d51ccb2b5e"
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "74b9be349a3b56e7108eb14a971d324826b69037ff2fb7b2fd49309938366251"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "82648f1a7c9cc8d1a8579858fee0f715a5581229e3cd79ed26abdb3ca0cb9232"
+        },
+        {
+          "task_id": "lcb-atcoder-abc396_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-03-08T00:00:00",
+          "n_hidden": 33,
+          "order_hash": "9836f300e4e2a6980a91baf4b9cf483432dc578bd6df53300b53a2c25c55a9c9"
+        },
+        {
+          "task_id": "lcb-atcoder-abc397_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-03-15T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a11be9e06723b360f3dfbbb773aa07f798c4dd17156b9771e0d0952d644d8a0d"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a6d1273f1f379b83a9d1d64157f4b22a49ab5c2d9bfaa26373793bbec4709dc5"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a81262ec11664210ec81812e065371e1bf73e8a494f88d20f265bb0e7c606383"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "b2e39ee9c0ab4a2c2a2383e53503da72f8a51147c379b7fdc8db6be064a302a6"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "b976328a004cf99e2e408af9a2674f6b73c8a7d6c1d530fca528cbc86e388e23"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "bfeed93f2925851e675092f9ada43ec32c68a590b611d1072f68f16093278113"
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "c43d6282f6ab9c90528c88d058816fa4a5bbb9f8b26e0db06ebe4ac5399a394e"
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 48,
+          "order_hash": "c5e711da7cf74e2a211e9a1c6bf493336483ddec0982a3da07e0ac025d539345"
+        },
+        {
+          "task_id": "lcb-atcoder-abc380_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-16T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "cb9ba84bbabfa7a5b674582bb51253d5b3df9cd2d29ef50951a98e6485cd50b7"
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "e8fdd29af7b41e0dd911f9729c98ca10429c1858edfa0833b3954942b5f3dcaa"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "f24cfc20d3f09ce1d88ec803ca63bae8fa0d5ed492e823a8e09fb245a626fc8f"
+        }
+      ],
+      "replacement_order": {
+        "easy": [],
+        "medium": [],
+        "hard": [
+          "lcb-atcoder-abc378_g"
+        ]
+      }
+    },
+    "H-balanced": {
+      "note": "20/20/20: test5/test6 first in hash order, then reserved test4, then (mediums only) reserved test3.",
+      "n": 60,
+      "split": {
+        "easy": 20,
+        "medium": 20,
+        "hard": 20
+      },
+      "by_shard": {
+        "test3.jsonl": 6,
+        "test4.jsonl": 8,
+        "test5.jsonl": 45,
+        "test6.jsonl": 1
+      },
+      "contest_date_range": [
+        "2024-06-01",
+        "2025-02-08"
+      ],
+      "tasks": [
+        {
+          "task_id": "lcb-atcoder-abc382_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-30T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "01589f7a96cc369017d36007dd786276c451fac5dbf673669e256f5036916687"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0fbe92a5b066136d410d2f724acf2e235b9684b8c794492a8d0973883afc4bd2"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 22,
+          "order_hash": "0fc63a23e12809c539860d618554df624023f6e45d0c94cea56448ece2c04ab0"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 14,
+          "order_hash": "1691b04c396cab23b3009fd2a5e124afc3efe734e7a1fc5996e0859bcc8dc7b7"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "240317b247736413252a5575dcf4362be212bba137e2f0dd9a3c9881b5545689"
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "28dc74daf0aa3b8d8c211028b0294261e0c61b4629534bba720daa189ef13900"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 14,
+          "order_hash": "2f9debd7aa3fc9ea1f25324006f453c4b1a6b2fd7bbaaa5ebd8ef2d261e822ee"
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3297c33cadb1f28d969ab65b580dfd7ea4614774883ecb882f452d32342fdb26"
+        },
+        {
+          "task_id": "lcb-atcoder-abc383_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-07T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "49deeb43f3665aa68209a7474df403d2f3ebd7cbeb017e3357770bf2ee98716c"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "5c5eb3815500c4003e21c752251e679eaba1193fcd59f86d156f05a9911e2d78"
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 20,
+          "order_hash": "5ef7dbb775b6c9929f2230645c1eeb040aceca838da9f738c6f9048587b17388"
+        },
+        {
+          "task_id": "lcb-atcoder-abc380_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-16T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "70fc8b59bc11c6625396977aa2f2147897ef2df392faf62a42c0fad8da01ef60"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 17,
+          "order_hash": "7e6d1a9bc0139466fa9218a29e534f8cdb69be0e4fc3a98429632ed7dfcef9d6"
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "8217fce25e6b490d7992543d950d4fc39889c2dcf4ea784ddc9df10c2d720aef"
+        },
+        {
+          "task_id": "lcb-atcoder-abc380_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-16T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "85ff80cbaa46999601eb870ff2e418c594c73eafb1b98a14ee73072d218d0c9b"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a4e7778ebe3eb08e089baa7630e6cff0436ac828f88089600f65d253348d98bf"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "b554904d32bdc0e75b16458be5130b5355f05ac2fa89c3ce40f3ada7fe459dfb"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "c76a2731df58d98314212651daa0a5ed667a914a824783e22289a16a35318d2e"
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "e971f2d4b1c476771f262aa1307b311cf42ea65ad5bc15b8458a480ae495789a"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "eac4706aa5f6a4b7f8d535c355cc17ecda028bab729e1898343df76fc557b2f0"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_c",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 27,
+          "order_hash": "0e1da05c2860593c7017231bd5c5d74f39b06e578780d13471ed1df6df975d93"
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_a",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "2db886e8eb923e2d3f1a1d6afcea9495b4f342faa70a196e97f3b245b3f7c1e9"
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "7834d3193fb52e238b878b57da2a3f312a9c732bb0dfeb6f696fbcc0261c0f7c"
+        },
+        {
+          "task_id": "lcb-atcoder-abc376_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-19T00:00:00",
+          "n_hidden": 36,
+          "order_hash": "9e91b705fdee6db5935aa45d174d51e88bbb90e92ca13404e7240ef03c4e241d"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "f14f19c0878bac8f3e71254427b009362093c5682d642ce79a01c40311e473c6"
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 31,
+          "order_hash": "f6a98374c39d856ddb6b6815da7a276704bfd789493849686dc788a708c13fc2"
+        },
+        {
+          "task_id": "lcb-atcoder-abc370_d",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-09-07T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "204ab399121ff36bc885a0a8cbe1c5449b83e5d120692c93f0e7f76bdb91b2b4"
+        },
+        {
+          "task_id": "lcb-atcoder-abc368_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-24T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "42be0384ba5c51bab670f456489281a69c5b1eaf88bc1555b941176a61671fba"
+        },
+        {
+          "task_id": "lcb-atcoder-abc369_d",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-31T00:00:00",
+          "n_hidden": 25,
+          "order_hash": "57822e30caf2d5f43bbb92e403044fb57522772331f1603e24efc73eddc10b00"
+        },
+        {
+          "task_id": "lcb-atcoder-abc369_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-31T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "730693466b7b910d9b907b3c98c8619a5afd8999ef821d64dbc4c568311cae3b"
+        },
+        {
+          "task_id": "lcb-atcoder-abc367_d",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-17T00:00:00",
+          "n_hidden": 25,
+          "order_hash": "95950fc19a665872d6338898f723921e7e92f69e391d11bbb78721fbb8d5bfdf"
+        },
+        {
+          "task_id": "lcb-atcoder-arc181_a",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-04T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "b321ea9a13f8b90bf814ac992b5583a3b7aef3e14fb5f39163940e7c4ae37571"
+        },
+        {
+          "task_id": "lcb-atcoder-abc373_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-09-28T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "bbbb9be855202afd94813810429e41878163e8027014d1d9e1f27dd97c3c382d"
+        },
+        {
+          "task_id": "lcb-atcoder-abc371_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-09-14T00:00:00",
+          "n_hidden": 25,
+          "order_hash": "e9fbe692bf4016c5e89d1049d6159fdc865e8dabb0ae7af8a98b1641e015d8f2"
+        },
+        {
+          "task_id": "lcb-atcoder-abc358_c",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-06-15T00:00:00",
+          "n_hidden": 20,
+          "order_hash": "00602f101ab61d3cb6072d360062ae913dda9fe23788dca27ffa0aa5bc30c647"
+        },
+        {
+          "task_id": "lcb-atcoder-abc356_d",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-06-01T00:00:00",
+          "n_hidden": 28,
+          "order_hash": "2ccc17b44ee0cc9dd223856bd35618d2d588a6c9bd9dde60697da88ed73cead9"
+        },
+        {
+          "task_id": "lcb-atcoder-abc365_c",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-08-03T00:00:00",
+          "n_hidden": 20,
+          "order_hash": "47d445e2119dd8263b4fdd2c11d76d270b07260d1f1c05138a6e805ad8c1926c"
+        },
+        {
+          "task_id": "lcb-atcoder-abc363_c",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-07-20T00:00:00",
+          "n_hidden": 28,
+          "order_hash": "4bdae6a3551c5f0c7dd90a518a74d66df87af95c6bce4b78b5851eb3386a31bf"
+        },
+        {
+          "task_id": "lcb-atcoder-abc356_c",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-06-01T00:00:00",
+          "n_hidden": 28,
+          "order_hash": "50e6393248c26b557b465a95b1e9e131dfe2e57c5f423b575d48566b5ce1da71"
+        },
+        {
+          "task_id": "lcb-atcoder-abc365_d",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-08-03T00:00:00",
+          "n_hidden": 20,
+          "order_hash": "5c923fa8489de98936e52cb63664ae8018a4aae8b76b91e79aaa3db8e2f58484"
+        },
+        {
+          "task_id": "lcb-atcoder-abc392_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-02-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "008bd1809a04695a36943a52ff9b3b92c05e085bc56dd2b214b09d1101fe4f88"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "012c97c67bed3c6512d6c2a35e82ab0d3f5705d19866af62e32e7a5dc9787166"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0455d4dff3dd956bc9867b676b724abdd02e894f253b7d2c47041cba89c7c8a8"
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "09562d20b78f37be6c042af837a45e7ea53b1fa226cc3061c6c4e058e6e49c04"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0ae5aec64bddfbda3246df9a186bf06816391ddf11f06427996e2b63e5528a94"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_c",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "16dff3bcf06781bc109c44d983e4b206731ec1c015359f9ae26993d29d123a0d"
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "18d4cb61e5cd6e946f5a98c6737736d59380f34c904e03c48793de7e969f0d71"
+        },
+        {
+          "task_id": "lcb-atcoder-arc184_c",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-09-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "2247ef3a097f6e40653ad16c0dfcf87e47df98b0cb0e31ccafa5080b0ac86bf1"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "239fb5477ac08268fa32856f37c96ceb4096ecfe5c3b0e30f22f9fc55cc6082c"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "27b513a949912290dab9f049fc96bc3dead182c160ffc38da3d81654a4607a6e"
+        },
+        {
+          "task_id": "lcb-atcoder-arc184_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-09-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "35e9cedb83e9db95856809862cfb60344d7b1aecd179fe8e078bd3a3f04fc82c"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_a",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3a0652b09467ec6d702b692255b1ea0d337c20a42ac5a82f826c7fa1c2940f97"
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3de8f24eeec1ca1cd1c60ce6052fc5d8bd1d04ddf5ab0d4cc079ff6309d36f9b"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 37,
+          "order_hash": "3e9cc0ebdafc78994df66ed6a60a67f83977ff85f83c0d2b98dfa0ed174a6506"
+        },
+        {
+          "task_id": "lcb-atcoder-abc376_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-19T00:00:00",
+          "n_hidden": 34,
+          "order_hash": "40bd559e654d54c31407abeaa2928f60c2ec5a2b0d5d55112784195be155e624"
+        },
+        {
+          "task_id": "lcb-atcoder-abc383_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-07T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "4682192c85a27732a14ffa2897cdf61d88122f9809525080df22b62d58eaaa2a"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "4d1bcb7bb3330cb87fbc65fbe203b50f1a40048a5bb4b990a422fbda78e7955e"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 30,
+          "order_hash": "699821b0eae823e999244bb65c5a0f7a4ed24554ca50c7aacef58d01972824d6"
+        },
+        {
+          "task_id": "lcb-atcoder-arc187_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-17T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "74a2cd2ddca45e81b1d8f43b237559bbad53cd4d009c9322ab2eb2d51ccb2b5e"
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "74b9be349a3b56e7108eb14a971d324826b69037ff2fb7b2fd49309938366251"
+        }
+      ],
+      "replacement_order": {
+        "easy": [
+          "lcb-atcoder-abc382_b",
+          "lcb-atcoder-abc373_b",
+          "lcb-atcoder-abc366_a",
+          "lcb-atcoder-abc367_a",
+          "lcb-atcoder-abc371_b",
+          "lcb-atcoder-abc368_b",
+          "lcb-atcoder-abc370_b",
+          "lcb-atcoder-abc369_b",
+          "lcb-atcoder-abc372_a",
+          "lcb-atcoder-abc366_b",
+          "lcb-atcoder-abc373_a"
+        ],
+        "medium": [
+          "lcb-atcoder-abc364_c",
+          "lcb-atcoder-abc361_c",
+          "lcb-atcoder-abc361_b",
+          "lcb-atcoder-abc358_d"
+        ],
+        "hard": [
+          "lcb-atcoder-abc374_f",
+          "lcb-atcoder-abc396_g",
+          "lcb-atcoder-abc397_g",
+          "lcb-atcoder-abc381_e",
+          "lcb-atcoder-abc381_d",
+          "lcb-atcoder-abc378_f",
+          "lcb-atcoder-abc386_f",
+          "lcb-atcoder-abc386_e",
+          "lcb-atcoder-arc186_d",
+          "lcb-atcoder-abc375_e",
+          "lcb-atcoder-abc380_e",
+          "lcb-atcoder-arc189_d",
+          "lcb-atcoder-abc374_g",
+          "lcb-atcoder-abc378_g",
+          "lcb-atcoder-abc368_f",
+          "lcb-atcoder-arc182_c",
+          "lcb-atcoder-arc183_c",
+          "lcb-atcoder-abc368_d",
+          "lcb-atcoder-arc182_a",
+          "lcb-atcoder-abc369_e",
+          "lcb-atcoder-abc373_f",
+          "lcb-atcoder-abc370_f",
+          "lcb-atcoder-abc366_e",
+          "lcb-atcoder-arc183_b"
+        ]
+      }
+    },
+    "H-recent": {
+      "note": "No test3: test4-test6 only, as many mediums as exist there; test5/test6 first.",
+      "n": 60,
+      "split": {
+        "easy": 20,
+        "medium": 14,
+        "hard": 26
+      },
+      "by_shard": {
+        "test4.jsonl": 8,
+        "test5.jsonl": 49,
+        "test6.jsonl": 3
+      },
+      "contest_date_range": [
+        "2024-08-04",
+        "2025-03-15"
+      ],
+      "tasks": [
+        {
+          "task_id": "lcb-atcoder-abc382_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-30T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "01589f7a96cc369017d36007dd786276c451fac5dbf673669e256f5036916687"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0fbe92a5b066136d410d2f724acf2e235b9684b8c794492a8d0973883afc4bd2"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 22,
+          "order_hash": "0fc63a23e12809c539860d618554df624023f6e45d0c94cea56448ece2c04ab0"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 14,
+          "order_hash": "1691b04c396cab23b3009fd2a5e124afc3efe734e7a1fc5996e0859bcc8dc7b7"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "240317b247736413252a5575dcf4362be212bba137e2f0dd9a3c9881b5545689"
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "28dc74daf0aa3b8d8c211028b0294261e0c61b4629534bba720daa189ef13900"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 14,
+          "order_hash": "2f9debd7aa3fc9ea1f25324006f453c4b1a6b2fd7bbaaa5ebd8ef2d261e822ee"
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3297c33cadb1f28d969ab65b580dfd7ea4614774883ecb882f452d32342fdb26"
+        },
+        {
+          "task_id": "lcb-atcoder-abc383_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-07T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "49deeb43f3665aa68209a7474df403d2f3ebd7cbeb017e3357770bf2ee98716c"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "5c5eb3815500c4003e21c752251e679eaba1193fcd59f86d156f05a9911e2d78"
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 20,
+          "order_hash": "5ef7dbb775b6c9929f2230645c1eeb040aceca838da9f738c6f9048587b17388"
+        },
+        {
+          "task_id": "lcb-atcoder-abc380_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-16T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "70fc8b59bc11c6625396977aa2f2147897ef2df392faf62a42c0fad8da01ef60"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 17,
+          "order_hash": "7e6d1a9bc0139466fa9218a29e534f8cdb69be0e4fc3a98429632ed7dfcef9d6"
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "8217fce25e6b490d7992543d950d4fc39889c2dcf4ea784ddc9df10c2d720aef"
+        },
+        {
+          "task_id": "lcb-atcoder-abc380_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-16T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "85ff80cbaa46999601eb870ff2e418c594c73eafb1b98a14ee73072d218d0c9b"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a4e7778ebe3eb08e089baa7630e6cff0436ac828f88089600f65d253348d98bf"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "b554904d32bdc0e75b16458be5130b5355f05ac2fa89c3ce40f3ada7fe459dfb"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "c76a2731df58d98314212651daa0a5ed667a914a824783e22289a16a35318d2e"
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "e971f2d4b1c476771f262aa1307b311cf42ea65ad5bc15b8458a480ae495789a"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "eac4706aa5f6a4b7f8d535c355cc17ecda028bab729e1898343df76fc557b2f0"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_c",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 27,
+          "order_hash": "0e1da05c2860593c7017231bd5c5d74f39b06e578780d13471ed1df6df975d93"
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_a",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "2db886e8eb923e2d3f1a1d6afcea9495b4f342faa70a196e97f3b245b3f7c1e9"
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "7834d3193fb52e238b878b57da2a3f312a9c732bb0dfeb6f696fbcc0261c0f7c"
+        },
+        {
+          "task_id": "lcb-atcoder-abc376_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-19T00:00:00",
+          "n_hidden": 36,
+          "order_hash": "9e91b705fdee6db5935aa45d174d51e88bbb90e92ca13404e7240ef03c4e241d"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "f14f19c0878bac8f3e71254427b009362093c5682d642ce79a01c40311e473c6"
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 31,
+          "order_hash": "f6a98374c39d856ddb6b6815da7a276704bfd789493849686dc788a708c13fc2"
+        },
+        {
+          "task_id": "lcb-atcoder-abc370_d",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-09-07T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "204ab399121ff36bc885a0a8cbe1c5449b83e5d120692c93f0e7f76bdb91b2b4"
+        },
+        {
+          "task_id": "lcb-atcoder-abc368_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-24T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "42be0384ba5c51bab670f456489281a69c5b1eaf88bc1555b941176a61671fba"
+        },
+        {
+          "task_id": "lcb-atcoder-abc369_d",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-31T00:00:00",
+          "n_hidden": 25,
+          "order_hash": "57822e30caf2d5f43bbb92e403044fb57522772331f1603e24efc73eddc10b00"
+        },
+        {
+          "task_id": "lcb-atcoder-abc369_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-31T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "730693466b7b910d9b907b3c98c8619a5afd8999ef821d64dbc4c568311cae3b"
+        },
+        {
+          "task_id": "lcb-atcoder-abc367_d",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-17T00:00:00",
+          "n_hidden": 25,
+          "order_hash": "95950fc19a665872d6338898f723921e7e92f69e391d11bbb78721fbb8d5bfdf"
+        },
+        {
+          "task_id": "lcb-atcoder-arc181_a",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-04T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "b321ea9a13f8b90bf814ac992b5583a3b7aef3e14fb5f39163940e7c4ae37571"
+        },
+        {
+          "task_id": "lcb-atcoder-abc373_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-09-28T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "bbbb9be855202afd94813810429e41878163e8027014d1d9e1f27dd97c3c382d"
+        },
+        {
+          "task_id": "lcb-atcoder-abc371_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-09-14T00:00:00",
+          "n_hidden": 25,
+          "order_hash": "e9fbe692bf4016c5e89d1049d6159fdc865e8dabb0ae7af8a98b1641e015d8f2"
+        },
+        {
+          "task_id": "lcb-atcoder-abc392_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-02-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "008bd1809a04695a36943a52ff9b3b92c05e085bc56dd2b214b09d1101fe4f88"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "012c97c67bed3c6512d6c2a35e82ab0d3f5705d19866af62e32e7a5dc9787166"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0455d4dff3dd956bc9867b676b724abdd02e894f253b7d2c47041cba89c7c8a8"
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "09562d20b78f37be6c042af837a45e7ea53b1fa226cc3061c6c4e058e6e49c04"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0ae5aec64bddfbda3246df9a186bf06816391ddf11f06427996e2b63e5528a94"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_c",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "16dff3bcf06781bc109c44d983e4b206731ec1c015359f9ae26993d29d123a0d"
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "18d4cb61e5cd6e946f5a98c6737736d59380f34c904e03c48793de7e969f0d71"
+        },
+        {
+          "task_id": "lcb-atcoder-arc184_c",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-09-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "2247ef3a097f6e40653ad16c0dfcf87e47df98b0cb0e31ccafa5080b0ac86bf1"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "239fb5477ac08268fa32856f37c96ceb4096ecfe5c3b0e30f22f9fc55cc6082c"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "27b513a949912290dab9f049fc96bc3dead182c160ffc38da3d81654a4607a6e"
+        },
+        {
+          "task_id": "lcb-atcoder-arc184_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-09-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "35e9cedb83e9db95856809862cfb60344d7b1aecd179fe8e078bd3a3f04fc82c"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_a",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3a0652b09467ec6d702b692255b1ea0d337c20a42ac5a82f826c7fa1c2940f97"
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3de8f24eeec1ca1cd1c60ce6052fc5d8bd1d04ddf5ab0d4cc079ff6309d36f9b"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 37,
+          "order_hash": "3e9cc0ebdafc78994df66ed6a60a67f83977ff85f83c0d2b98dfa0ed174a6506"
+        },
+        {
+          "task_id": "lcb-atcoder-abc376_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-19T00:00:00",
+          "n_hidden": 34,
+          "order_hash": "40bd559e654d54c31407abeaa2928f60c2ec5a2b0d5d55112784195be155e624"
+        },
+        {
+          "task_id": "lcb-atcoder-abc383_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-07T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "4682192c85a27732a14ffa2897cdf61d88122f9809525080df22b62d58eaaa2a"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "4d1bcb7bb3330cb87fbc65fbe203b50f1a40048a5bb4b990a422fbda78e7955e"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 30,
+          "order_hash": "699821b0eae823e999244bb65c5a0f7a4ed24554ca50c7aacef58d01972824d6"
+        },
+        {
+          "task_id": "lcb-atcoder-arc187_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-17T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "74a2cd2ddca45e81b1d8f43b237559bbad53cd4d009c9322ab2eb2d51ccb2b5e"
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "74b9be349a3b56e7108eb14a971d324826b69037ff2fb7b2fd49309938366251"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "82648f1a7c9cc8d1a8579858fee0f715a5581229e3cd79ed26abdb3ca0cb9232"
+        },
+        {
+          "task_id": "lcb-atcoder-abc396_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-03-08T00:00:00",
+          "n_hidden": 33,
+          "order_hash": "9836f300e4e2a6980a91baf4b9cf483432dc578bd6df53300b53a2c25c55a9c9"
+        },
+        {
+          "task_id": "lcb-atcoder-abc397_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-03-15T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a11be9e06723b360f3dfbbb773aa07f798c4dd17156b9771e0d0952d644d8a0d"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a6d1273f1f379b83a9d1d64157f4b22a49ab5c2d9bfaa26373793bbec4709dc5"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a81262ec11664210ec81812e065371e1bf73e8a494f88d20f265bb0e7c606383"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "b2e39ee9c0ab4a2c2a2383e53503da72f8a51147c379b7fdc8db6be064a302a6"
+        }
+      ],
+      "replacement_order": {
+        "easy": [
+          "lcb-atcoder-abc382_b",
+          "lcb-atcoder-abc373_b",
+          "lcb-atcoder-abc366_a",
+          "lcb-atcoder-abc367_a",
+          "lcb-atcoder-abc371_b",
+          "lcb-atcoder-abc368_b",
+          "lcb-atcoder-abc370_b",
+          "lcb-atcoder-abc369_b",
+          "lcb-atcoder-abc372_a",
+          "lcb-atcoder-abc366_b",
+          "lcb-atcoder-abc373_a"
+        ],
+        "medium": [],
+        "hard": [
+          "lcb-atcoder-abc386_f",
+          "lcb-atcoder-abc386_e",
+          "lcb-atcoder-arc186_d",
+          "lcb-atcoder-abc375_e",
+          "lcb-atcoder-abc380_e",
+          "lcb-atcoder-arc189_d",
+          "lcb-atcoder-abc374_g",
+          "lcb-atcoder-abc378_g",
+          "lcb-atcoder-abc368_f",
+          "lcb-atcoder-arc182_c",
+          "lcb-atcoder-arc183_c",
+          "lcb-atcoder-abc368_d",
+          "lcb-atcoder-arc182_a",
+          "lcb-atcoder-abc369_e",
+          "lcb-atcoder-abc373_f",
+          "lcb-atcoder-abc370_f",
+          "lcb-atcoder-abc366_e",
+          "lcb-atcoder-arc183_b"
+        ]
+      }
+    },
+    "H-hard-heavy": {
+      "note": "10/20/30: test5/test6 first in hash order, then reserved test4, then (mediums only) reserved test3.",
+      "n": 60,
+      "split": {
+        "easy": 10,
+        "medium": 20,
+        "hard": 30
+      },
+      "by_shard": {
+        "test3.jsonl": 6,
+        "test4.jsonl": 8,
+        "test5.jsonl": 43,
+        "test6.jsonl": 3
+      },
+      "contest_date_range": [
+        "2024-06-01",
+        "2025-03-15"
+      ],
+      "tasks": [
+        {
+          "task_id": "lcb-atcoder-abc382_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-30T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "01589f7a96cc369017d36007dd786276c451fac5dbf673669e256f5036916687"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0fbe92a5b066136d410d2f724acf2e235b9684b8c794492a8d0973883afc4bd2"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 22,
+          "order_hash": "0fc63a23e12809c539860d618554df624023f6e45d0c94cea56448ece2c04ab0"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 14,
+          "order_hash": "1691b04c396cab23b3009fd2a5e124afc3efe734e7a1fc5996e0859bcc8dc7b7"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "240317b247736413252a5575dcf4362be212bba137e2f0dd9a3c9881b5545689"
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "28dc74daf0aa3b8d8c211028b0294261e0c61b4629534bba720daa189ef13900"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 14,
+          "order_hash": "2f9debd7aa3fc9ea1f25324006f453c4b1a6b2fd7bbaaa5ebd8ef2d261e822ee"
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3297c33cadb1f28d969ab65b580dfd7ea4614774883ecb882f452d32342fdb26"
+        },
+        {
+          "task_id": "lcb-atcoder-abc383_a",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-07T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "49deeb43f3665aa68209a7474df403d2f3ebd7cbeb017e3357770bf2ee98716c"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_b",
+          "difficulty": "easy",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "5c5eb3815500c4003e21c752251e679eaba1193fcd59f86d156f05a9911e2d78"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_c",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 27,
+          "order_hash": "0e1da05c2860593c7017231bd5c5d74f39b06e578780d13471ed1df6df975d93"
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_a",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "2db886e8eb923e2d3f1a1d6afcea9495b4f342faa70a196e97f3b245b3f7c1e9"
+        },
+        {
+          "task_id": "lcb-atcoder-abc379_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-09T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "7834d3193fb52e238b878b57da2a3f312a9c732bb0dfeb6f696fbcc0261c0f7c"
+        },
+        {
+          "task_id": "lcb-atcoder-abc376_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-19T00:00:00",
+          "n_hidden": 36,
+          "order_hash": "9e91b705fdee6db5935aa45d174d51e88bbb90e92ca13404e7240ef03c4e241d"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "f14f19c0878bac8f3e71254427b009362093c5682d642ce79a01c40311e473c6"
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_d",
+          "difficulty": "medium",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 31,
+          "order_hash": "f6a98374c39d856ddb6b6815da7a276704bfd789493849686dc788a708c13fc2"
+        },
+        {
+          "task_id": "lcb-atcoder-abc370_d",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-09-07T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "204ab399121ff36bc885a0a8cbe1c5449b83e5d120692c93f0e7f76bdb91b2b4"
+        },
+        {
+          "task_id": "lcb-atcoder-abc368_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-24T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "42be0384ba5c51bab670f456489281a69c5b1eaf88bc1555b941176a61671fba"
+        },
+        {
+          "task_id": "lcb-atcoder-abc369_d",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-31T00:00:00",
+          "n_hidden": 25,
+          "order_hash": "57822e30caf2d5f43bbb92e403044fb57522772331f1603e24efc73eddc10b00"
+        },
+        {
+          "task_id": "lcb-atcoder-abc369_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-31T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "730693466b7b910d9b907b3c98c8619a5afd8999ef821d64dbc4c568311cae3b"
+        },
+        {
+          "task_id": "lcb-atcoder-abc367_d",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-17T00:00:00",
+          "n_hidden": 25,
+          "order_hash": "95950fc19a665872d6338898f723921e7e92f69e391d11bbb78721fbb8d5bfdf"
+        },
+        {
+          "task_id": "lcb-atcoder-arc181_a",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-08-04T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "b321ea9a13f8b90bf814ac992b5583a3b7aef3e14fb5f39163940e7c4ae37571"
+        },
+        {
+          "task_id": "lcb-atcoder-abc373_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-09-28T00:00:00",
+          "n_hidden": 18,
+          "order_hash": "bbbb9be855202afd94813810429e41878163e8027014d1d9e1f27dd97c3c382d"
+        },
+        {
+          "task_id": "lcb-atcoder-abc371_c",
+          "difficulty": "medium",
+          "shard": "test4.jsonl",
+          "contest_date": "2024-09-14T00:00:00",
+          "n_hidden": 25,
+          "order_hash": "e9fbe692bf4016c5e89d1049d6159fdc865e8dabb0ae7af8a98b1641e015d8f2"
+        },
+        {
+          "task_id": "lcb-atcoder-abc358_c",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-06-15T00:00:00",
+          "n_hidden": 20,
+          "order_hash": "00602f101ab61d3cb6072d360062ae913dda9fe23788dca27ffa0aa5bc30c647"
+        },
+        {
+          "task_id": "lcb-atcoder-abc356_d",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-06-01T00:00:00",
+          "n_hidden": 28,
+          "order_hash": "2ccc17b44ee0cc9dd223856bd35618d2d588a6c9bd9dde60697da88ed73cead9"
+        },
+        {
+          "task_id": "lcb-atcoder-abc365_c",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-08-03T00:00:00",
+          "n_hidden": 20,
+          "order_hash": "47d445e2119dd8263b4fdd2c11d76d270b07260d1f1c05138a6e805ad8c1926c"
+        },
+        {
+          "task_id": "lcb-atcoder-abc363_c",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-07-20T00:00:00",
+          "n_hidden": 28,
+          "order_hash": "4bdae6a3551c5f0c7dd90a518a74d66df87af95c6bce4b78b5851eb3386a31bf"
+        },
+        {
+          "task_id": "lcb-atcoder-abc356_c",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-06-01T00:00:00",
+          "n_hidden": 28,
+          "order_hash": "50e6393248c26b557b465a95b1e9e131dfe2e57c5f423b575d48566b5ce1da71"
+        },
+        {
+          "task_id": "lcb-atcoder-abc365_d",
+          "difficulty": "medium",
+          "shard": "test3.jsonl",
+          "contest_date": "2024-08-03T00:00:00",
+          "n_hidden": 20,
+          "order_hash": "5c923fa8489de98936e52cb63664ae8018a4aae8b76b91e79aaa3db8e2f58484"
+        },
+        {
+          "task_id": "lcb-atcoder-abc392_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-02-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "008bd1809a04695a36943a52ff9b3b92c05e085bc56dd2b214b09d1101fe4f88"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "012c97c67bed3c6512d6c2a35e82ab0d3f5705d19866af62e32e7a5dc9787166"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0455d4dff3dd956bc9867b676b724abdd02e894f253b7d2c47041cba89c7c8a8"
+        },
+        {
+          "task_id": "lcb-atcoder-arc189_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-08T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "09562d20b78f37be6c042af837a45e7ea53b1fa226cc3061c6c4e058e6e49c04"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "0ae5aec64bddfbda3246df9a186bf06816391ddf11f06427996e2b63e5528a94"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_c",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "16dff3bcf06781bc109c44d983e4b206731ec1c015359f9ae26993d29d123a0d"
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "18d4cb61e5cd6e946f5a98c6737736d59380f34c904e03c48793de7e969f0d71"
+        },
+        {
+          "task_id": "lcb-atcoder-arc184_c",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-09-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "2247ef3a097f6e40653ad16c0dfcf87e47df98b0cb0e31ccafa5080b0ac86bf1"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "239fb5477ac08268fa32856f37c96ceb4096ecfe5c3b0e30f22f9fc55cc6082c"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "27b513a949912290dab9f049fc96bc3dead182c160ffc38da3d81654a4607a6e"
+        },
+        {
+          "task_id": "lcb-atcoder-arc184_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-09-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "35e9cedb83e9db95856809862cfb60344d7b1aecd179fe8e078bd3a3f04fc82c"
+        },
+        {
+          "task_id": "lcb-atcoder-arc188_a",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-23T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3a0652b09467ec6d702b692255b1ea0d337c20a42ac5a82f826c7fa1c2940f97"
+        },
+        {
+          "task_id": "lcb-atcoder-abc385_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-21T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "3de8f24eeec1ca1cd1c60ce6052fc5d8bd1d04ddf5ab0d4cc079ff6309d36f9b"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 37,
+          "order_hash": "3e9cc0ebdafc78994df66ed6a60a67f83977ff85f83c0d2b98dfa0ed174a6506"
+        },
+        {
+          "task_id": "lcb-atcoder-abc376_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-19T00:00:00",
+          "n_hidden": 34,
+          "order_hash": "40bd559e654d54c31407abeaa2928f60c2ec5a2b0d5d55112784195be155e624"
+        },
+        {
+          "task_id": "lcb-atcoder-abc383_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-07T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "4682192c85a27732a14ffa2897cdf61d88122f9809525080df22b62d58eaaa2a"
+        },
+        {
+          "task_id": "lcb-atcoder-abc377_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-26T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "4d1bcb7bb3330cb87fbc65fbe203b50f1a40048a5bb4b990a422fbda78e7955e"
+        },
+        {
+          "task_id": "lcb-atcoder-abc384_g",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-14T00:00:00",
+          "n_hidden": 30,
+          "order_hash": "699821b0eae823e999244bb65c5a0f7a4ed24554ca50c7aacef58d01972824d6"
+        },
+        {
+          "task_id": "lcb-atcoder-arc187_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-17T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "74a2cd2ddca45e81b1d8f43b237559bbad53cd4d009c9322ab2eb2d51ccb2b5e"
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_b",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "74b9be349a3b56e7108eb14a971d324826b69037ff2fb7b2fd49309938366251"
+        },
+        {
+          "task_id": "lcb-atcoder-abc374_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-05T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "82648f1a7c9cc8d1a8579858fee0f715a5581229e3cd79ed26abdb3ca0cb9232"
+        },
+        {
+          "task_id": "lcb-atcoder-abc396_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-03-08T00:00:00",
+          "n_hidden": 33,
+          "order_hash": "9836f300e4e2a6980a91baf4b9cf483432dc578bd6df53300b53a2c25c55a9c9"
+        },
+        {
+          "task_id": "lcb-atcoder-abc397_g",
+          "difficulty": "hard",
+          "shard": "test6.jsonl",
+          "contest_date": "2025-03-15T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a11be9e06723b360f3dfbbb773aa07f798c4dd17156b9771e0d0952d644d8a0d"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a6d1273f1f379b83a9d1d64157f4b22a49ab5c2d9bfaa26373793bbec4709dc5"
+        },
+        {
+          "task_id": "lcb-atcoder-abc381_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-22T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "a81262ec11664210ec81812e065371e1bf73e8a494f88d20f265bb0e7c606383"
+        },
+        {
+          "task_id": "lcb-atcoder-abc378_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-11-02T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "b2e39ee9c0ab4a2c2a2383e53503da72f8a51147c379b7fdc8db6be064a302a6"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_f",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "b976328a004cf99e2e408af9a2674f6b73c8a7d6c1d530fca528cbc86e388e23"
+        },
+        {
+          "task_id": "lcb-atcoder-abc386_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-12-28T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "bfeed93f2925851e675092f9ada43ec32c68a590b611d1072f68f16093278113"
+        },
+        {
+          "task_id": "lcb-atcoder-arc186_d",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-27T00:00:00",
+          "n_hidden": 40,
+          "order_hash": "c43d6282f6ab9c90528c88d058816fa4a5bbb9f8b26e0db06ebe4ac5399a394e"
+        },
+        {
+          "task_id": "lcb-atcoder-abc375_e",
+          "difficulty": "hard",
+          "shard": "test5.jsonl",
+          "contest_date": "2024-10-12T00:00:00",
+          "n_hidden": 48,
+          "order_hash": "c5e711da7cf74e2a211e9a1c6bf493336483ddec0982a3da07e0ac025d539345"
+        }
+      ],
+      "replacement_order": {
+        "easy": [
+          "lcb-atcoder-abc375_a",
+          "lcb-atcoder-abc380_a",
+          "lcb-atcoder-abc374_a",
+          "lcb-atcoder-abc385_a",
+          "lcb-atcoder-abc380_b",
+          "lcb-atcoder-abc384_a",
+          "lcb-atcoder-abc378_a",
+          "lcb-atcoder-abc381_a",
+          "lcb-atcoder-abc379_a",
+          "lcb-atcoder-abc386_a",
+          "lcb-atcoder-abc382_b",
+          "lcb-atcoder-abc373_b",
+          "lcb-atcoder-abc366_a",
+          "lcb-atcoder-abc367_a",
+          "lcb-atcoder-abc371_b",
+          "lcb-atcoder-abc368_b",
+          "lcb-atcoder-abc370_b",
+          "lcb-atcoder-abc369_b",
+          "lcb-atcoder-abc372_a",
+          "lcb-atcoder-abc366_b",
+          "lcb-atcoder-abc373_a"
+        ],
+        "medium": [
+          "lcb-atcoder-abc364_c",
+          "lcb-atcoder-abc361_c",
+          "lcb-atcoder-abc361_b",
+          "lcb-atcoder-abc358_d"
+        ],
+        "hard": [
+          "lcb-atcoder-abc380_e",
+          "lcb-atcoder-arc189_d",
+          "lcb-atcoder-abc374_g",
+          "lcb-atcoder-abc378_g",
+          "lcb-atcoder-abc368_f",
+          "lcb-atcoder-arc182_c",
+          "lcb-atcoder-arc183_c",
+          "lcb-atcoder-abc368_d",
+          "lcb-atcoder-arc182_a",
+          "lcb-atcoder-abc369_e",
+          "lcb-atcoder-abc373_f",
+          "lcb-atcoder-abc370_f",
+          "lcb-atcoder-abc366_e",
+          "lcb-atcoder-arc183_b"
+        ]
+      }
+    }
+  },
+  "chosen_manifest": null,
+  "caveats": [
+    "Unexposed means: no record of use in this repository or under <STUDY_ROOT> on this host. Work on other machines without a committed record cannot be excluded.",
+    "Training contamination of qwen3.5:9b (and of the frontier model) is unknown for every shard; older contests (test4) are plausibly at higher risk than test5/test6. Project exposure and training contamination are different things.",
+    "The output-size screen does not validate hidden INPUTS against statement constraints."
+  ],
+  "notes": {
+    "reservation_commit": "6a987b4553432766f7ff88d5682372018e7a45d7",
+    "reservation_commit_time": "2026-12-09T04:10:47Z",
+    "branch": "fg3-pool-impl",
+    "recorded_utc": "2026-12-09T04:10:53Z",
+    "pushed_before_pilot_draw": true
+  }
+}

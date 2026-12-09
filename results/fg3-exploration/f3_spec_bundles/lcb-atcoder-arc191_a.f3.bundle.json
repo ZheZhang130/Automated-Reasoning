@@ -1,0 +1,53 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-arc191_a",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "3542e112fa6993209a1ec678bfd5e922b0509ecf374ff5448ca06798ae46f6fe",
+  "messages_sha256": "5b2116dee22ee57f639d7cbe06bae5a27e92c6c1b9038d0a42f31339a9a382f5",
+  "properties_md": "POST-1: The output contains exactly one whitespace-delimited token consisting of exactly N digits from 1 through 9.\nPOST-2: The output contains the last digit of T, because the final operation writes that digit and no later operation can overwrite it.\nPOST-3: At most min(N, M) positions in the output differ from the corresponding positions in S.\nPOST-4: For each digit d, the number of positions that changed from a different digit in S to d in the output is at most the number of occurrences of d in T.\nPOST-5: The output is lexicographically at least the string obtained by applying all M replacements to any one fixed position of S.",
+  "properties": {
+    "POST-1": "The output contains exactly one whitespace-delimited token consisting of exactly N digits from 1 through 9.",
+    "POST-2": "The output contains the last digit of T, because the final operation writes that digit and no later operation can overwrite it.",
+    "POST-3": "At most min(N, M) positions in the output differ from the corresponding positions in S.",
+    "POST-4": "For each digit d, the number of positions that changed from a different digit in S to d in the output is at most the number of occurrences of d in T.",
+    "POST-5": "The output is lexicographically at least the string obtained by applying all M replacements to any one fixed position of S."
+  },
+  "properties_sha256": "a7f5e79c47ab5043dde4e386f6afb427bb5aaf7fc3a0e15d2ea44a7c366acbcd",
+  "module_code": "import itertools\nimport random\nimport re\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.splitlines()\n    if len(lines) != 3:\n        return False\n    dims = lines[0].split()\n    if len(dims) != 2:\n        return False\n    sizes = []\n    for token in dims:\n        if re.fullmatch(r\"\\+?[0-9]+\", token) is None:\n            return False\n        digits = token.lstrip(\"+\").lstrip(\"0\")\n        if not digits or len(digits) > 7:\n            return False\n        size = int(digits)\n        if size > 10**6:\n            return False\n        sizes.append(size)\n    return all(len(s) == k and re.fullmatch(r\"[1-9]+\", s) is not None\n               for s, k in zip(lines[1:], sizes))\n\ndef _encode(s, t):\n    return f\"{len(s)} {len(t)}\\n{s}\\n{t}\\n\"\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [(\"1\", \"9\"), (\"9\", \"1\"), (\"9\", \"91919\"), (\"99999\", \"1\"),\n             (\"11111\", \"99999\"), (\"5555\", \"55555\"), (\"191\", \"325\")]\n    result = []\n    for i in range(n):\n        if i < len(cases):\n            s, t = cases[i]\n        else:\n            alphabet = rng.choice((\"19\", \"345\", \"123456789\"))\n            s = \"\".join(rng.choices(alphabet, k=rng.randint(1, 5)))\n            t = \"\".join(rng.choices(alphabet, k=rng.randint(1, 5)))\n        result.append(_encode(s, t))\n    return result\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    k = 10**6\n    return [_encode(\"1\" * k, \"9\" * (k - 1) + \"1\"),\n            _encode(\"\".join(rng.choices(\"123456789\", k=k)),\n                    \"\".join(rng.choices(\"123456789\", k=k)))]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    _, s, t = inp.splitlines()\n    tokens = out.split()\n    if (len(tokens) != 1 or len(tokens[0]) != len(s)\n            or re.fullmatch(r\"[1-9]+\", tokens[0]) is None):\n        return [(\"POST-1\", \"expected one token of N digits from 1 to 9\")]\n    a = tokens[0]\n    errors = []\n    if t[-1] not in a:\n        errors.append((\"POST-2\", \"missing final replacement digit\"))\n    changed = [y for x, y in zip(s, a) if x != y]\n    if len(changed) > min(len(s), len(t)):\n        errors.append((\"POST-3\", \"too many changed positions\"))\n    if any(changed.count(d) > t.count(d) for d in \"123456789\"):\n        errors.append((\"POST-4\", \"too many changes to a digit\"))\n    # Compare the best single-position replacement without building N strings.\n    d = t[-1]\n    i = next((i for i, x in enumerate(s) if x < d), -1)\n    if i == -1 and d not in s:\n        i = len(s) - 1\n    baseline = s if i == -1 else s[:i] + d + s[i + 1:]\n    if a < baseline:\n        errors.append((\"POST-5\", \"below a single-position replacement result\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    _, s, t = inp.splitlines()\n    n, m = len(s), len(t)\n    if n + m > 100 or n**m > 10000:\n        return None\n    best = \"\"\n    for positions in itertools.product(range(n), repeat=m):\n        a = list(s)\n        for i, d in zip(positions, t):\n            a[i] = d\n        best = max(best, \"\".join(a))\n    return best + \"\\n\"\n",
+  "module_sha256": "8c34611b4150d52b9ba459fd3e0693ec524551c97406db4e5001f94c80b925bd",
+  "raw_response_sha256": "70bb8f97a438692e564d50a581b60f2db9dafffb0215406eb1184475a0d9a063",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1051,
+    "completion_tokens": 1096,
+    "total_tokens": 2147,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1048,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.013062,
+  "historical_cost_usd": 0.013062,
+  "seconds": 13.25,
+  "authored_at": "2026-12-09T04:50:38Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one whitespace-delimited token consisting of exactly N digits from 1 through 9.\nPOST-2: The output contains the last digit of T, because the final operation writes that digit and no later operation can overwrite it.\nPOST-3: At most min(N, M) positions in the output differ from the corresponding positions in S.\nPOST-4: For each digit d, the number of positions that changed from a different digit in S to d in the output is at most the number of occurrences of d in T.\nPOST-5: The output is lexicographically at least the string obtained by applying all M replacements to any one fixed position of S.\n\n## Module\n```python\nimport itertools\nimport random\nimport re\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.splitlines()\n    if len(lines) != 3:\n        return False\n    dims = lines[0].split()\n    if len(dims) != 2:\n        return False\n    sizes = []\n    for token in dims:\n        if re.fullmatch(r\"\\+?[0-9]+\", token) is None:\n            return False\n        digits = token.lstrip(\"+\").lstrip(\"0\")\n        if not digits or len(digits) > 7:\n            return False\n        size = int(digits)\n        if size > 10**6:\n            return False\n        sizes.append(size)\n    return all(len(s) == k and re.fullmatch(r\"[1-9]+\", s) is not None\n               for s, k in zip(lines[1:], sizes))\n\ndef _encode(s, t):\n    return f\"{len(s)} {len(t)}\\n{s}\\n{t}\\n\"\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [(\"1\", \"9\"), (\"9\", \"1\"), (\"9\", \"91919\"), (\"99999\", \"1\"),\n             (\"11111\", \"99999\"), (\"5555\", \"55555\"), (\"191\", \"325\")]\n    result = []\n    for i in range(n):\n        if i < len(cases):\n            s, t = cases[i]\n        else:\n            alphabet = rng.choice((\"19\", \"345\", \"123456789\"))\n            s = \"\".join(rng.choices(alphabet, k=rng.randint(1, 5)))\n            t = \"\".join(rng.choices(alphabet, k=rng.randint(1, 5)))\n        result.append(_encode(s, t))\n    return result\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    k = 10**6\n    return [_encode(\"1\" * k, \"9\" * (k - 1) + \"1\"),\n            _encode(\"\".join(rng.choices(\"123456789\", k=k)),\n                    \"\".join(rng.choices(\"123456789\", k=k)))]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    _, s, t = inp.splitlines()\n    tokens = out.split()\n    if (len(tokens) != 1 or len(tokens[0]) != len(s)\n            or re.fullmatch(r\"[1-9]+\", tokens[0]) is None):\n        return [(\"POST-1\", \"expected one token of N digits from 1 to 9\")]\n    a = tokens[0]\n    errors = []\n    if t[-1] not in a:\n        errors.append((\"POST-2\", \"missing final replacement digit\"))\n    changed = [y for x, y in zip(s, a) if x != y]\n    if len(changed) > min(len(s), len(t)):\n        errors.append((\"POST-3\", \"too many changed positions\"))\n    if any(changed.count(d) > t.count(d) for d in \"123456789\"):\n        errors.append((\"POST-4\", \"too many changes to a digit\"))\n    # Compare the best single-position replacement without building N strings.\n    d = t[-1]\n    i = next((i for i, x in enumerate(s) if x < d), -1)\n    if i == -1 and d not in s:\n        i = len(s) - 1\n    baseline = s if i == -1 else s[:i] + d + s[i + 1:]\n    if a < baseline:\n        errors.append((\"POST-5\", \"below a single-position replacement result\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    _, s, t = inp.splitlines()\n    n, m = len(s), len(t)\n    if n + m > 100 or n**m > 10000:\n        return None\n    best = \"\"\n    for positions in itertools.product(range(n), repeat=m):\n        a = list(s)\n        for i, d in zip(positions, t):\n            a[i] = d\n        best = max(best, \"\".join(a))\n    return best + \"\\n\"\n```\n"
+}

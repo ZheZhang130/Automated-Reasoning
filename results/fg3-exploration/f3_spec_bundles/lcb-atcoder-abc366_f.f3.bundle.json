@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc366_f",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "371d21fafc51ee0c81481f84f8778a7426d0e945acf03c2f0589716324ebdd04",
+  "messages_sha256": "1de93fdc889178c2f004c0164e6de9cbb185a1e0886ff251ff8eb282a9a12825",
+  "properties_md": "POST-1: The output contains exactly one whitespace-delimited decimal integer token.\nPOST-2: With \\(a=\\min_i A_i\\) and \\(b=\\min_i B_i\\), the printed value is at least the value obtained by applying \\(x\\mapsto ax+b\\) to 1 exactly \\(K\\) times.\nPOST-3: With \\(a=\\max_i A_i\\) and \\(b=\\max_i B_i\\), the printed value is at most the value obtained by applying \\(x\\mapsto ax+b\\) to 1 exactly \\(K\\) times.\nPOST-4: The printed value is at least the value of applying the first \\(K\\) input functions in input order, starting at 1.",
+  "properties": {
+    "POST-1": "The output contains exactly one whitespace-delimited decimal integer token.",
+    "POST-2": "With \\(a=\\min_i A_i\\) and \\(b=\\min_i B_i\\), the printed value is at least the value obtained by applying \\(x\\mapsto ax+b\\) to 1 exactly \\(K\\) times.",
+    "POST-3": "With \\(a=\\max_i A_i\\) and \\(b=\\max_i B_i\\), the printed value is at most the value obtained by applying \\(x\\mapsto ax+b\\) to 1 exactly \\(K\\) times.",
+    "POST-4": "The printed value is at least the value of applying the first \\(K\\) input functions in input order, starting at 1."
+  },
+  "properties_sha256": "861def451229da81e7982f9b1c0eb7a8d9c76444978638b3810c9dc2e821284b",
+  "module_code": "import itertools\nimport math\nimport random\nimport re\n\n\ndef _integer(token):\n    return re.fullmatch(r\"[+-]?[0-9]+\", token) is not None\n\n\ndef _bounded(token, lo, hi):\n    if not _integer(token) or token.startswith(\"-\"):\n        return None\n    digits = token.lstrip(\"+\").lstrip(\"0\") or \"0\"\n    if len(digits) > len(str(hi)):\n        return None\n    value = int(digits)\n    return value if lo <= value <= hi else None\n\n\ndef _parse(inp):\n    lines = inp.strip().splitlines()\n    if not lines:\n        return None\n    head = lines[0].split()\n    if len(head) != 2:\n        return None\n    n = _bounded(head[0], 1, 200000)\n    if n is None or len(lines) != n + 1:\n        return None\n    k = _bounded(head[1], 1, min(n, 10))\n    if k is None:\n        return None\n    pairs = []\n    for line in lines[1:]:\n        tokens = line.split()\n        if len(tokens) != 2:\n            return None\n        a, b = (_bounded(t, 1, 50) for t in tokens)\n        if a is None or b is None:\n            return None\n        pairs.append((a, b))\n    return k, pairs\n\n\ndef validate_input(inp: str) -> bool:\n    return _parse(inp) is not None\n\n\ndef _text(k, pairs):\n    return f\"{len(pairs)} {k}\\n\" + \"\".join(f\"{a} {b}\\n\" for a, b in pairs)\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [(1, [(1, 1)]), (1, [(50, 50)]),\n             (6, [(1, 50)] * 6),\n             (3, [(2, 3), (3, 6), (2, 3), (1, 1), (50, 1)])]\n    result = []\n    for i in range(n):\n        if i < len(fixed):\n            k, pairs = fixed[i]\n        else:\n            size = rng.randint(1, 6)\n            k = rng.randint(1, size)\n            cap = rng.choice((2, 5, 50))\n            pairs = [(rng.randint(1, cap), rng.randint(1, cap))\n                     for _ in range(size)]\n        result.append(_text(k, pairs))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    return [_text(10, [(rng.randint(1, 50), rng.randint(1, 50))\n                       for _ in range(200000)]),\n            _text(10, [(50, 50)] * 200000)]\n\n\ndef _apply(pairs):\n    value = 1\n    for a, b in pairs:\n        value = a * value + b\n    return value\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    if len(tokens) != 1 or not _integer(tokens[0]):\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    data = _parse(inp)\n    if data is None:\n        return []\n    k, pairs = data\n    aa, bb = zip(*pairs)\n    low = _apply([(min(aa), min(bb))] * k)\n    high = _apply([(max(aa), max(bb))] * k)\n    digits = tokens[0].lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    magnitude = int(digits) if len(digits) <= len(str(high)) else high + 1\n    value = -magnitude if tokens[0].startswith(\"-\") else magnitude\n    errors = []\n    if value < low:\n        errors.append((\"POST-2\", \"below coefficient lower bound\"))\n    if value > high:\n        errors.append((\"POST-3\", \"above coefficient upper bound\"))\n    if value < _apply(pairs[:k]):\n        errors.append((\"POST-4\", \"below a feasible composition\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    data = _parse(inp)\n    if data is None:\n        return None\n    k, pairs = data\n    if math.perm(len(pairs), k) > 10000:\n        return None\n    best = max(_apply(pairs[i] for i in reversed(p))\n               for p in itertools.permutations(range(len(pairs)), k))\n    return f\"{best}\\n\"\n",
+  "module_sha256": "9247944c6dfc50c8570ecdbf7e35a220b4d552d262f92261d66af50b747043d2",
+  "raw_response_sha256": "d100dba29fc89dc697cd41f86ebf06c1002a7ac5aade3baa4b6b00a7712bfe89",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1163,
+    "completion_tokens": 1182,
+    "total_tokens": 2345,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1160,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.014146,
+  "historical_cost_usd": 0.014146,
+  "seconds": 15.094,
+  "authored_at": "2026-12-09T16:32:14Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one whitespace-delimited decimal integer token.\nPOST-2: With \\(a=\\min_i A_i\\) and \\(b=\\min_i B_i\\), the printed value is at least the value obtained by applying \\(x\\mapsto ax+b\\) to 1 exactly \\(K\\) times.\nPOST-3: With \\(a=\\max_i A_i\\) and \\(b=\\max_i B_i\\), the printed value is at most the value obtained by applying \\(x\\mapsto ax+b\\) to 1 exactly \\(K\\) times.\nPOST-4: The printed value is at least the value of applying the first \\(K\\) input functions in input order, starting at 1.\n\n## Module\n```python\nimport itertools\nimport math\nimport random\nimport re\n\n\ndef _integer(token):\n    return re.fullmatch(r\"[+-]?[0-9]+\", token) is not None\n\n\ndef _bounded(token, lo, hi):\n    if not _integer(token) or token.startswith(\"-\"):\n        return None\n    digits = token.lstrip(\"+\").lstrip(\"0\") or \"0\"\n    if len(digits) > len(str(hi)):\n        return None\n    value = int(digits)\n    return value if lo <= value <= hi else None\n\n\ndef _parse(inp):\n    lines = inp.strip().splitlines()\n    if not lines:\n        return None\n    head = lines[0].split()\n    if len(head) != 2:\n        return None\n    n = _bounded(head[0], 1, 200000)\n    if n is None or len(lines) != n + 1:\n        return None\n    k = _bounded(head[1], 1, min(n, 10))\n    if k is None:\n        return None\n    pairs = []\n    for line in lines[1:]:\n        tokens = line.split()\n        if len(tokens) != 2:\n            return None\n        a, b = (_bounded(t, 1, 50) for t in tokens)\n        if a is None or b is None:\n            return None\n        pairs.append((a, b))\n    return k, pairs\n\n\ndef validate_input(inp: str) -> bool:\n    return _parse(inp) is not None\n\n\ndef _text(k, pairs):\n    return f\"{len(pairs)} {k}\\n\" + \"\".join(f\"{a} {b}\\n\" for a, b in pairs)\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [(1, [(1, 1)]), (1, [(50, 50)]),\n             (6, [(1, 50)] * 6),\n             (3, [(2, 3), (3, 6), (2, 3), (1, 1), (50, 1)])]\n    result = []\n    for i in range(n):\n        if i < len(fixed):\n            k, pairs = fixed[i]\n        else:\n            size = rng.randint(1, 6)\n            k = rng.randint(1, size)\n            cap = rng.choice((2, 5, 50))\n            pairs = [(rng.randint(1, cap), rng.randint(1, cap))\n                     for _ in range(size)]\n        result.append(_text(k, pairs))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    return [_text(10, [(rng.randint(1, 50), rng.randint(1, 50))\n                       for _ in range(200000)]),\n            _text(10, [(50, 50)] * 200000)]\n\n\ndef _apply(pairs):\n    value = 1\n    for a, b in pairs:\n        value = a * value + b\n    return value\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    if len(tokens) != 1 or not _integer(tokens[0]):\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    data = _parse(inp)\n    if data is None:\n        return []\n    k, pairs = data\n    aa, bb = zip(*pairs)\n    low = _apply([(min(aa), min(bb))] * k)\n    high = _apply([(max(aa), max(bb))] * k)\n    digits = tokens[0].lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    magnitude = int(digits) if len(digits) <= len(str(high)) else high + 1\n    value = -magnitude if tokens[0].startswith(\"-\") else magnitude\n    errors = []\n    if value < low:\n        errors.append((\"POST-2\", \"below coefficient lower bound\"))\n    if value > high:\n        errors.append((\"POST-3\", \"above coefficient upper bound\"))\n    if value < _apply(pairs[:k]):\n        errors.append((\"POST-4\", \"below a feasible composition\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    data = _parse(inp)\n    if data is None:\n        return None\n    k, pairs = data\n    if math.perm(len(pairs), k) > 10000:\n        return None\n    best = max(_apply(pairs[i] for i in reversed(p))\n               for p in itertools.permutations(range(len(pairs)), k))\n    return f\"{best}\\n\"\n```\n"
+}

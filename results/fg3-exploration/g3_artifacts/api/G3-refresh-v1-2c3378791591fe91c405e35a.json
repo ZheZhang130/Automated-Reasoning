@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "0734bb3edad8a4db0b4971f770242f26bd551db0b5adbdd354fe0751e5137ebe",
+    "user_message_sha256": "9a8a42818ef1bed625d28658c1a12117d968769c5738910f849213fd911d6efb",
+    "statement_sha256": "b4e39114549ea8dd9fa5f713fa1ef55cbc52b5c5f98157a6a35b079f502f2f09",
+    "plan_sha256": "9e42abe329421050c6a5ec7dcfec933d4b5b7f64349aaa06ce95e9a310223bfd",
+    "seed": 2108,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc398_g",
+  "arm": "G3-refresh",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:26:18Z",
+  "messages_sha256": "0734bb3edad8a4db0b4971f770242f26bd551db0b5adbdd354fe0751e5137ebe",
+  "packet_user_message_sha256": "9a8a42818ef1bed625d28658c1a12117d968769c5738910f849213fd911d6efb",
+  "text_sha256": "c44cd48d6c146211f539c16b4970ce19f98ce8a4de81076377173cc61d6cafdf",
+  "response_sha256": "2deadf7c8ba6e368c1aa714d367204f8e3875ddb077e13134ae7d4c16cdfc8f7",
+  "response": {
+    "text": "## Diagnosis\nThe original plan is sound and concrete (high confidence). Steps 2–4 cover every even-\\(N\\) state with explicit winner rules, and step 1 handles odd \\(N\\), including the single-vertex case.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input `4 0` → `Takahashi`. The second player can add the edge disjoint from the first, leaving exactly two moves.\n- Input lines `4 2`, `1 2`, `2 3` → `Aoki`. Adding edge `(2,4)` completes a star and leaves no legal move.\n- Verify that isolated vertices count as singleton components and traversal takes \\(O(N+M)\\) time and space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3427,
+      "completion_tokens": 454,
+      "total_tokens": 3881,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 2154,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 268,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 11.34,
+    "cost_usd": 0.011394,
+    "ledger_index": 186
+  }
+}

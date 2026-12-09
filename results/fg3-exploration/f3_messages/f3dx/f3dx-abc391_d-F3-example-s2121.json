@@ -1,0 +1,113 @@
+{
+  "gate_first_pass": {
+    "label": "BOUNDED_ORACLE_MISMATCH",
+    "triggering": true,
+    "reason": "oracle_mismatch",
+    "witness": {
+      "input": "2 1\n1 1\n1 4\n5\n1 1\n4 1\n2 2\n3 1\n4 2\n",
+      "kind": "oracle_mismatch",
+      "candidate_output": "No\nNo\nYes\nNo\nYes\n",
+      "expected_output": "No\nNo\nYes\nNo\nNo\n",
+      "violations": [],
+      "properties": {}
+    },
+    "counts": {
+      "small_ran": 28,
+      "stress_ran": 2,
+      "post_fail": 0,
+      "oracle_mismatch": 6,
+      "oracle_checked": 27,
+      "exit_fail": 0,
+      "stress_tle": 0,
+      "stress_re": 0,
+      "check_error": 0,
+      "unadmitted_ids": 0
+    },
+    "stress_failure": null,
+    "stress_policy": "record",
+    "candidate_sha256": "f997d4fb9fbaadc7a15691a6102815be2882ca58eb0e506195392e5a81578bc3",
+    "seconds": 4.313,
+    "wall_seconds": 4.391
+  },
+  "packet_1": {
+    "mode": "example",
+    "prompt_id": "F3-review-example-v1",
+    "prompt_sha256": "a449428a934d69f389f9073804600e6f240b51a23cac8cd00934ebffaed343e8",
+    "task_id": "lcb-atcoder-abc391_d",
+    "user_message": "### PROBLEM STATEMENT\n<<<DATA-bd1549d82ad980ee\n# Gravity\n\nThere is a grid with 10^9 rows and W columns. The cell at the x-th column from the left and the y-th row from the bottom is denoted by (x,y).\nThere are N blocks. Each block is a 1 \\times 1 square, and block i-th (1 \\leq i \\leq N) is located at cell (X_i,Y_i) at time 0.\nAt times t=1,2,\\dots,10^{100}, the blocks are moved according to the following rules:\n\n- If the entire bottom row is filled with blocks, then all blocks in the bottom row are removed.\n- For each remaining block, in order from bottom to top, perform the following:\n- If the block is in the bottom row, or if there is a block in the cell immediately below it, do nothing.\n- Otherwise, move the block one cell downward.\n\n\n\nYou are given Q queries. For the j-th query (1 \\leq j \\leq Q), answer whether block A_j exists at time T_j+0.5.\n\nInput\n\nThe input is given from Standard Input in the following format:\nN W\nX_1 Y_1\nX_2 Y_2\n\\vdots\nX_N Y_N\nQ\nT_1 A_1\nT_2 A_2\n\\vdots\nT_Q A_Q\n\nOutput\n\nPrint Q lines. The i-th line should contain Yes if block A_i exists at time T_i+0.5, and No otherwise.\n\nConstraints\n\n\n- 1 \\leq N \\leq 2 \\times 10^5\n- 1 \\leq W \\leq N\n- 1 \\leq X_i \\leq W\n- 1 \\leq Y_i \\leq 10^9\n- (X_i,Y_i) \\neq (X_j,Y_j) if i \\neq j.\n- 1 \\leq Q \\leq 2 \\times 10^5\n- 1 \\leq T_j \\leq 10^9\n- 1 \\leq A_j \\leq N\n- All input values are integers.\n\nSample Input 1\n\n5 3\n1 1\n1 2\n2 2\n3 2\n2 3\n6\n1 1\n1 2\n2 3\n2 5\n3 4\n3 5\n\nSample Output 1\n\nYes\nYes\nNo\nYes\nNo\nYes\n\nThe positions of the blocks change as follows: (\"時刻\" means \"time.\")\n\n\n- Query 1: At time 1.5, block 1 exists, so the answer is Yes.\n- Query 2: At time 1.5, block 2 exists, so the answer is Yes.\n- Query 3: Block 3 disappears at time 2, so it does not exist at time 2.5, and the answer is No.\n\nSample Input 2\n\n3 2\n1 1\n2 1\n1 2\n4\n1 1\n1 2\n1 3\n2 3\n\nSample Output 2\n\nNo\nNo\nYes\nYes\n\n## Submission\n\nWrite a Python 3 program that reads the input from standard input and prints\nthe answer to standard output.\nDATA-bd1549d82ad980ee>>>\n\n### ORIGINAL IMPLEMENTATION PLAN\n<<<DATA-bd1549d82ad980ee\n## Observations\n\n1. Blocks never change columns or pass one another. If there have been \\(d\\) bottom-row removals, ranks \\(1\\) through \\(d\\) in every column are gone, where ranks are assigned from bottom to top at time zero.\n2. After the update at integer time \\(t\\), a surviving block of initial rank \\(r\\) and height \\(y\\) is at height \\(\\max(y-t,r-d)\\), where \\(d\\) is the number of removals so far.\n3. For every rank present in every column, its removal time is the maximum initial height among blocks of that rank. A rank missing from even one column can never be removed.\n4. A query at time \\(T+0.5\\) sees the state just after the update at time \\(T\\), so a block exists exactly when its removal time is greater than \\(T\\).\n\n## Solution sketch\n\n> 1. Blocks never change columns or pass one another. If there have been \\(d\\) bottom-row removals, ranks \\(1\\) through \\(d\\) in every column are gone, where ranks are assigned from bottom to top at time zero.\n\n1. Group blocks by column and sort each column by initial height, retaining each block’s input ID. Assign ranks starting at 1. Let \\(m\\) be the size of the shortest column, counting empty columns. Only ranks \\(1\\) through \\(m\\) can be removed.\n\n> 2. After the update at integer time \\(t\\), a surviving block of initial rank \\(r\\) and height \\(y\\) is at height \\(\\max(y-t,r-d)\\), where \\(d\\) is the number of removals so far.\n\n2. Justify the height formula by induction. At time zero it holds because the \\(r\\)-th block has height at least \\(r\\). At a later update, first account for any removal in \\(d\\). During the bottom-to-top movement, each remaining block ends at the maximum of its old height minus one and the lowest height allowed by the floor or the already-updated block below. If there is a block below, its initial height is at most \\(y-1\\), so by the formula its new height plus one is at most \\(\\max(y-t,r-d)\\). If there is no block below, the floor imposes height 1, which is \\(r-d\\). The old height minus one is also at most the claimed value because \\(d\\) increases by at most one per update. Conversely, the block cannot be below \\(y-t\\) because it moves at most one cell per update, nor below \\(r-d\\) because that many surviving ranks must fit at or below it. This proves the formula.\n\n> 3. For every rank present in every column, its removal time is the maximum initial height among blocks of that rank. A rank missing from even one column can never be removed.\n\n3. For each rank \\(r\\) from 1 through \\(m\\), compute the maximum \\(M_r\\) of its initial heights across columns. Once \\(r-1\\) removals have occurred, the height formula at time \\(t-1\\) says that a rank-\\(r\\) block is on the bottom row exactly when its initial height is at most \\(t\\). Thus the whole row is ready for removal at the start of update \\(M_r\\). The maxima increase strictly with rank because heights increase strictly within every column, so each preceding removal has already happened. Record \\(M_r\\) as the removal time for every block of rank \\(r\\), and record infinity for all higher ranks. If a column starts empty, \\(m=0\\), so every block gets infinity.\n\n> 4. A query at time \\(T+0.5\\) sees the state just after the update at time \\(T\\), so a block exists exactly when its removal time is greater than \\(T\\).\n\n4. Look up the queried block’s removal time by input ID. Output `Yes` if it is greater than \\(T\\), and `No` otherwise. In particular, a block removed at exactly \\(T\\) is already gone. Sorting takes \\(O(N\\log N)\\) time in total, the rank and removal-time passes take \\(O(N+W)\\), and the queries take \\(O(Q)\\). With queries processed as they are read, the algorithm uses \\(O(N+W)\\) auxiliary space.\nDATA-bd1549d82ad980ee>>>\n\n### CANDIDATE PROGRAM (/workspace/solution.py, passed the public tests; line-numbered)\n<<<DATA-bd1549d82ad980ee\nL001: import sys\nL002: from collections import defaultdict\nL003: \nL004: def solve():\nL005:     input_data = sys.stdin.read().split()\nL006:     if not input_data:\nL007:         return\nL008:     \nL009:     iterator = iter(input_data)\nL010:     \nL011:     try:\nL012:         N = int(next(iterator))\nL013:         W = int(next(iterator))\nL014:     except StopIteration:\nL015:         return\nL016: \nL017:     # Store blocks: for each column, list of (Y, original_index)\nL018:     # We'll use 1-based indexing for columns as per problem\nL019:     col_blocks = [[] for _ in range(W + 1)]\nL020:     \nL021:     for i in range(1, N + 1):\nL022:         X = int(next(iterator))\nL023:         Y = int(next(iterator))\nL024:         col_blocks[X].append((Y, i))\nL025:     \nL026:     # Sort each column by Y (height)\nL027:     for x in range(1, W + 1):\nL028:         col_blocks[x].sort(key=lambda p: p[0])\nL029:     \nL030:     # Determine the maximum rank that can possibly be removed\nL031:     # A rank r is removable only if it exists in ALL columns\nL032:     # The maximum rank is min(len(col_blocks[x]) for x in 1..W)\nL033:     # But we need to handle columns that might be empty\nL034:     \nL035:     # Find the minimum column size\nL036:     min_col_size = W\nL037:     for x in range(1, W + 1):\nL038:         if len(col_blocks[x]) < min_col_size:\nL039:             min_col_size = len(col_blocks[x])\nL040:     \nL041:     # If min_col_size is 0, then no rank can be removed (all ranks have infinity removal time)\nL042:     # Otherwise, ranks 1 to min_col_size can be removed\nL043:     \nL044:     # For each rank r from 1 to min_col_size, compute the removal time\nL045:     # Removal time for rank r is max(Y) among all blocks of rank r across columns\nL046:     # For ranks > min_col_size, removal time is infinity\nL047:     \nL048:     removal_times = {}  # Maps block_id -> removal_time\nL049:     \nL050:     # We'll compute removal times for ranks 1 to min_col_size\nL051:     # For each rank, we need the max Y across all columns that have a block at that rank\nL052:     \nL053:     # Precompute max Y for each rank\nL054:     max_y_per_rank = [0] * (min_col_size + 1)  # 1-indexed\nL055:     \nL056:     for x in range(1, W + 1):\nL057:         blocks = col_blocks[x]\nL058:         for rank, (y, idx) in enumerate(blocks, start=1):\nL059:             if rank <= min_col_size:\nL060:                 if y > max_y_per_rank[rank]:\nL061:                     max_y_per_rank[rank] = y\nL062:     \nL063:     # Now assign removal times\nL064:     # For rank r, if max_y_per_rank[r] > 0, then removal time is max_y_per_rank[r]\nL065:     # Otherwise (if rank doesn't exist in some column), removal time is infinity\nL066:     \nL067:     # Actually, by definition, if rank r <= min_col_size, it exists in all columns\nL068:     # So max_y_per_rank[r] is valid for all r in 1..min_col_size\nL069:     \nL070:     # For blocks with rank > min_col_size, removal time is infinity\nL071:     # For blocks with rank <= min_col_size, removal time is max_y_per_rank[rank]\nL072:     \nL073:     # But wait: we need to assign removal time to each block by its original index\nL074:     # Let's recompute: for each block, determine its rank in its column, then get removal time\nL075:     \nL076:     # We need to know the rank of each block in its column\nL077:     # We can store this during the sorting step, but we already sorted\nL078:     \nL079:     # Let's rebuild the mapping\nL080:     # For each column, after sorting, the rank is the index (1-based)\nL081:     # We need to store the rank for each block\nL082:     \nL083:     block_rank = {}  # Maps block_id -> rank\nL084:     \nL085:     for x in range(1, W + 1):\nL086:         blocks = col_blocks[x]\nL087:         for rank, (y, idx) in enumerate(blocks, start=1):\nL088:             block_rank[idx] = rank\nL089:     \nL090:     # Now assign removal times\nL091:     for idx in range(1, N + 1):\nL092:         rank = block_rank[idx]\nL093:         if rank <= min_col_size:\nL094:             removal_time = max_y_per_rank[rank]\nL095:         else:\nL096:             removal_time = float('inf')\nL097:         removal_times[idx] = removal_time\nL098:     \nL099:     # Process queries\nL100:     try:\nL101:         Q = int(next(iterator))\nL102:     except StopIteration:\nL103:         Q = 0\nL104:     \nL105:     results = []\nL106:     for _ in range(Q):\nL107:         T = int(next(iterator))\nL108:         A = int(next(iterator))\nL109:         \nL110:         removal_time = removal_times[A]\nL111:         \nL112:         # Block exists at time T+0.5 if removal_time > T\nL113:         if removal_time > T:\nL114:             results.append(\"Yes\")\nL115:         else:\nL116:             results.append(\"No\")\nL117:     \nL118:     print('\\n'.join(results))\nL119: \nL120: if __name__ == \"__main__\":\nL121:     solve()\nDATA-bd1549d82ad980ee>>>\n\n### ADDITIONAL INPUT AND OBSERVED BEHAVIOUR\n<<<DATA-bd1549d82ad980ee\nInput:\n2 1\n1 1\n1 4\n5\n1 1\n4 1\n2 2\n3 1\n4 2\n\nProgram output:\nNo\nNo\nYes\nNo\nYes\nDATA-bd1549d82ad980ee>>>\n\n### LOCAL BUDGET\nactions_left=18; seconds_left=574.9",
+    "hashes": {
+      "mode": "example",
+      "statement_sha256": "0602120978a7642e812bfff71e60b420500d4ccb643086f0c7b35da279f27e5d",
+      "plan_sha256": "a8672c482855543a4cfcd0910efa1003481573513c177b873b345c487cff2dd9",
+      "code_sha256": "f997d4fb9fbaadc7a15691a6102815be2882ca58eb0e506195392e5a81578bc3",
+      "evidence_sha256": "3eb7d15b15c9ea926f0cc5dad48ee0cc2456ab6a25dfcbcde256cc42871ee64e",
+      "local_state_sha256": "5342438e2f09ab467708dc1bc7abf434dc4dbde14c20b7564875c93e2a98a711"
+    },
+    "program_clipped": false,
+    "evidence_chars": 75,
+    "messages_sha256": "d8e566abbc3eac5bc84866ff6b26cae827c4dd0d8ef5f2ed58d12e7195fc6830"
+  },
+  "review_1": {
+    "prompt_id": "F3-review-example-v1",
+    "prompt_sha256": "a449428a934d69f389f9073804600e6f240b51a23cac8cd00934ebffaed343e8",
+    "messages_sha256": "d8e566abbc3eac5bc84866ff6b26cae827c4dd0d8ef5f2ed58d12e7195fc6830",
+    "packet_hashes": {
+      "mode": "example",
+      "statement_sha256": "0602120978a7642e812bfff71e60b420500d4ccb643086f0c7b35da279f27e5d",
+      "plan_sha256": "a8672c482855543a4cfcd0910efa1003481573513c177b873b345c487cff2dd9",
+      "code_sha256": "f997d4fb9fbaadc7a15691a6102815be2882ca58eb0e506195392e5a81578bc3",
+      "evidence_sha256": "3eb7d15b15c9ea926f0cc5dad48ee0cc2456ab6a25dfcbcde256cc42871ee64e",
+      "local_state_sha256": "5342438e2f09ab467708dc1bc7abf434dc4dbde14c20b7564875c93e2a98a711"
+    },
+    "reply": {
+      "provider": "openai-api:gpt-6.2-sol",
+      "model": "gpt-6.2-sol",
+      "text": "## Verdict\nREPAIR\n\n## Diagnosis\nL036 initializes the minimum column size to `W`, so the loop at L037–L039 computes `min(W, shortest_column_size)` instead of the true minimum required by the plan. In the supplied one-column input, block 1 is removed at time 1 and block 2 falls from row 4 to row 1 over updates 1–3, then is removed at time 4; the correct output is `No`, `No`, `Yes`, `No`, `No`, but the program treats rank 2 as unremovable. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Keep the column grouping and sorting at L017–L028.\n2. (FIX) DELETE the initializer `min_col_size = W` at L036 and replace it with `min_col_size = N`. Keep L037–L039 unchanged: `N` bounds every column size, and the scan includes all real columns, even empty ones.\n3. Keep the rank maxima, removal-time assignments, and query comparison unchanged. A block removed at time `T` must still produce `No`.\n\n## Check\nMinimal input (each `/` marks a newline): `2 1 / 1 1 / 1 2 / 1 / 2 2`. At time 1, block 1 is removed and block 2 falls to the bottom row. At time 2, block 2 is removed, so the expected output is `No`; the current program prints `Yes`. Target time: \\(O(N\\log N + W + Q)\\).\n",
+      "response_sha256": "f00654af381cfd28695bb8c6c6ef00e1b11262d42d20102035efb635c93e8efe",
+      "messages_sha256": "d8e566abbc3eac5bc84866ff6b26cae827c4dd0d8ef5f2ed58d12e7195fc6830",
+      "usage": {
+        "prompt_tokens": 4466,
+        "completion_tokens": 389,
+        "total_tokens": 4855,
+        "prompt_tokens_details": {
+          "cached_tokens": 1200,
+          "cache_write_tokens": 3263,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 34,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "cost_usd": 0.012822,
+      "historical_cost_usd": 0.0,
+      "cache_hit": false,
+      "seconds": 7.09,
+      "prompt_id": "F3-review-example-v1",
+      "provider_config": {
+        "kind": "openai-api",
+        "model": "gpt-6.2-sol",
+        "api_model": "gpt-6.2-sol",
+        "effort": "medium",
+        "max_completion_tokens": 6000
+      },
+      "cache_key": "e8c05c682adc57fc13f628e32367ea7cefaaf54df53fc80acef77e223aa1843c"
+    },
+    "interpretation": {
+      "verdict": "REPAIR",
+      "abstained": false,
+      "defect_class": "IMPLEMENTATION",
+      "decision": "RETAIN",
+      "problems": [],
+      "flags": []
+    },
+    "delivered": true,
+    "delivered_message": "[Input review #1 after public pass] Your program passed the public tests, but an extra small valid input (saved as /workspace/.verify/f3_witness.in) raised doubt about its output. A separate, stronger model read the task, your original plan, your program, that input and your output, and wrote the review below. It has not seen any hidden tests and may be wrong; verify it against the statement and public tests. Your files, history and remaining budget are unchanged (18 actions left).\n\nDecision: RETAIN (defect: IMPLEMENTATION). The original plan strategy is sound, but the current program has implementation bugs or diverged from the plan: rewrite /workspace/solution.py cleanly to match the plan below, applying every (FIX) step and removing any flagged bad code.\n\n## Diagnosis\nL036 initializes the minimum column size to `W`, so the loop at L037–L039 computes `min(W, shortest_column_size)` instead of the true minimum required by the plan. In the supplied one-column input, block 1 is removed at time 1 and block 2 falls from row 4 to row 1 over updates 1–3, then is removed at time 4; the correct output is `No`, `No`, `Yes`, `No`, `No`, but the program treats rank 2 as unremovable. Confidence: high.\n\n## Plan to implement now\n1. Keep the column grouping and sorting at L017–L028.\n2. (FIX) DELETE the initializer `min_col_size = W` at L036 and replace it with `min_col_size = N`. Keep L037–L039 unchanged: `N` bounds every column size, and the scan includes all real columns, even empty ones.\n3. Keep the rank maxima, removal-time assignments, and query comparison unchanged. A block removed at time `T` must still produce `No`.\n\n## Check\nMinimal input (each `/` marks a newline): `2 1 / 1 1 / 1 2 / 1 / 2 2`. At time 1, block 1 is removed and block 2 falls to the bottom row. At time 2, block 2 is removed, so the expected output is `No`; the current program prints `Yes`. Target time: \\(O(N\\log N + W + Q)\\).\n\nNext: write the complete corrected program to /workspace/solution.py using a command that ONLY writes the file. Keep the code concise and free of long explanatory comments (do not derive formulas in comments). Then run python -I /public/check.py as a separate command.",
+    "message_sha256": "04d08a8cfa930424e2a353302bde6485f92538a7d299efddd3a045a3abff4039",
+    "workspace_files": [
+      "f3_witness.in"
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc360_c",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "67762007f44798016419af1383b38345186ded6dd0e0c33f9b6141d0828e33c8",
+  "messages_sha256": "08178896ea2647ac0b65ff305038752790625a8024146ec337df9f778cf9c0dc",
+  "properties_md": "POST-1: The output contains exactly one token, a decimal integer.\nPOST-2: If E boxes are initially empty, the printed cost is at least E times the minimum item weight.\nPOST-3: The printed cost is at most the total item weight.\nPOST-4: The printed cost is divisible by the greatest common divisor of all item weights.",
+  "properties": {
+    "POST-1": "The output contains exactly one token, a decimal integer.",
+    "POST-2": "If E boxes are initially empty, the printed cost is at least E times the minimum item weight.",
+    "POST-3": "The printed cost is at most the total item weight.",
+    "POST-4": "The printed cost is divisible by the greatest common divisor of all item weights."
+  },
+  "properties_sha256": "3b168836b27d694a172592bb061a539e481e0fbbf6e04fc2d43556b9408429c2",
+  "module_code": "import itertools\nimport math\nimport random\nimport re\n\ndef _parse(inp):\n    rows = inp.splitlines()\n    if len(rows) != 3:\n        return None\n    tokens = [row.split() for row in rows]\n    if len(tokens[0]) != 1:\n        return None\n    try:\n        if any(re.fullmatch(r\"[+-]?[0-9]+\", t) is None\n               for row in tokens for t in row):\n            return None\n        (n,), a, w = [list(map(int, row)) for row in tokens]\n    except ValueError:\n        return None\n    if not (1 <= n <= 100000 and len(a) == len(w) == n):\n        return None\n    if not all(1 <= x <= n for x in a):\n        return None\n    if not all(1 <= x <= 10000 for x in w):\n        return None\n    return n, a, w\n\ndef validate_input(inp: str) -> bool:\n    return _parse(inp) is not None\n\ndef _format(a, w):\n    return f\"{len(a)}\\n\" + \" \".join(map(str, a)) + \"\\n\" + \" \".join(map(str, w)) + \"\\n\"\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        _format([1], [1]),\n        _format([1], [10000]),\n        _format([2, 2, 2, 2], [10000, 1, 10000, 1]),\n        _format([3, 1, 2], [7, 7, 7]),\n        _format([1, 1, 3, 3, 5], [2, 2, 4, 4, 6]),\n    ]\n    while len(cases) < n:\n        k = rng.randint(1, 6)\n        a = [rng.randint(1, k) for _ in range(k)]\n        w = [rng.choice((1, 2, 10000, rng.randint(1, 10000)))\n             for _ in range(k)]\n        cases.append(_format(a, w))\n    return cases[:n]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    n = 100000\n    return [\n        _format([n] * n, [10000] * n),\n        _format([rng.randint(1, n) for _ in range(n)],\n                [rng.randint(1, 10000) for _ in range(n)]),\n    ]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if re.fullmatch(r\"\\s*[+-]?[0-9]+\\s*\", out) is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    parsed = _parse(inp)\n    if parsed is None:\n        return []\n    n, a, w = parsed\n    token = out.strip()\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    sign = -1 if token.startswith(\"-\") else 1\n    total = sum(w)\n    lower = (n - len(set(a))) * min(w)\n    divisor = math.gcd(*w)\n    failures = []\n    if len(digits) <= len(str(total)):\n        value = sign * int(digits)\n        below, above = value < lower, value > total\n        remainder = value % divisor\n    else:\n        below, above = sign < 0, sign > 0\n        remainder = 0\n        for digit in digits:\n            remainder = (10 * remainder + int(digit)) % divisor\n    if below:\n        failures.append((\"POST-2\", \"cost below empty-box lower bound\"))\n    if above:\n        failures.append((\"POST-3\", \"cost exceeds total item weight\"))\n    if remainder:\n        failures.append((\"POST-4\", \"cost not divisible by weight gcd\"))\n    return failures\n\ndef reference_small(inp: str) -> str | None:\n    parsed = _parse(inp)\n    if parsed is None:\n        return None\n    n, a, w = parsed\n    if n > 6:\n        return None\n    # Every final assignment is a permutation of destination boxes.\n    # A changed destination requires a move; one direct move suffices.\n    best = min(\n        sum(weight for start, end, weight in zip(a, dest, w) if start != end)\n        for dest in itertools.permutations(range(1, n + 1))\n    )\n    return f\"{best}\\n\"\n",
+  "module_sha256": "a19dbc547cad59591783a3d351fcbcf6e513b3776f8745a7059af41794753560",
+  "raw_response_sha256": "f4d5d0375eb2f2bf0f0159f1591e6091c2a56bfe9e5cd68fa498ed1354518f12",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1126,
+    "completion_tokens": 1081,
+    "total_tokens": 2207,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1123,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.013062,
+  "historical_cost_usd": 0.013062,
+  "seconds": 16.219,
+  "authored_at": "2026-12-09T16:27:56Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one token, a decimal integer.\nPOST-2: If E boxes are initially empty, the printed cost is at least E times the minimum item weight.\nPOST-3: The printed cost is at most the total item weight.\nPOST-4: The printed cost is divisible by the greatest common divisor of all item weights.\n\n## Module\n```python\nimport itertools\nimport math\nimport random\nimport re\n\ndef _parse(inp):\n    rows = inp.splitlines()\n    if len(rows) != 3:\n        return None\n    tokens = [row.split() for row in rows]\n    if len(tokens[0]) != 1:\n        return None\n    try:\n        if any(re.fullmatch(r\"[+-]?[0-9]+\", t) is None\n               for row in tokens for t in row):\n            return None\n        (n,), a, w = [list(map(int, row)) for row in tokens]\n    except ValueError:\n        return None\n    if not (1 <= n <= 100000 and len(a) == len(w) == n):\n        return None\n    if not all(1 <= x <= n for x in a):\n        return None\n    if not all(1 <= x <= 10000 for x in w):\n        return None\n    return n, a, w\n\ndef validate_input(inp: str) -> bool:\n    return _parse(inp) is not None\n\ndef _format(a, w):\n    return f\"{len(a)}\\n\" + \" \".join(map(str, a)) + \"\\n\" + \" \".join(map(str, w)) + \"\\n\"\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        _format([1], [1]),\n        _format([1], [10000]),\n        _format([2, 2, 2, 2], [10000, 1, 10000, 1]),\n        _format([3, 1, 2], [7, 7, 7]),\n        _format([1, 1, 3, 3, 5], [2, 2, 4, 4, 6]),\n    ]\n    while len(cases) < n:\n        k = rng.randint(1, 6)\n        a = [rng.randint(1, k) for _ in range(k)]\n        w = [rng.choice((1, 2, 10000, rng.randint(1, 10000)))\n             for _ in range(k)]\n        cases.append(_format(a, w))\n    return cases[:n]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    n = 100000\n    return [\n        _format([n] * n, [10000] * n),\n        _format([rng.randint(1, n) for _ in range(n)],\n                [rng.randint(1, 10000) for _ in range(n)]),\n    ]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if re.fullmatch(r\"\\s*[+-]?[0-9]+\\s*\", out) is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    parsed = _parse(inp)\n    if parsed is None:\n        return []\n    n, a, w = parsed\n    token = out.strip()\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    sign = -1 if token.startswith(\"-\") else 1\n    total = sum(w)\n    lower = (n - len(set(a))) * min(w)\n    divisor = math.gcd(*w)\n    failures = []\n    if len(digits) <= len(str(total)):\n        value = sign * int(digits)\n        below, above = value < lower, value > total\n        remainder = value % divisor\n    else:\n        below, above = sign < 0, sign > 0\n        remainder = 0\n        for digit in digits:\n            remainder = (10 * remainder + int(digit)) % divisor\n    if below:\n        failures.append((\"POST-2\", \"cost below empty-box lower bound\"))\n    if above:\n        failures.append((\"POST-3\", \"cost exceeds total item weight\"))\n    if remainder:\n        failures.append((\"POST-4\", \"cost not divisible by weight gcd\"))\n    return failures\n\ndef reference_small(inp: str) -> str | None:\n    parsed = _parse(inp)\n    if parsed is None:\n        return None\n    n, a, w = parsed\n    if n > 6:\n        return None\n    # Every final assignment is a permutation of destination boxes.\n    # A changed destination requires a move; one direct move suffices.\n    best = min(\n        sum(weight for start, end, weight in zip(a, dest, w) if start != end)\n        for dest in itertools.permutations(range(1, n + 1))\n    )\n    return f\"{best}\\n\"\n```\n"
+}

@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc376_a",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "5e6df2d2a07c9d2c17d24d4f8f37b81a988afea4e6535a570a6d46cc6b7835a0",
+  "messages_sha256": "fb4dc89a4f93040f97e2a4a7ed1907927cac5e43d7e218983bbff201e8da9e16",
+  "properties_md": "POST-1: The output contains exactly one decimal integer token, with only whitespace permitted around it.\nPOST-2: The printed count \\(k\\) satisfies \\(1 \\le k \\le N\\).\nPOST-3: The printed count satisfies \\((k-1)C \\le T_N-T_1\\), since successive candy awards are at least \\(C\\) seconds apart.\nPOST-4: The printed count is at least \\(1+\\#\\{i:2\\le i\\le N,\\ T_i-T_{i-1}\\ge C\\}\\), since each such gap guarantees a candy at its end.",
+  "properties": {
+    "POST-1": "The output contains exactly one decimal integer token, with only whitespace permitted around it.",
+    "POST-2": "The printed count \\(k\\) satisfies \\(1 \\le k \\le N\\).",
+    "POST-3": "The printed count satisfies \\((k-1)C \\le T_N-T_1\\), since successive candy awards are at least \\(C\\) seconds apart.",
+    "POST-4": "The printed count is at least \\(1+\\#\\{i:2\\le i\\le N,\\ T_i-T_{i-1}\\ge C\\}\\), since each such gap guarantees a candy at its end."
+  },
+  "properties_sha256": "06f4cc28f97963ac131fdff96a5df5cdceebd1750c78b7148761721e94291f6a",
+  "module_code": "import itertools\nimport random\nimport re\n\n\ndef _integer(token):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    if len(digits) > 4:\n        return -10000 if token.startswith(\"-\") else 10000\n    return (-1 if token.startswith(\"-\") else 1) * int(digits)\n\n\ndef _parse(inp):\n    lines = inp.strip().splitlines()\n    if len(lines) != 2:\n        return None\n    head, times = (line.split() for line in lines)\n    if len(head) != 2:\n        return None\n    n, c = map(_integer, head)\n    if n is None or c is None or not (1 <= n <= 100 and 1 <= c <= 1000):\n        return None\n    if len(times) != n:\n        return None\n    t = list(map(_integer, times))\n    if any(x is None or not 0 <= x <= 1000 for x in t):\n        return None\n    if any(a >= b for a, b in zip(t, t[1:])):\n        return None\n    return c, t\n\n\ndef validate_input(inp: str) -> bool:\n    return _parse(inp) is not None\n\n\ndef _format(c, t):\n    return f\"{len(t)} {c}\\n\" + \" \".join(map(str, t)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    edges = [\n        (1, [0]),\n        (1000, [1000]),\n        (1000, [0, 999, 1000]),\n        (1000, [0, 1, 999]),\n        (2, [0, 1, 2, 3, 4, 5]),\n        (1, [0, 1, 2, 998, 999, 1000]),\n    ]\n    result = []\n    for i in range(n):\n        if i < len(edges):\n            c, t = edges[i]\n        else:\n            size = rng.randint(1, 6)\n            if rng.randrange(2):\n                c = rng.randint(1, 10)\n                start = rng.randint(0, 980)\n                t = sorted(rng.sample(range(start, start + 21), size))\n            else:\n                c = rng.randint(1, 1000)\n                t = sorted(rng.sample(range(1001), size))\n        result.append(_format(c, t))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    t = [0] + sorted(rng.sample(range(1, 1000), 98)) + [1000]\n    return [_format(1000, t), _format(1, t)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    k = _integer(tokens[0]) if len(tokens) == 1 else None\n    if k is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    data = _parse(inp)\n    if data is None:\n        return []\n    c, t = data\n    failures = []\n    if not 1 <= k <= len(t):\n        failures.append((\"POST-2\", \"count outside [1, N]\"))\n    if (k - 1) * c > t[-1] - t[0]:\n        failures.append((\"POST-3\", \"too many awards for the elapsed time\"))\n    if k < 1 + sum(b - a >= c for a, b in zip(t, t[1:])):\n        failures.append((\"POST-4\", \"count below the guaranteed awards\"))\n    return failures\n\n\ndef reference_small(inp: str) -> str | None:\n    data = _parse(inp)\n    if data is None:\n        return None\n    c, t = data\n    if len(t) > 10:\n        return None\n    counts = set()\n    for awards in itertools.product((False, True), repeat=len(t)):\n        last = None\n        for time, award in zip(t, awards):\n            if award != (last is None or time - last >= c):\n                break\n            if award:\n                last = time\n        else:\n            counts.add(sum(awards))\n    return f\"{counts.pop()}\\n\" if len(counts) == 1 else None\n",
+  "module_sha256": "c92e374247fab87c4bcaf960b284838abe86dc94a34759a290f5f1cd0762095a",
+  "raw_response_sha256": "19a3bf3d810ea60fc76b999f1994ab3752f33ddb1d785ecb08e22a00a0db3ced",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1185,
+    "completion_tokens": 1170,
+    "total_tokens": 2355,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1182,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 41,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.01407,
+  "historical_cost_usd": 0.01407,
+  "seconds": 15.218,
+  "authored_at": "2026-12-09T04:45:51Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one decimal integer token, with only whitespace permitted around it.\nPOST-2: The printed count \\(k\\) satisfies \\(1 \\le k \\le N\\).\nPOST-3: The printed count satisfies \\((k-1)C \\le T_N-T_1\\), since successive candy awards are at least \\(C\\) seconds apart.\nPOST-4: The printed count is at least \\(1+\\#\\{i:2\\le i\\le N,\\ T_i-T_{i-1}\\ge C\\}\\), since each such gap guarantees a candy at its end.\n\n## Module\n```python\nimport itertools\nimport random\nimport re\n\n\ndef _integer(token):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    if len(digits) > 4:\n        return -10000 if token.startswith(\"-\") else 10000\n    return (-1 if token.startswith(\"-\") else 1) * int(digits)\n\n\ndef _parse(inp):\n    lines = inp.strip().splitlines()\n    if len(lines) != 2:\n        return None\n    head, times = (line.split() for line in lines)\n    if len(head) != 2:\n        return None\n    n, c = map(_integer, head)\n    if n is None or c is None or not (1 <= n <= 100 and 1 <= c <= 1000):\n        return None\n    if len(times) != n:\n        return None\n    t = list(map(_integer, times))\n    if any(x is None or not 0 <= x <= 1000 for x in t):\n        return None\n    if any(a >= b for a, b in zip(t, t[1:])):\n        return None\n    return c, t\n\n\ndef validate_input(inp: str) -> bool:\n    return _parse(inp) is not None\n\n\ndef _format(c, t):\n    return f\"{len(t)} {c}\\n\" + \" \".join(map(str, t)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    edges = [\n        (1, [0]),\n        (1000, [1000]),\n        (1000, [0, 999, 1000]),\n        (1000, [0, 1, 999]),\n        (2, [0, 1, 2, 3, 4, 5]),\n        (1, [0, 1, 2, 998, 999, 1000]),\n    ]\n    result = []\n    for i in range(n):\n        if i < len(edges):\n            c, t = edges[i]\n        else:\n            size = rng.randint(1, 6)\n            if rng.randrange(2):\n                c = rng.randint(1, 10)\n                start = rng.randint(0, 980)\n                t = sorted(rng.sample(range(start, start + 21), size))\n            else:\n                c = rng.randint(1, 1000)\n                t = sorted(rng.sample(range(1001), size))\n        result.append(_format(c, t))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    t = [0] + sorted(rng.sample(range(1, 1000), 98)) + [1000]\n    return [_format(1000, t), _format(1, t)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    k = _integer(tokens[0]) if len(tokens) == 1 else None\n    if k is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    data = _parse(inp)\n    if data is None:\n        return []\n    c, t = data\n    failures = []\n    if not 1 <= k <= len(t):\n        failures.append((\"POST-2\", \"count outside [1, N]\"))\n    if (k - 1) * c > t[-1] - t[0]:\n        failures.append((\"POST-3\", \"too many awards for the elapsed time\"))\n    if k < 1 + sum(b - a >= c for a, b in zip(t, t[1:])):\n        failures.append((\"POST-4\", \"count below the guaranteed awards\"))\n    return failures\n\n\ndef reference_small(inp: str) -> str | None:\n    data = _parse(inp)\n    if data is None:\n        return None\n    c, t = data\n    if len(t) > 10:\n        return None\n    counts = set()\n    for awards in itertools.product((False, True), repeat=len(t)):\n        last = None\n        for time, award in zip(t, awards):\n            if award != (last is None or time - last >= c):\n                break\n            if award:\n                last = time\n        else:\n            counts.add(sum(awards))\n    return f\"{counts.pop()}\\n\" if len(counts) == 1 else None\n```\n"
+}

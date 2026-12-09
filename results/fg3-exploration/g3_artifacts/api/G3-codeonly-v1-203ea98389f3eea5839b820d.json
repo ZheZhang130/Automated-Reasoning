@@ -1,0 +1,58 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-codeonly",
+    "mode": "codeonly",
+    "prompt_id": "G3-codeonly-v1",
+    "prompt_sha256": "93a98dd78c7201c2431ddd254cf4edbcbf1fc30a11bc692426c00895c49125cd",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "6e5ea8227c7be46b8f8a28f0703b6de98c88f2a01106cbd1be625ce074c5236a",
+    "user_message_sha256": "85d2c7efbde30fecf69cdc7d48321c94b9a246ce65ab73d6c6b6d9874085bec0",
+    "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+    "plan_sha256": "0f06f893ca7c28a7bf60bdd9c4a0c6b7a89929d2dc0529d3fcb9348060b63082",
+    "seed": 2109,
+    "draw_index": 1,
+    "candidate_sha256": "025d2935433a956745d32609024eb6749f689b102486e373e47a2a8e47fd81ad"
+  },
+  "task_id": "lcb-atcoder-abc399_b",
+  "arm": "G3-codeonly",
+  "seed": 2109,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:49:42Z",
+  "messages_sha256": "6e5ea8227c7be46b8f8a28f0703b6de98c88f2a01106cbd1be625ce074c5236a",
+  "packet_user_message_sha256": "85d2c7efbde30fecf69cdc7d48321c94b9a246ce65ab73d6c6b6d9874085bec0",
+  "text_sha256": "2b03b8eef09035015f20f16ff9e8a64ad548315b8382e61ad00b811740a5cbef",
+  "response_sha256": "50ae280b07b6eeaab743cbb952673adfcbe4af5a76d4171cea7683ebd5228c81",
+  "response": {
+    "text": "## Diagnosis\nL012–L026 diverge from plan steps 1–3 by computing and printing ranks in descending score order rather than visiting people in input order. The group ranks themselves are correct, but printing them at L024–L025 associates them with the wrong people when the scores are not already sorted. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N` and store the next `N` scores in their original input order.\n2. (FIX) DELETE L002 and L012–L026. Replace the grouping and sorting logic with the planned scan: for each `person_score` in input order, set `rank = 1`, then scan all `N` scores as `other_score`. Increment `rank` exactly when `other_score > person_score`.\n3. After each inner scan, print `rank` on its own line before visiting the next person.\n\n## Check\nInput: `3` followed by `1 2 2`. Expected output: `3`, `1`, `1` on separate lines. This checks both input order and the rank skipped after a tie. Target: \\(O(N^2)\\) time and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2924,
+      "completion_tokens": 304,
+      "total_tokens": 3228,
+      "prompt_tokens_details": {
+        "cached_tokens": 1366,
+        "cache_write_tokens": 1555,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 34,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 6.73,
+    "cost_usd": 0.008888,
+    "ledger_index": 201
+  }
+}

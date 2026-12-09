@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc394_f",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "b1691506c10afa00a25b7022b40d0571d17817babba8cbf6e87aa9c17dfc9906",
+  "messages_sha256": "eb37c96efee01809b602dfccde3c1cbed3bc9bfe06f6e582b34d695f86c1dbe5",
+  "properties_md": "POST-1: The output consists of exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: The answer is -1 if and only if every input vertex has degree less than 4.\nPOST-3: A positive answer is at least 5 and at most N.\nPOST-4: For a positive answer S, S-2 is divisible by 3 and (S-2)/3 does not exceed the number of input vertices of degree at least 4.",
+  "properties": {
+    "POST-1": "The output consists of exactly one decimal integer token, with optional surrounding whitespace.",
+    "POST-2": "The answer is -1 if and only if every input vertex has degree less than 4.",
+    "POST-3": "A positive answer is at least 5 and at most N.",
+    "POST-4": "For a positive answer S, S-2 is divisible by 3 and (S-2)/3 does not exceed the number of input vertices of degree at least 4."
+  },
+  "properties_sha256": "10e2eb6df70c87b0d5fd072b18e7579b93e4db69eaaeab5b49ed529af417f821",
+  "module_code": "import random\nimport re\n\ndef _integer(token):\n    return re.fullmatch(r\"[+-]?[0-9]+\", token) is not None\n\ndef _number(token):\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 6:\n        return -1000000 if token.startswith(\"-\") else 1000000\n    return int((\"-\" if token.startswith(\"-\") else \"\") + (digits or \"0\"))\n\ndef _parse(inp):\n    tokens = inp.split()\n    if not tokens or not _integer(tokens[0]):\n        return None\n    n = _number(tokens[0])\n    if not 1 <= n <= 200000 or len(tokens) != 2 * n - 1:\n        return None\n    adj = [[] for _ in range(n)]\n    for i in range(1, len(tokens), 2):\n        a, b = tokens[i:i + 2]\n        if not _integer(a) or not _integer(b):\n            return None\n        u, v = _number(a) - 1, _number(b) - 1\n        if not (0 <= u < n and 0 <= v < n) or u == v:\n            return None\n        adj[u].append(v)\n        adj[v].append(u)\n    seen = {0}\n    stack = [0]\n    while stack:\n        for v in adj[stack.pop()]:\n            if v not in seen:\n                seen.add(v)\n                stack.append(v)\n    return adj if len(seen) == n else None\n\ndef validate_input(inp: str) -> bool:\n    return _parse(inp) is not None\n\ndef _text(n, edges):\n    return str(n) + \"\\n\" + \"\".join(f\"{u} {v}\\n\" for u, v in edges)\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        _text(1, []),\n        _text(4, [(1, 2), (1, 3), (1, 4)]),\n        _text(5, [(1, v) for v in range(2, 6)]),\n        _text(6, [(6, v) for v in range(1, 6)]),\n        _text(8, [(1, 2), (1, 3), (1, 4), (1, 5),\n                  (2, 6), (2, 7), (2, 8)]),\n    ]\n    while len(cases) < n:\n        size = rng.randint(1, 9)\n        labels = list(range(1, size + 1))\n        rng.shuffle(labels)\n        edges = [(labels[i], labels[rng.randrange(i)])\n                 for i in range(1, size)]\n        rng.shuffle(edges)\n        cases.append(_text(size, edges))\n    return cases[:n]\n\ndef gen_stress(seed: int) -> list[str]:\n    n = 200000\n    return [\n        _text(n, ((1, v) for v in range(2, n + 1))),\n        _text(n, ((max(1, (v - 2) // 3 + 1), v)\n                  for v in range(2, n + 1))),\n    ]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    if len(tokens) != 1 or not _integer(tokens[0]):\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    adj = _parse(inp)\n    if adj is None:\n        return []\n    s = _number(tokens[0])\n    h = sum(len(neighbors) >= 4 for neighbors in adj)\n    errors = []\n    if (s == -1) != (h == 0):\n        errors.append((\"POST-2\", \"inconsistent with degree-four availability\"))\n    if s != -1 and not 5 <= s <= len(adj):\n        errors.append((\"POST-3\", \"invalid vertex count\"))\n    if s > 0 and ((s - 2) % 3 or (s - 2) // 3 > h):\n        errors.append((\"POST-4\", \"invalid implied degree-four count\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    adj = _parse(inp)\n    if adj is None or len(adj) > 10:\n        return None\n    n = len(adj)\n    best = -1\n    # A connected subgraph of a tree must include every edge\n    # whose endpoints are both in its vertex set.\n    for mask in range(1, 1 << n):\n        vertices = {v for v in range(n) if mask >> v & 1}\n        degrees = [sum(w in vertices for w in adj[v]) for v in vertices]\n        if (4 in degrees and all(d in (1, 4) for d in degrees)\n                and sum(degrees) == 2 * (len(vertices) - 1)):\n            best = max(best, len(vertices))\n    return f\"{best}\\n\"\n",
+  "module_sha256": "2d0bb231df52aea85b11e4555ac59a96d4cff32407e8859d687345268cd109c6",
+  "raw_response_sha256": "7f606fd069c252dbfac884f85b692bb2d3123272bb429f3b8400771715a96f08",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1183,
+    "completion_tokens": 1208,
+    "total_tokens": 2391,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1180,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.014446,
+  "historical_cost_usd": 0.014446,
+  "seconds": 14.578,
+  "authored_at": "2026-12-09T04:49:36Z",
+  "raw_response": "## Properties\nPOST-1: The output consists of exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: The answer is -1 if and only if every input vertex has degree less than 4.\nPOST-3: A positive answer is at least 5 and at most N.\nPOST-4: For a positive answer S, S-2 is divisible by 3 and (S-2)/3 does not exceed the number of input vertices of degree at least 4.\n\n## Module\n```python\nimport random\nimport re\n\ndef _integer(token):\n    return re.fullmatch(r\"[+-]?[0-9]+\", token) is not None\n\ndef _number(token):\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 6:\n        return -1000000 if token.startswith(\"-\") else 1000000\n    return int((\"-\" if token.startswith(\"-\") else \"\") + (digits or \"0\"))\n\ndef _parse(inp):\n    tokens = inp.split()\n    if not tokens or not _integer(tokens[0]):\n        return None\n    n = _number(tokens[0])\n    if not 1 <= n <= 200000 or len(tokens) != 2 * n - 1:\n        return None\n    adj = [[] for _ in range(n)]\n    for i in range(1, len(tokens), 2):\n        a, b = tokens[i:i + 2]\n        if not _integer(a) or not _integer(b):\n            return None\n        u, v = _number(a) - 1, _number(b) - 1\n        if not (0 <= u < n and 0 <= v < n) or u == v:\n            return None\n        adj[u].append(v)\n        adj[v].append(u)\n    seen = {0}\n    stack = [0]\n    while stack:\n        for v in adj[stack.pop()]:\n            if v not in seen:\n                seen.add(v)\n                stack.append(v)\n    return adj if len(seen) == n else None\n\ndef validate_input(inp: str) -> bool:\n    return _parse(inp) is not None\n\ndef _text(n, edges):\n    return str(n) + \"\\n\" + \"\".join(f\"{u} {v}\\n\" for u, v in edges)\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        _text(1, []),\n        _text(4, [(1, 2), (1, 3), (1, 4)]),\n        _text(5, [(1, v) for v in range(2, 6)]),\n        _text(6, [(6, v) for v in range(1, 6)]),\n        _text(8, [(1, 2), (1, 3), (1, 4), (1, 5),\n                  (2, 6), (2, 7), (2, 8)]),\n    ]\n    while len(cases) < n:\n        size = rng.randint(1, 9)\n        labels = list(range(1, size + 1))\n        rng.shuffle(labels)\n        edges = [(labels[i], labels[rng.randrange(i)])\n                 for i in range(1, size)]\n        rng.shuffle(edges)\n        cases.append(_text(size, edges))\n    return cases[:n]\n\ndef gen_stress(seed: int) -> list[str]:\n    n = 200000\n    return [\n        _text(n, ((1, v) for v in range(2, n + 1))),\n        _text(n, ((max(1, (v - 2) // 3 + 1), v)\n                  for v in range(2, n + 1))),\n    ]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    if len(tokens) != 1 or not _integer(tokens[0]):\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    adj = _parse(inp)\n    if adj is None:\n        return []\n    s = _number(tokens[0])\n    h = sum(len(neighbors) >= 4 for neighbors in adj)\n    errors = []\n    if (s == -1) != (h == 0):\n        errors.append((\"POST-2\", \"inconsistent with degree-four availability\"))\n    if s != -1 and not 5 <= s <= len(adj):\n        errors.append((\"POST-3\", \"invalid vertex count\"))\n    if s > 0 and ((s - 2) % 3 or (s - 2) // 3 > h):\n        errors.append((\"POST-4\", \"invalid implied degree-four count\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    adj = _parse(inp)\n    if adj is None or len(adj) > 10:\n        return None\n    n = len(adj)\n    best = -1\n    # A connected subgraph of a tree must include every edge\n    # whose endpoints are both in its vertex set.\n    for mask in range(1, 1 << n):\n        vertices = {v for v in range(n) if mask >> v & 1}\n        degrees = [sum(w in vertices for w in adj[v]) for v in vertices]\n        if (4 in degrees and all(d in (1, 4) for d in degrees)\n                and sum(degrees) == 2 * (len(vertices) - 1)):\n            best = max(best, len(vertices))\n    return f\"{best}\\n\"\n```\n"
+}

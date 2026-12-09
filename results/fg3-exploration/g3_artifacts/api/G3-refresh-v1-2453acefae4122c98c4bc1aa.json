@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "5c92d7fff77e67eaa8418b91f926f10b591251b286fc5b92f358ce784a898076",
+    "user_message_sha256": "e8fcac216cc5b5fb1f06937c33345367d90b9d830c6aefe3e47c352688a59726",
+    "statement_sha256": "eb3947bf06adc2bef84fc776c0c34f4fbf3f8a7a9c38ba07c9f2c620e4cf2e3b",
+    "plan_sha256": "3977b9a7166fd6e3c320df772e04facce71c14616a477f31a12fe8b14f554f0a",
+    "seed": 2108,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc380_f",
+  "arm": "G3-refresh",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T08:01:36Z",
+  "messages_sha256": "5c92d7fff77e67eaa8418b91f926f10b591251b286fc5b92f358ce784a898076",
+  "packet_user_message_sha256": "e8fcac216cc5b5fb1f06937c33345367d90b9d830c6aefe3e47c352688a59726",
+  "text_sha256": "378f0a6f0e76d414b14632d59a4cc206605fe4797867a51f0f58606060663da2",
+  "response_sha256": "29a8bbeab0fff9ce8941605a51d5e2318ef24c122c71779b84ceddcf125d3d9a",
+  "response": {
+    "text": "## Diagnosis\nHigh confidence: Step 2 specifies both the no-pickup move and every legal pickup using the original table and a strict value comparison. Steps 3–5 give a terminating recurrence, the correct turn-relative base case, and valid complexity bounds.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input lines: `1 1 1`, `2`, `1`, `1`. Expected: `Takahashi`. Takahashi takes the table’s `1`, giving him one more move than Aoki.\n- Input lines: `1 1 1`, `1`, `1`, `1`. Expected: `Aoki`. Neither player can pick up an equal-valued card, so Takahashi runs out of moves first.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2933,
+      "completion_tokens": 256,
+      "total_tokens": 3189,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1660,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 67,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 5.84,
+    "cost_usd": 0.008426,
+    "ledger_index": 210
+  }
+}

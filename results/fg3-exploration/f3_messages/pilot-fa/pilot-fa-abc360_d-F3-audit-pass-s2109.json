@@ -1,0 +1,78 @@
+{
+  "packet_1": {
+    "mode": "audit-pass",
+    "prompt_id": "F3-review-blind-v1",
+    "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
+    "task_id": "lcb-atcoder-abc360_d",
+    "user_message": "### PROBLEM STATEMENT\n<<<DATA-155f7fc5e28251a1\n# Ghost Ants\n\nThere are N ants on a number line, labeled 1 to N. Ant i (1 \\leq i \\leq N) starts at coordinate X_i and faces either a positive or negative direction. Initially, all ants are at distinct coordinates. The direction each ant is facing is represented by a binary string S of length N, where ant i is facing the negative direction if S_i is 0 and the positive direction if S_i is 1.\nLet the current time be 0, and the ants move in their respective directions at a speed of 1 unit per unit time for (T+0.1) units of time until time (T+0.1). If multiple ants reach the same coordinate, they pass through each other without changing direction or speed. After (T+0.1) units of time, all ants stop.\nFind the number of pairs (i, j) such that 1 \\leq i < j \\leq N and ants i and j pass each other from now before time (T+0.1).\n\nInput\n\nThe input is given from Standard Input in the following format:\nN T\nS\nX_1 X_2 ... X_N\n\nOutput\n\nPrint the answer.\n\nConstraints\n\n\n- 2 \\leq N \\leq 2 \\times 10^{5}\n- 1 \\leq T \\leq 10^{9}\n- S is a string of length N consisting of 0 and 1.\n- -10^{9} \\leq X_i \\leq 10^{9} (1 \\leq i \\leq N)\n- X_i \\neq X_j (1 \\leq i < j \\leq N)\n- N, T, and X_i (1 \\leq i \\leq N) are integers.\n\nSample Input 1\n\n6 3\n101010\n-5 -1 0 1 2 4\n\nSample Output 1\n\n5\n\nThe following five pairs of ants pass each other:\n\n- Ant 3 and ant 4 pass each other at time 0.5.\n- Ant 5 and ant 6 pass each other at time 1.\n- Ant 1 and ant 2 pass each other at time 2.\n- Ant 3 and ant 6 pass each other at time 2.\n- Ant 1 and ant 4 pass each other at time 3.\n\nNo other pairs of ants pass each other, so print 5.\n\nSample Input 2\n\n13 656320850\n0100110011101\n-900549713 -713494784 -713078652 -687818593 -517374932 -498415009 -472742091 -390030458 -379340552 -237481538 -44636942 352721061 695864366\n\nSample Output 2\n\n14\n\n## Submission\n\nWrite a Python 3 program that reads the input from standard input and prints\nthe answer to standard output.\nDATA-155f7fc5e28251a1>>>\n\n### ORIGINAL IMPLEMENTATION PLAN\n<<<DATA-155f7fc5e28251a1\n## Observations\n\n1. Because ants pass through each other without changing speed or direction, each pair can be counted independently, even when several ants meet at once.\n2. A pair can meet only if the ant on the left moves right and the ant on the right moves left. For starting coordinates \\(x<y\\), they meet exactly once, at time \\((y-x)/2\\).\n3. Since \\(y-x\\) and \\(T\\) are integers, the condition \\((y-x)/2<T+0.1\\) is equivalent to \\(y-x\\le 2T\\). Thus a right-moving ant at \\(x\\) meets exactly the left-moving ants in \\((x,x+2T]\\).\n4. In a sorted list of left-moving coordinates, the coordinates in \\((x,x+2T]\\) form a contiguous range. Its size is the number of coordinates at most \\(x+2T\\) minus the number at most \\(x\\).\n5. Sorting the left-moving coordinates takes \\(O(N\\log N)\\) time in the worst case, and each right-moving ant needs only two binary searches.\n\n## Solution sketch\n\n> Because ants pass through each other without changing speed or direction, each pair can be counted independently, even when several ants meet at once.\n\n1. Match each coordinate with its direction using the corresponding character of \\(S\\). Split the coordinates into right-moving (\\(1\\)) and left-moving (\\(0\\)) lists, and sort the left-moving list. There is no need to simulate movement or process meeting events.\n\n> A pair can meet only if the ant on the left moves right and the ant on the right moves left. For starting coordinates \\(x<y\\), they meet exactly once, at time \\((y-x)/2\\).\n\n2. Count meetings from the perspective of the right-moving ants. Each valid pair has exactly one right-moving ant, so adding its contribution counts the pair once regardless of the ants’ labels.\n\n> Since \\(y-x\\) and \\(T\\) are integers, the condition \\((y-x)/2<T+0.1\\) is equivalent to \\(y-x\\le 2T\\). Thus a right-moving ant at \\(x\\) meets exactly the left-moving ants in \\((x,x+2T]\\).\n\n3. For each right-moving coordinate \\(x\\), use the integer bounds \\(x\\) and \\(x+2T\\). Exclude the lower bound and include the upper bound: a gap of exactly \\(2T\\) gives a meeting at time \\(T\\), while a gap of \\(2T+1\\) gives a meeting at \\(T+0.5\\), which is too late.\n\n> In a sorted list of left-moving coordinates, the coordinates in \\((x,x+2T]\\) form a contiguous range. Its size is the number of coordinates at most \\(x+2T\\) minus the number at most \\(x\\).\n\n4. Use two upper-bound binary searches to find those counts, subtract them, and add the difference to a running total. Print the total. If either direction list is empty, the total is zero; if an individual interval contains no left-moving ant, its two search results are equal.\n\n> Sorting the left-moving coordinates takes \\(O(N\\log N)\\) time in the worst case, and each right-moving ant needs only two binary searches.\n\n5. With at most \\(N\\) pairs of searches, the total running time is \\(O(N\\log N)\\). The coordinate lists use \\(O(N)\\) space.\nDATA-155f7fc5e28251a1>>>\n\n### CANDIDATE PROGRAM (/workspace/solution.py, passed the public tests; line-numbered)\n<<<DATA-155f7fc5e28251a1\nL001: import sys\nL002: from bisect import bisect_right\nL003: \nL004: def solve():\nL005:     input_data = sys.stdin.read().split()\nL006:     if not input_data:\nL007:         return\nL008:     \nL009:     N = int(input_data[0])\nL010:     T = int(input_data[1])\nL011:     S = input_data[2]\nL012:     \nL013:     # Parse coordinates\nL014:     X = [int(input_data[3 + i]) for i in range(N)]\nL015:     \nL016:     # Separate coordinates by direction\nL017:     # S[i] == '1' means right-moving (positive direction)\nL018:     # S[i] == '0' means left-moving (negative direction)\nL019:     right_moving = []\nL020:     left_moving = []\nL021:     \nL022:     for i in range(N):\nL023:         if S[i] == '1':\nL024:             right_moving.append(X[i])\nL025:         else:\nL026:             left_moving.append(X[i])\nL027:     \nL028:     # Sort left-moving coordinates for binary search\nL029:     left_moving.sort()\nL030:     \nL031:     # For each right-moving ant at position x, count left-moving ants in (x, x + 2T]\nL032:     # The condition is: x < y <= x + 2T\nL033:     # We use bisect_right to find the upper bound (x + 2T)\nL034:     # We use bisect_right to find the upper bound of x, then subtract 1 to get the index of x itself if present\nL035:     # But since all coordinates are distinct, we can just use bisect_right for x and bisect_right for x + 2T\nL036:     # The count is: bisect_right(left_moving, x + 2T) - bisect_right(left_moving, x)\nL037:     \nL038:     count = 0\nL039:     for x in right_moving:\nL040:         upper_bound = x + 2 * T\nL041:         # Find how many left-moving ants are in (x, upper_bound]\nL042:         # bisect_right returns the insertion point after all elements <= value\nL043:         # So bisect_right(left_moving, upper_bound) gives count of elements <= upper_bound\nL044:         # bisect_right(left_moving, x) gives count of elements <= x\nL045:         # The difference gives count of elements in (x, upper_bound]\nL046:         count_right = bisect_right(left_moving, upper_bound)\nL047:         count_left = bisect_right(left_moving, x)\nL048:         count += (count_right - count_left)\nL049:     \nL050:     print(count)\nL051: \nL052: if __name__ == \"__main__\":\nL053:     solve()\nDATA-155f7fc5e28251a1>>>\n\n### LOCAL BUDGET\nactions_left=18; seconds_left=585.2",
+    "hashes": {
+      "mode": "audit-pass",
+      "statement_sha256": "5ca6ba3c03181e622492b2792778070f4058ff2e74b5afdc8617ddc1c6d91e49",
+      "plan_sha256": "940df41065634c28aef484e135244c0e3bcb26fee982488a5d5e2fb8053b86d5",
+      "code_sha256": "8eb20c483632fc620864d7125c36e52b9f0627ddd4a1ed3ec5c1eed9d50bcf87",
+      "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_state_sha256": "7561f655a27fc890aeafb432a9852ee9622584eb56d16c1562d7e2b825a29c83"
+    },
+    "program_clipped": false,
+    "evidence_chars": 0,
+    "messages_sha256": "2891ff7c78d8571f14822f142587469930a7b53757b043da36e46cfd0f670692"
+  },
+  "review_1": {
+    "prompt_id": "F3-review-blind-v1",
+    "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
+    "messages_sha256": "2891ff7c78d8571f14822f142587469930a7b53757b043da36e46cfd0f670692",
+    "packet_hashes": {
+      "mode": "audit-pass",
+      "statement_sha256": "5ca6ba3c03181e622492b2792778070f4058ff2e74b5afdc8617ddc1c6d91e49",
+      "plan_sha256": "940df41065634c28aef484e135244c0e3bcb26fee982488a5d5e2fb8053b86d5",
+      "code_sha256": "8eb20c483632fc620864d7125c36e52b9f0627ddd4a1ed3ec5c1eed9d50bcf87",
+      "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_state_sha256": "7561f655a27fc890aeafb432a9852ee9622584eb56d16c1562d7e2b825a29c83"
+    },
+    "reply": {
+      "provider": "openai-api:gpt-6.2-sol",
+      "model": "gpt-6.2-sol",
+      "text": "## Verdict\nKEEP\n\n## Diagnosis\nHigh confidence: L022–L029 correctly match coordinates to directions and sort the left-moving coordinates. L039–L048 count each meeting exactly once by selecting left-moving ants with integer gaps from 1 through \\(2T\\), precisely the gaps that yield a meeting before \\(T+0.1\\). The program follows the plan and uses \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n\n## Defect class\nNONE\n\n## Decision\nNONE\n\n## Plan to implement now\nNone.\n\n## Check\nNone.\n",
+      "response_sha256": "356e03441241434908fd75312f51555881f8ab5f292192c40e67964b8541b9d5",
+      "messages_sha256": "2891ff7c78d8571f14822f142587469930a7b53757b043da36e46cfd0f670692",
+      "usage": {
+        "prompt_tokens": 3365,
+        "completion_tokens": 123,
+        "total_tokens": 3488,
+        "prompt_tokens_details": {
+          "cached_tokens": 1198,
+          "cache_write_tokens": 2164,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "cost_usd": 0.00796,
+      "historical_cost_usd": 0.0,
+      "cache_hit": false,
+      "seconds": 4.05,
+      "prompt_id": "F3-review-blind-v1",
+      "provider_config": {
+        "kind": "openai-api",
+        "model": "gpt-6.2-sol",
+        "api_model": "gpt-6.2-sol",
+        "effort": "medium",
+        "max_completion_tokens": 6000
+      },
+      "cache_key": "c5954152b46a7b77977e2003a03045df2c14ad6dfa90dd07dc7256d10dc62ec3"
+    },
+    "interpretation": {
+      "verdict": "KEEP",
+      "abstained": true,
+      "defect_class": "NONE",
+      "decision": null,
+      "problems": [],
+      "flags": []
+    },
+    "delivered": false
+  }
+}
