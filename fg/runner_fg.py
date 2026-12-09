@@ -406,6 +406,10 @@ def _load_plan(spec, statement, task_id):
                                           'latency_seconds', 'cost_usd', 'word_count', 'created_utc')}
     provenance |= {'artifact': str(spec['plan']), 'artifact_sha256': sha256_file(spec['plan']),
                    'usage': raw.get('usage')}
+    # --- F4 arms ---
+    if spec.get('arm') in F4_ARMS and provenance['artifact_sha256'] != spec.get('plan_sha256'):
+        raise ValueError('F4 plan_sha256 does not match the plan artifact')
+    # --- end F4 arms ---
     text = generated['text']
     if spec.get('recipe_upfront'):
         if spec.get('arm') != 'C-R0':
@@ -815,10 +819,6 @@ def run_attempt(spec):
 
 
 def run_child(spec, timeout=1100):
-    # --- F4 arms ---
-    if spec.get('arm') in F4_ARMS:
-        timeout += f4_wait_allowance(spec['arm'])
-    # --- end F4 arms ---
     out = Path(spec['output'])
     out.parent.mkdir(parents=True, exist_ok=True)
     spec_path = out.parent / (out.name + '.spec.json')

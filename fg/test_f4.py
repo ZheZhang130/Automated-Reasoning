@@ -156,12 +156,124 @@ class TestF4(unittest.TestCase):
         controller = self.controller(bank={'usable': True, 'stress_inputs': ['1\n']}, docker_runner=runner)
         self.assertEqual(self.check(controller), ('', 0))
         self.assertEqual(self.check(controller), ('', 0))
-        runner.assert_called_once()
+        self.assertEqual(self.check(controller), ('', 0))
+        self.assertEqual(runner.call_count, 2)
         self.assertGreater(runner.call_args.kwargs['timeout'], 0)
         self.assertLessEqual(runner.call_args.kwargs['timeout'], f4.GATE_TIMEOUT_SECONDS)
-        check = controller.record['checks'][0]
-        self.assertTrue(check['gate_timed_out'])
-        self.assertEqual((check['gate_label'], check['gate_reason']), ('VERIFIER_ERROR', 'gate_timeout'))
+        first, second, cached = controller.record['checks']
+        for check in (first, second):
+            self.assertTrue(check['gate_timed_out'])
+            self.assertFalse(check['memoized'])
+            self.assertEqual((check['gate_label'], check['gate_reason']), ('VERIFIER_ERROR', 'gate_timeout'))
+        self.assertTrue(cached['memoized'])
+        self.assertFalse(cached['gate_timed_out'])
+        self.assertEqual(cached['gate_seconds'], 0)
+        self.assertEqual(controller.finalize()['gate_timeouts'], 2)
+
+    def test_gate_retries_verifier_error_and_memoizes_recovery(self):
+        controller = self.controller()
+        with patch.object(f3_gate, 'gate_one', side_effect=[{'label': 'VERIFIER_ERROR'}, PASS]) as gate:
+            for _ in range(3):
+                self.assertEqual(self.check(controller), ('', 0))
+        self.assertEqual(gate.call_count, 2)
+        self.assertEqual([c['gate_label'] for c in controller.record['checks']], ['VERIFIER_ERROR', 'PASS', 'PASS'])
+        self.assertEqual([c['gate_attempt'] for c in controller.record['checks']], [1, 2, 2])
+        self.assertEqual(controller.choose_submission(b'print(1)\n')[1]['chosen_category'], 'clean')
+
+    def test_gate_budget_admits_full_default_candidate_dispatch(self):
+        bank = {'usable': True, 'small_cases': [{'input': f'{i}\n'} for i in range(f3_specs.MAX_SMALL_CASES)],
+                'stress_inputs': ['large'] * f3_specs.MAX_STRESS_INPUTS}
+
+        def docker(script, payload, *, timeout, **kwargs):
+            self.assertAlmostEqual(timeout, 30 + sum(case['timeout'] + 0.3 for case in payload['cases']))
+            return [[{'status': 'timeout'} for _ in payload['cases']]]
+
+        controller = self.controller(bank=bank, docker_runner=docker)
+        report, rc = self.check(controller)
+        self.assertEqual(rc, 1)
+        self.assertIn('POST-EXIT', report)
+        self.assertFalse(controller.record['checks'][0]['gate_timed_out'])
+
+    def test_later_checker_timeout_preserves_classified_witness_and_retry(self):
+        bank = {'usable': True, 'small_cases': [{'input': '1\n', 'ref_output': '1\n'}, {'input': '2\n'}],
+                'stress_inputs': ['large'], 'module_code': 'checker', 'admitted_properties': {'POST-1': 'Integer'}}
+        ok = {'status': 'ok', 'output': '1\n'}
+        for first, stress, label, detail in [
+            ({'status': 'runtime_error', 'stderr': 'crash'}, ok, 'VERIFIED_PROPERTY_VIOLATION', 'POST-EXIT'),
+            (ok | {'output': 'wrong'}, ok, 'BOUNDED_ORACLE_MISMATCH', 'Expected output'),
+            (ok, {'status': 'timeout'}, 'STRESS_FAILURE', 'did not finish'),
+        ]:
+            with self.subTest(label=label):
+                timeout = subprocess.TimeoutExpired('mock dispatch', 20)
+                runner = Mock(side_effect=[[[first, ok, stress]], timeout, timeout])
+                controller = self.controller(bank=bank, docker_runner=runner)
+                report, rc = self.check(controller)
+                self.assertEqual(rc, 1)
+                self.assertIn(detail, report)
+                self.assertEqual(self.check(controller), ('', 0))
+                self.assertEqual(self.check(controller), ('', 0))
+                checks = controller.record['checks']
+                self.assertEqual([check['gate_label'] for check in checks], [label] * 3)
+                self.assertTrue(checks[0]['gate_timed_out'])
+                self.assertTrue(checks[1]['gate_timed_out'])
+                self.assertTrue(checks[2]['memoized'])
+
+    def test_missing_tiny_output_is_unchecked_and_receives_no_report(self):
+        bank = {'usable': True, 'small_cases': [{'input': '1\n', 'ref_output': ''}], 'stress_inputs': ['large']}
+        ok = {'status': 'ok', 'output': ''}
+        dropped = {'status': 'ok', 'output': None, 'output_bytes': 200_001}
+        missing = {'status': 'ok'}
+        cases = [[ok, ok], [dropped, ok], [missing, ok], [ok, {'status': 'timeout'}],
+                 [ok | {'output': 'wrong'}, ok]]
+        controller = self.controller(bank=bank, docker_runner=Mock(side_effect=[[rows] for rows in cases]))
+        sources = [f'print({i})'.encode() for i in range(len(cases))]
+        for i, source in enumerate(sources):
+            _, rc = self.check(controller, source)
+            self.assertEqual(rc, int(i >= 3))
+        self.assertEqual([c['gate_label'] for c in controller.record['checks']],
+                         ['PASS', 'UNCHECKED', 'UNCHECKED', 'STRESS_FAILURE', 'BOUNDED_ORACLE_MISMATCH'])
+        chosen, acceptance = controller.choose_submission(sources[-1])
+        self.assertEqual(chosen, sources[0])
+        self.assertEqual([c['category'] for c in acceptance['public_passing']],
+                         ['clean', 'unchecked', 'unchecked', 'stress', 'semantic'])
+
+    def test_property_report_shows_matching_reference_and_clips_outputs(self):
+        inp = '36\n'
+        for value in ('a\n' * 20, 'x' * 1200):
+            with self.subTest(line_length=len(value.splitlines()[0])):
+                bank = {'usable': True, 'small_cases': [{'input': inp, 'ref_output': value}], 'module_code': 'checker',
+                        'admitted_properties': {'POST-1': 'One integer'}}
+                runner = Mock(side_effect=[[[{'status': 'ok', 'output': value}]],
+                                           [{'status': 'ok', 'value': [['POST-1', 'expected an integer']]}]])
+                controller = self.controller(bank=bank, docker_runner=runner)
+                report, rc = self.check(controller)
+                self.assertEqual(rc, 1)
+                output_section = report.split(f4.TEMPLATES['observed'] + '\n', 1)[1]
+                observed, remainder = output_section.split('\n' + f4.TEMPLATES['expected'] + '\n', 1)
+                expected = remainder.split('\nViolated property')[0]
+                for output in (observed, expected):
+                    self.assertLessEqual(len(output), 800)
+                    self.assertLessEqual(len(output.splitlines()), 12)
+                    self.assertTrue(output.endswith('(truncated)'))
+
+    def test_crash_witness_limits_stderr_and_shows_reference(self):
+        stderr = 'secret\n' * 6 + 'z' * 360 + 'last error'
+        tiny = {'kind': 'semantic', 'witness': {'input': '1\n', 'kind': 'runtime_error',
+                                               'expected_output': '42', 'stderr_tail': stderr}}
+        large = {'kind': 'stress', 'witness': STRESS_WITNESS | {'kind': 'runtime_error', 'stderr_tail': stderr,
+                                                              'input_head': '200000\ronly preview'}}
+        tiny_report = f4.render_report(tiny, public_status='pass', judge_time_limit_s=6)
+        large_report = f4.render_report(large, public_status='pass', judge_time_limit_s=6)
+        self.assertIn('Expected output from the brute-force reference:\n42', tiny_report)
+        self.assertNotIn('only preview', large_report)
+        for message, prefix, next_section in ((tiny_report, '(runtime error) ', f4.TEMPLATES['expected']),
+                                              (large_report, 'crashed on this input: ', f4.TEMPLATES['tail'])):
+            rendered = message.split(prefix, 1)[1].split('\n' + next_section, 1)[0]
+            self.assertLessEqual(len(rendered), 300)
+            self.assertLessEqual(len(rendered.splitlines()), 5)
+            self.assertTrue(rendered.startswith('(truncated)'))
+            self.assertTrue(rendered.endswith('last error'))
+            self.assertNotIn('secret', rendered)
 
     def test_hook_exclusion_extends_both_local_clocks(self):
         controller = self.controller()
@@ -223,10 +335,11 @@ class TestF4(unittest.TestCase):
             judge = SimpleNamespace(run=lambda task, source, **kw: verdict(source))
             agent, env = self.env(judge, f4_controller=controller)
             env._file_bytes = b'print(2)'
-            with patch.object(runner_fg, 'write_workspace_files') as files:
+            with patch.object(runner_fg, 'write_workspace_files', return_value=[f4.WITNESS_PATH]) as files:
                 observations = agent.execute_actions({'extra': {'actions': [{'command': CHECK}]}})
                 self.assertEqual(len(observations), 2)
                 self.assertIn(f4.TEMPLATES['header'], observations[0]['content'])
+                self.assertIn(f4.WITNESS_PATH, observations[1]['content'])
                 files.assert_called_once_with(env.container_id, {'f3_witness.in': b'225\n'})
                 self.check(controller, b'print(3)', action=8)
                 self.assertIsNone(controller.deliver(agent, write_files_fn=files))
@@ -235,6 +348,60 @@ class TestF4(unittest.TestCase):
         self.assertEqual(controller.record['escalation_point']['candidate_sha256'], sha256_bytes(b'print(2)'))
         self.assertTrue(controller.record['escalation']['delivered'])
         self.assertEqual(len(controller.record['reports']), 3)
+
+    def test_escalation_mentions_witness_only_after_confirmed_write(self):
+        for gate, write_error in [(ORACLE, OSError('docker write failed')), (ORACLE, None), (STRESS, None)]:
+            with self.subTest(label=gate['label'], error=write_error):
+                controller = self.controller('F4-tdd-esc', provider=f3_augment.F3FixedProvider(REPAIR_TEXT))
+                with patch.object(f3_gate, 'gate_one', return_value=gate):
+                    self.check(controller, action=4)
+                    self.check(controller, action=5)
+                agent = Mock()
+                writer = Mock(return_value=[], side_effect=write_error)
+                controller.deliver(agent, write_files_fn=writer)
+                message = agent.add_messages.call_args.args[0]['content']
+                self.assertNotIn(f4.WITNESS_PATH, message)
+                artifact = read_json(controller.out_dir / 'esc_review.json')
+                self.assertEqual(artifact['workspace_files'], [])
+                self.assertEqual(artifact['message'], message)
+                self.assertEqual(writer.call_count, int(gate is ORACLE))
+                self.assertEqual(bool(controller.record['errors']), bool(write_error))
+
+    def test_escalation_packet_uses_bounded_witness_previews(self):
+        provider = f3_augment.F3FixedProvider(KEEP_TEXT)
+        controller = self.controller('F4-tdd-esc', provider=provider)
+        gate = ORACLE | {'witness': ORACLE['witness'] | {
+            'candidate_output': 'a\n' * 15 + 'END ACTUAL', 'expected_output': 'b' * 1000 + 'END EXPECTED'}}
+        with patch.object(f3_gate, 'gate_one', return_value=gate):
+            self.check(controller, action=4)
+            self.check(controller, action=5)
+        packet = provider.packets[0]['user_message']
+        self.assertEqual(packet.count('(truncated)'), 2)
+        self.assertNotIn('END ACTUAL', packet)
+        self.assertNotIn('END EXPECTED', packet)
+
+    def test_fork_escalates_only_when_checks_match_source_through_point(self):
+        first, at_point, different = b'print(1)', b'print(2)', b'print(3)'
+        point = {'action': 5, 'candidate_sha256': sha256_bytes(at_point)}
+        fork = point | {'check_prefix': [{'action': 2, 'candidate_sha256': sha256_bytes(first)}, point]}
+        for initial, last, action, last_gate, should_review in [
+            (first, at_point, 5, ORACLE, True),
+            (first, at_point, 4, ORACLE, False),
+            (first, different, 5, ORACLE, False),
+            (different, at_point, 5, ORACLE, False),
+            (first, at_point, 5, PASS, False),
+        ]:
+            with self.subTest(initial=initial, last=last, action=action, gate=last_gate):
+                provider = f3_augment.F3FixedProvider(KEEP_TEXT)
+                controller = self.controller('F4-tdd-esc', provider=provider, fork_of=fork)
+                with patch.object(f3_gate, 'gate_one', side_effect=[ORACLE, last_gate]):
+                    self.check(controller, initial, action=2)
+                    self.check(controller, last, action=action)
+                escalation = controller.finalize()['escalation']
+                self.assertEqual(escalation['requested'], should_review)
+                self.assertEqual(escalation['matches_source_point'], should_review)
+                self.assertEqual(escalation.get('escalation_skipped'), None if should_review else 'diverged')
+                self.assertEqual(provider.calls, int(should_review))
 
     def test_keep_delivers_no_review_and_does_not_stop_tdd_reports(self):
         provider = f3_augment.F3FixedProvider(KEEP_TEXT)
@@ -307,16 +474,39 @@ class TestF4(unittest.TestCase):
                             for s in specs))
         source = self.root / 'runs' / 'dev'
         point = {'reached': True, 'action': 5, 'candidate_sha256': sha256_bytes(b'print(2)')}
+        earlier = {'action': 3, 'candidate_sha256': sha256_bytes(b'print(1)')}
         write_json(source / 'qualifying' / 'result.json', state | {
-            'arm': 'F4-tdd', 'run_id': 'qualifying', 'f4': {'escalation_point': point}})
+            'arm': 'F4-tdd', 'run_id': 'qualifying', 'f4': {'escalation_point': point,
+                'checks': [earlier | {'public_status': 'pass'}, point, {'action': 7, 'candidate_sha256': None}]}})
         write_json(source / 'no-point' / 'result.json', others[1] | {'arm': 'F4-tdd', 'f4': {}})
         fork, = plan_f4.build_f4_specs('fork', [state, *others], [plan_f4.ESC_ARM], study=self.root,
                                       escalation_from=source, provider='fixed')
         self.assertEqual(fork['state_id'], state['state_id'])
         self.assertEqual(fork['fork_of']['candidate_sha256'], point['candidate_sha256'])
+        self.assertEqual(fork['fork_of']['check_prefix'], [earlier, {k: point[k] for k in earlier}])
         self.assertEqual(fork['f4']['prompt_id'], 'F3-review-v1')
         with self.assertRaises(ValueError):
             plan_f4.build_f4_specs('fork', [state], [plan_f4.ESC_ARM], study=self.root)
+
+    def test_runner_refuses_f4_plan_digest_mismatch(self):
+        path = self.root / 'plan.json'
+        raw = {'kind': 'plan', 'prompt_id': 'plan-v1', 'task_id': TASK}
+        write_json(path, raw)
+        state = {'task_id': TASK, 'seed': 2108, 'plan': str(path)}
+        spec, _ = plan_f4.build_f4_specs('dev', [state], study=self.root, lazy_author=False)
+        with patch.object(runner_fg.guidance, 'load_for_run', return_value=({'text': 'Original plan.'}, raw)):
+            self.assertEqual(runner_fg._load_plan(spec, STATEMENT, TASK)[0], 'Original plan.')
+            write_json(path, raw | {'text': 'Changed plan.'})
+            for arm in f4.F4_ARMS:
+                with self.subTest(arm=arm), self.assertRaisesRegex(ValueError, 'F4 plan_sha256'):
+                    runner_fg._load_plan(spec | {'arm': arm}, STATEMENT, TASK)
+            self.assertEqual(runner_fg._load_plan(spec | {'arm': 'C'}, STATEMENT, TASK)[0], 'Original plan.')
+
+    def test_child_honors_configured_outer_timeout(self):
+        spec = {'run_id': 'f4-outer', 'arm': 'F4-tdd', 'output': str(self.root / 'f4-outer')}
+        with patch.object(runner_fg.subprocess, 'run', return_value=SimpleNamespace(stdout='', stderr='')) as run:
+            runner_fg.run_child(spec, timeout=1600)
+        self.assertEqual(run.call_args.kwargs['timeout'], 1600)
 
     def test_analyzer_prefers_state_source_and_exposes_acceptance(self):
         study = make_study(self.root)
