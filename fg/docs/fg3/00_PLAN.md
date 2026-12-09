@@ -138,3 +138,20 @@ FG3 intervention run (the G3 canary queued after `cen3`).
 * **Pilot interventions** run on the frozen commit: G arms on the 11 pilot-C states with a qualifying public
   failure, F arms on the 30 states with a public pass (both lists derived from public trajectories only; hidden
   evaluation of `pilot-a`, `pilot-b`, `pilot-c` stays sealed until all pilot intervention batches finish).
+
+## 8. Amendment A3 — pilot freeze (2026-12-09 ~11:20 EST, before any pilot intervention run)
+
+* **F dev screen (`f3dv`, F3-verify on 32 states):** gate fired on 15/17 public-pass/hidden-fail states (5 distinct
+  tasks; misses `abc394_f@2121` 38/40 and `abc399_e@2121` 39/40, both late-pass states), 13/15 fired states repaired,
+  0/15 safety false alarms and 0/15 regressions (incl. the FG2 false-alarm tasks). Screen (§3 + A1): detection
+  ≥ 50 % ✓, conversion ≥ 50 % with ≥ 4 tasks ✓, 0 regressions ✓. `F3-verify` is the F candidate.
+* **Frozen pilot** at runner commit `36f1a69` (manifest `fg/docs/fg3/freeze/pilot-freeze.json`, copy of
+  `fg3-study\freeze\pilot-freeze.json`): G = `G3-replan` strict; F = `F3-verify` (F3-spec-v1 low, lazy per task,
+  stress `record`, ≤ 1 review, ≤ 1 recheck note, public-only rollback); pilot controls `G3-codeonly`, `G3-refresh`,
+  `G2-replan` (v1, fresh draws), `F3-audit-pass`, `F3-blind-gate` on F3-verify-fired pilot states; pilot A last.
+  G arms run on the 11 pilot-C states with a qualifying public failure, F arms on the 30 with a public pass; other
+  cells are carried from C by construction (`fg3-study\plans\pilot-carry-forward.json`). Hidden evaluation of every
+  pilot batch stays sealed until all pilot intervention batches finish.
+* Dev mechanism controls `F3-blind-gate` / `F3-example` run on exactly the 15 `f3dv`-fired states at `36f1a69`
+  (f3dv itself ran at `9bc51c5`; the only F3 changes between them are the per-(arm, seed, draw) review cache and the
+  stricter post-run digest check, neither of which fired in f3dv: 0 rollbacks, 0 cross-seed cache hits).
