@@ -421,7 +421,7 @@ def c_role(c: dict | None) -> str:
 
 # --------------------------------------------------------------------------------------------- per-run record
 def _expected_c_hash(kind: str, row: dict, c: dict) -> str | None:
-    if kind == 'G3':
+    if kind in ('G3', 'G2'):
         fails = c.get('g_fail_hashes') or []
         if row.get('trigger_action') is not None:
             for act, sha in fails:
@@ -462,7 +462,7 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
     hidden = ev.get('status')
     hp, ht = ev.get('passed'), ev.get('total')
 
-    if kind == 'G3':
+    if kind in ('G3', 'G2'):  # G2 arms re-run inside FG3 batches write the same 'g' record as G3
         ctrl = extract_g3(rec, run_dir)
     elif kind == 'F3':
         ctrl = extract_f3(rec, run_dir)
@@ -500,7 +500,7 @@ def extract_run(result_path: Path, *, batch: str, study_tag: str, live_c: dict, 
     row['purpose'] = ((spec.get('g3') or {}).get('provider') or {}).get('purpose')
 
     # ---- ledger join
-    if kind == 'G3':
+    if kind in ('G3', 'G2'):
         lrows = ledger.g3_rows(row, row['purpose'], list(ctrl.get('request_ids') or []))
     elif kind == 'F3':
         lrows = ledger.f3_rows(row, ctrl.get('messages_sha256'), list(ctrl.get('request_ids') or []))
