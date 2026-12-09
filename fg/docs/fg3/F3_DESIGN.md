@@ -203,7 +203,7 @@ keeps its historical cost).
 
 ## 8. Literature notes (motivation only; our claims are hypotheses)
 
-* **CodeT** (Chen et al., 2022, *CodeT: Code Generation with Generated Tests*): generated tests and generated
+* **CodeT** (Chen et al., ICLR 2023, *CodeT: Code Generation with Generated Tests*): generated tests and generated
   programs are executed against each other and solutions are ranked by dual-execution agreement. We borrow only the
   idea that agreement between independently generated artifacts is more trustworthy than either alone; we apply it
   to *specification* artifacts (properties vs. brute force), not to solution selection, and on tiny inputs only.
@@ -213,7 +213,7 @@ keeps its historical cost).
   the operational analogue of the soundness criterion restricted to public examples and brute-force-labelled tiny
   inputs; it cannot establish soundness on the full input space.
 * **QuickCheck / property-based testing** (Claessen & Hughes, ICFP 2000) and **differential testing**
-  (McKeeman, 1998) motivate the generator + property + reference structure. None of these works evaluates
+  (McKeeman, Digital Technical Journal 1998) motivate the generator + property + reference structure. None of these works evaluates
   conversion of a violation into a repair by a small local model; that is what the live F3 screen measures.
 
 ## 9. Known limitations
