@@ -90,6 +90,12 @@ F2_ARMS = {
 }
 ARMS |= {arm: (None, None, False) for arm in F2_ARMS}
 # --- end F2 arms ---
+# --- F3 arms ---
+# F3 (FG3): spec-gated review with KEEP abstention, local recheck and public-only rollback (fg/f3_augment.py).
+F3_ARMS = {'F3-verify': 'verify', 'F3-blind-gate': 'blind-gate', 'F3-example': 'example',
+           'F3-audit-pass': 'audit-pass'}
+ARMS |= {arm: (None, None, False) for arm in F3_ARMS}
+# --- end F3 arms ---
 F_DELIVERY_POLICY = {'F-property-v2': 'v2', 'F-sham-v2': 'v2', 'F-oracle-v2': 'v2'}
 VERIFY_DIR = '/workspace/.verify'
 
@@ -388,6 +394,33 @@ def _build_f2_hook(spec, study, out, statement, plan_text, task_id):
 # --- end F2 arms ---
 
 
+# --- F3 arms ---
+def _build_f3_hook(spec, study, out, statement, plan_text, task_id):
+    """F3 controller (duck-typed like the F2 controller, so it rides the F2 hook points unchanged)."""
+    if spec['arm'] not in F3_ARMS:
+        return None
+    from . import f3_augment
+    return f3_augment.build_controller_from_spec(arm=spec['arm'], spec=spec, study=study, out_dir=out / 'f3',
+                                                 statement=statement, plan_text=plan_text, task_id=task_id)
+
+
+def _f3_finish(record, f3c, agent_dir, judge, task_id):
+    """Relabel the F3 record and apply the public-tests-only rollback to agent_dir/solution.py."""
+    prev = record.pop('f2', None) or {}
+    solution = agent_dir / 'solution.py'
+    final = solution.read_bytes() if solution.exists() else None
+    chosen, rb = f3c.choose_submission(final, public_judge=lambda b: judge.run(task_id, b, timeout=120.0))
+    if rb.get('rolled_back') and chosen:
+        if final is not None:
+            shutil.copyfile(solution, agent_dir / 'solution.pre_f3_rollback.py')
+        solution.write_bytes(chosen)
+    record['f3'] = f3c.finalize() | {k: prev.get(k) for k in ('trajectory_message_count', 'event_count')}
+    record['guidance'] = dict(record.get('guidance') or {}) | {
+        'kind': 'f3:' + f3c.arm, 'gate_label': f3c.record['gate_label'], 'verdict': f3c.record['verdict'],
+        'abstained': f3c.record['abstained'], 'rolled_back': bool(rb.get('rolled_back'))}
+# --- end F3 arms ---
+
+
 def run_attempt(spec):
     host = settings(spec.get('backend', 'auto'))
     study = study_root(host, spec.get('study'))
@@ -419,6 +452,10 @@ def run_attempt(spec):
         plan_text, template, record['plan_provenance'] = _load_plan(spec, statement, task_id)
         gate, controller, loop_breaker = _build_hooks(spec, study, out, statement, plan_text, task_id)
         f2_controller = _build_f2_hook(spec, study, out, statement, plan_text, task_id)
+        # --- F3 arms ---
+        if f2_controller is None:
+            f2_controller = _build_f3_hook(spec, study, out, statement, plan_text, task_id)
+        # --- end F3 arms ---
         runtime = backend.frozen_runtime(host)
         base, adapter = backend.host_base_function(runtime, host)
         judge = backend.judge_client(study, 'public')
@@ -530,6 +567,10 @@ def run_attempt(spec):
             if f2_controller.usage_guidance:
                 record['usage']['guidance'] = list(f2_controller.usage_guidance)
         # --- end F2 arms ---
+        # --- F3 arms ---
+        if f2_controller is not None and getattr(f2_controller, 'is_f3', False):
+            _f3_finish(record, f2_controller, agent_dir, judge, task_id)
+        # --- end F3 arms ---
         record['local_coding_seconds_net'] = round(record['local_coding_seconds'] - excluded, 2)
         record['frozen_result'] = str(agent_dir / 'result.json')
         record['raw_exit_status'] = frozen.get('status')
