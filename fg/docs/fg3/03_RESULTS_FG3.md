@@ -154,3 +154,62 @@ pays its task's full artifacts. Token-derived standard USD. A (local alone) is r
   pilot is therefore 0/4 and F3-verify's pilot conversion is unmeasured (no firing).
 * **The deployable no-gate review behaved well with its abstention exit:** `F3-audit-pass` returned KEEP on 26/26
   passing states (FG2's blind-pass without KEEP regressed 2/25) and repaired 4/4 PPHF states, at 30 calls.
+
+### 6.2 Local-only A on the pilot
+
+A (local Qwen alone, live, sealed until scored): **17/39**. Pilot ordering: A 17 < C 26 = F3-verify 26 < F3-audit-pass
+30 < G2-replan-v1 34 < G3-replan 35 < G3-codeonly 36 < B 39. The pilot tasks are older contests (test3/test4,
+2024-06 to 2024-09) than the holdout; B's ceiling and A/C levels need not transfer.
+
+## 7. Mechanism controls
+
+* **F evidence vs trigger (dev, 15 F3-verify-fired states, same trigger, one draw each):** `F3-blind-gate`
+  (statement, plan and code only; no property, witness or oracle output) repaired 14/15 vs `F3-verify` 13/15.
+  `F3-example` (witness input + observed output only): see §7.1 (pending at writing). As in FG2, on these tasks F's
+  measurable value is the *selection* of which public-passing candidates to review — the executable specification
+  decides when to spend the call — not the counterexample content.
+* **F stress trigger (outcome-informed, A4):** `F3-verify` with `stress_policy='trigger'` on the 4 pilot stress states
+  repaired 4/4 (C 6/25, 6/25, 3/25, 3/25 → 25/25).
+* **G evidence vs code visibility:** `G3-codeonly` 10/13 dev, 10/11 pilot vs `G3-replan` 10/13, 9/11 (§4, §6).
+* **G plan refresh:** with a KEEP exit the statement+plan-only refresh abstained on 18/21 dev and 11/11 pilot states.
+* **Deployable no-gate F review:** `F3-audit-pass` with KEEP: pilot 4/4 PPHF repaired, 26/26 passing states kept,
+  30 calls (vs F3-verify's 12 spec calls and 0 reviews on the pilot). It is a control/fallback, not the F definition.
+
+## 8. Economics, latency and ledger
+
+* **Ledger `fg3`** (approved 550 / $45 conservative): at the end of the pilot and controls, 355 completed requests,
+  0 failed or pending, **$3.28 standard / $19.70 conservative** (`f3-spec` 37 incl. 1 AST rejection; F3 reviews 65;
+  G3/G2 reviews 122; B coder 118; plan-v1 13). Token-derived standard prices, not invoices.
+* **Per call (standard):** plan-v1 $0.0094; F3 spec $0.0145 per task; F3 review $0.0144; F3 blind/audit review
+  $0.0100; G3-replan $0.0148; G3-codeonly $0.0135; G3-refresh $0.0089; B $0.0031 per coder turn
+  (3.03 turns/attempt, $0.0093/attempt).
+* **Pilot per attempt (population, §6):** C $0.0031 amortized / $0.0094 cold; G3-replan $0.0067 / $0.0130;
+  F3-verify $0.0073 / $0.0193 (spec authoring with no review); F3-audit-pass $0.0093 / $0.0153; B $0.0093 / $0.0093.
+  On this pilot G3-replan reached 35/39 at about 72 % of B's per-attempt API cost (amortized) but at higher cold cost
+  and lower accuracy than B's 39/39: an accuracy–cost trade-off, not Pareto dominance; local GPU time is extra
+  (triggered G runs: median gross 34 s, p95 92 s; B median 11 s).
+* **Latency:** analyzer reports per run (`fg3-study\reports\*.md`); gross includes frontier waits, spec authoring
+  and gate time; local clocks exclude them.
+
+## 9. Readiness decision
+
+| Condition | Screen | Status |
+|---|---|---|
+| **G = `G3-replan` (strict)** | dev 10/13 rescues, 0/13 regressions (= v1); pilot 9/11, 0 regressions, beats refresh | **Ready for measurement.** No evidence that v2 beats v1 (dev tie; pilot 9 vs 8) or that execution evidence beats failure-triggered code review (G3-codeonly ≥ G3-replan). |
+| **F = `F3-verify`** | specs 23/23 + 12/12 compiled, 0 false alarms on 123 hidden-passing states; dev 13/15 fired repaired (independent cen3 seeds 7/9), 0 regressions; pilot: 0 firings under `record` (all 4 PPHF stress-labelled) | **Ready for measurement with the A4 stress trigger** (outcome-informed, 4/4 on consumed pilot states). Fresh-task conversion under the frozen `record` policy: 0/4 detected; the trigger variant is untested on fresh tasks. Evidence content adds nothing measurable over the trigger (blind-gate 14/15). |
+| Infrastructure | det4/det5/det6 byte identity; 245 offline tests; strict freeze/preflight; analysis tooling | Launch smoke: see §10. |
+
+Neither condition is shown better than B; G shows a fresh-task gain over C on 13 tasks (Holm-adjusted sign-flip
+p = 0.125 with 5 discordant tasks: not demonstrated at this size) and the benchmark is powered for G−C.
+
+## 10. Limitations and what was not run
+
+* Small samples: dev states are in-sample for the G v2 rules; the pilot has 13 older tasks (11 G-triggered states,
+  4 PPHF states on 2 tasks); one frontier draw per attempt except 10 repeat draws on 5 dev states.
+* F's benchmark definition (stress trigger) was chosen after seeing pilot outcomes (A4).
+* Not run: `G3-defer` live (rejected offline), `G2-sham` and F3-example on the pilot, medium-effort specs, C+G/C+F
+  combinations, other local models, Ollama builds other than 0.40.19.
+* Environment: the host rebooted for a Windows Update at 03:32; the user paused GPU work 09:47–10:38; both were
+  resumed from clean stop points with determinism re-checks. One pilot control run had an Ollama connection reset
+  on its last call (no outcome effect).
+* Hidden-input validity of the holdout is not screened (pre-registered arm-blind sensitivity instead).
