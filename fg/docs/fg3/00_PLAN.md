@@ -154,4 +154,6 @@ FG3 intervention run (the G3 canary queued after `cen3`).
   pilot batch stays sealed until all pilot intervention batches finish.
 * Dev mechanism controls `F3-blind-gate` / `F3-example` run on exactly the 15 `f3dv`-fired states at `36f1a69`
   (f3dv itself ran at `9bc51c5`; the only F3 changes between them are the per-(arm, seed, draw) review cache and the
-  stricter post-run digest check, neither of which fired in f3dv: 0 rollbacks, 0 cross-seed cache hits).
+  stricter post-run digest check; in f3dv there were 0 review cache hits and 1 rollback,
+  `abc394_f@2110`, whose final candidate had an in-run public verdict (`candidate_failure`), so the digest change
+  would not have altered it; correction recorded 11:20 after checking the run records).
