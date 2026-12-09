@@ -329,12 +329,25 @@ def quarantined_count(out):
     return sum(1 for p in qdir.glob(Path(out).name + '.*') if p.is_dir()) if qdir.is_dir() else 0
 
 
+def ollama_health(endpoint='http://127.0.0.1:11435'):
+    """None when the project Ollama answers the pinned version, else the problem (GET /api/version only)."""
+    try:
+        with urllib.request.urlopen(endpoint + '/api/version', timeout=15) as r:
+            version = json.load(r).get('version')
+    except Exception as error:
+        return f'project Ollama unreachable: {type(error).__name__}: {error}'
+    return None if version == EXPECTED_OLLAMA else f'project Ollama reports {version!r}, pinned {EXPECTED_OLLAMA}'
+
+
 def run_specs(specs, *, stop_file=None, outer_timeout=OFFICIAL_OUTER_TIMEOUT, max_infra_reruns=1,
-              run_child=None, gpu_wait=wait_for_gpu, log=print):
-    """Sequential resumable execution; returns {'ran': n, 'skipped': n, 'infra': [...], 'stopped': bool}."""
+              run_child=None, gpu_wait=wait_for_gpu, health=None, log=print):
+    """Sequential resumable execution; returns {'ran', 'skipped', 'infra', 'stopped', 'deferred', 'unhealthy'}.
+
+    ``health`` (GPU lane): checked before every GPU run; a failure stops the batch (exit 6) so the queue can restart
+    the vendored Ollama and resume, instead of burning attempts as infrastructure errors."""
     if run_child is None:
         from .runner_fg import run_child
-    summary = {'ran': 0, 'skipped': 0, 'infra': [], 'stopped': False, 'deferred': None}
+    summary = {'ran': 0, 'skipped': 0, 'infra': [], 'stopped': False, 'deferred': None, 'unhealthy': None}
     for idx, spec in enumerate(specs, 1):
         if stop_file and Path(stop_file).exists():
             log(f'STOP file present ({stop_file}); stopping before {spec["run_id"]}')
@@ -363,6 +376,10 @@ def run_specs(specs, *, stop_file=None, outer_timeout=OFFICIAL_OUTER_TIMEOUT, ma
             if out.exists():
                 quarantine(out, 'partial')
             lane = (spec.get('bench') or {}).get('lane', 'gpu')
+            if lane == 'gpu' and health is not None and (problem := health()):
+                log(json.dumps({'unhealthy': problem, 'stopped_before': spec['run_id'], 'utc': utc_now()}))
+                summary['unhealthy'] = problem
+                return summary
             if lane == 'gpu' and gpu_wait is not None:
                 if gpu_wait() is None:
                     log(json.dumps({'resource_unavailable': 'foreign models still loaded on 11434',
@@ -472,10 +489,15 @@ def main(argv=None):
             print(json.dumps({'refused': problems}, indent=1), flush=True)
             raise SystemExit(4)
         summary = run_specs(specs, stop_file=args.stop, outer_timeout=args.outer_timeout,
-                            max_infra_reruns=args.max_infra_reruns, log=lambda m: print(m, flush=True))
+                            max_infra_reruns=args.max_infra_reruns, health=ollama_health,
+                            log=lambda m: print(m, flush=True))
         print(json.dumps({'summary': summary}), flush=True)
+        if summary['unhealthy']:
+            raise SystemExit(6)
         if summary['deferred']:
             raise SystemExit(3)
+        if summary['stopped']:
+            raise SystemExit(7)
     elif args.cmd == 'evaluate':
         from .runner_fg import evaluate
         batch_dir = Path(args.batch_dir)

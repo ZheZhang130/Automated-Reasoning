@@ -339,6 +339,12 @@ class Launcher(Tmp):
         s = bench.run_specs(specs, run_child=lambda *a, **k: 1 / 0, gpu_wait=lambda: None, log=lambda m: None)
         self.assertEqual(s['deferred'], specs[0]['run_id'])
 
+    def test_unhealthy_ollama_stops_gpu_batch(self):
+        specs = self._specs(2)
+        s = bench.run_specs(specs, run_child=lambda *a, **k: 1 / 0, gpu_wait=lambda: 0,
+                            health=lambda: 'project Ollama unreachable', log=lambda m: None)
+        self.assertEqual((s['unhealthy'], s['ran']), ('project Ollama unreachable', 0))
+
     def test_api_lane_never_waits_for_gpu(self):
         cfg = make_config(self.tmp, include=['B'])
         specs = bench.build(cfg)['bx-api-s2108']
@@ -349,7 +355,7 @@ class Launcher(Tmp):
             (out / 'spec.json').write_text(json.dumps(spec), encoding='utf-8')
             (out / 'result.json').write_text(json.dumps({'exit_status': 'submitted'}), encoding='utf-8')
             return {}
-        s = bench.run_specs(specs, run_child=child, gpu_wait=lambda: 1 / 0, log=lambda m: None)
+        s = bench.run_specs(specs, run_child=child, gpu_wait=lambda: 1 / 0, health=lambda: 1 / 0, log=lambda m: None)
         self.assertEqual(s['ran'], 2)
 
     def test_wait_for_gpu_bounded(self):
@@ -422,3 +428,146 @@ class PilotBuilders(Tmp):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FakeProbes:
+    def __init__(self, **over):
+        self.v = {'version': '0.40.19', 'exe': r'E:\CSC2108Local\vendor\ollama-0.40.19\ollama.exe',
+                  'tags': [{'name': 'qwen3.5:9b', 'digest': bench.EXPECTED_DIGEST,
+                            'details': {'quantization_level': 'Q4_K_M'}}],
+                  'app': [], 'docker': '29.0', 'images': True, 'head': 'c' * 40, 'dirty': '', 'free': 200.0,
+                  'alive': False} | over
+
+    def ollama_version(self):
+        if isinstance(self.v['version'], Exception):
+            raise self.v['version']
+        return self.v['version']
+
+    def ollama_tags(self):
+        return self.v['tags']
+
+    def app_models(self):
+        return self.v['app']
+
+    def server_exe(self):
+        return self.v['exe']
+
+    def docker_up(self):
+        return self.v['docker']
+
+    def image_id(self, image):
+        return 'sha256:x' if self.v['images'] else None
+
+    def git(self, repo, *args):
+        return self.v['head'] if args[0] == 'rev-parse' else self.v['dirty']
+
+    def free_gb(self, path):
+        return self.v['free']
+
+    def pid_alive(self, pid):
+        return self.v['alive']
+
+
+class Preflight(Tmp):
+    def setUp(self):
+        super().setUp()
+        import hashlib
+        self.study = self.tmp / 'study'
+        task = 'lcb-atcoder-abc001_a'
+        bundle = self.study / 'bundles' / task
+        bundle.mkdir(parents=True)
+        (bundle / 'task.json').write_text('{"x": 1}', encoding='utf-8')
+        (self.study / 'judge' / 'tasks' / task).mkdir(parents=True)
+        (self.study / 'judge' / 'hidden' / task).mkdir(parents=True)
+        digest = hashlib.sha256((bundle / 'task.json').read_bytes()).hexdigest()
+        (self.study / 'tasks-manifest.json').write_text(json.dumps({'tasks': {task: {
+            'bundle_sha256': {'task.json': digest}, 'public_sha256': 'p', 'hidden_sha256': 'h'}}}), encoding='utf-8')
+        self.specs = [{'run_id': 'r1', 'task_id': task, 'arm': 'A', 'seed': 2108, 'batch': 'b', 'study': str(self.study),
+                       'ledger_profile': 'fg3', 'output': str(self.study / 'runs' / 'b' / 'r1'),
+                       'bench': {'lane': 'gpu'}}]
+        (self.study / 'ops-logs').mkdir()
+
+    def run_check(self, specs=None, **kw):
+        from fg.ops import preflight_fg3
+        args = dict(repo=self.tmp, study=self.study, probes=FakeProbes(), ledger_profile_env='fg3')
+        return preflight_fg3.check(specs or self.specs, **(args | kw))
+
+    def test_ready_gpu_lane_without_paid_arms(self):
+        r = self.run_check()
+        self.assertTrue(r['ready'], r['problems'])
+        self.assertTrue(any('freeze manifest' in w for w in r['warnings']))
+
+    def test_wrong_ollama_build_and_exe_and_digest(self):
+        r = self.run_check(probes=FakeProbes(version='0.40.21',
+                                             exe=r'C:\Users\x\AppData\Local\Programs\Ollama\ollama.exe',
+                                             tags=[{'name': 'qwen3.5:9b', 'digest': 'bad', 'details': {}}]))
+        text = ' '.join(r['problems'])
+        self.assertIn('0.40.21', text)
+        self.assertIn('vendored', text)
+        self.assertIn('digest', text)
+
+    def test_dirty_runner_docker_disk_and_markers(self):
+        (self.study / 'ops-logs' / 'GPU_BATCH_ACTIVE').write_text('\ufeffdet4 pid=999999 2026', encoding='utf-8')
+        r = self.run_check(probes=FakeProbes(dirty=' M fg/runner_fg.py', docker=None, free=5.0))
+        text = ' '.join(r['problems'])
+        for needle in ('uncommitted', 'Docker', 'GB free', 'stale GPU_BATCH_ACTIVE'):
+            self.assertIn(needle, text)
+        r2 = self.run_check(probes=FakeProbes(alive=True))
+        self.assertTrue(any('GPU batch is running' in p for p in r2['problems']))
+
+    def test_freeze_manifest_commit_files_and_arms(self):
+        (self.tmp / 'fg').mkdir()
+        (self.tmp / 'fg' / 'prompt.txt').write_text('frozen', encoding='utf-8')
+        import hashlib
+        good = hashlib.sha256(b'frozen').hexdigest()
+        fm = self.tmp / 'freeze.json'
+        fm.write_text(json.dumps({'commit': 'c' * 40, 'files': {'fg/prompt.txt': good}, 'arms': ['A', 'C']}),
+                      encoding='utf-8')
+        self.assertTrue(self.run_check(freeze=fm)['ready'])
+        fm.write_text(json.dumps({'commit': 'd' * 40, 'files': {'fg/prompt.txt': 'x'}, 'arms': ['C']}),
+                      encoding='utf-8')
+        text = ' '.join(self.run_check(freeze=fm)['problems'])
+        self.assertIn('frozen commit', text)
+        self.assertIn('frozen file changed', text)
+        self.assertIn('arms not in the freeze manifest', text)
+
+    def test_task_hashes_and_manifest(self):
+        (self.study / 'bundles' / 'lcb-atcoder-abc001_a' / 'task.json').write_text('{"x": 2}', encoding='utf-8')
+        tm = self.tmp / 'tm.json'
+        tm.write_text(json.dumps({'tasks': [{'task_id': 'lcb-atcoder-abc001_a', 'hidden_sha256': 'other'}]}),
+                      encoding='utf-8')
+        text = ' '.join(self.run_check(task_manifest=tm)['problems'])
+        self.assertIn('changed since the task was built', text)
+        self.assertIn('hidden_sha256 differs', text)
+
+    def test_paid_arm_ledger_profile_marker_and_headroom(self):
+        from fg.ops import preflight_fg3
+        specs = [self.specs[0] | {'arm': 'B', 'bench': {'lane': 'api'}}]
+        r = self.run_check(specs, ledger_profile_env='fg2')
+        self.assertTrue(any('CSC2108_LEDGER_PROFILE' in p for p in r['problems']))
+        ledger = self.tmp / 'l.json'
+        ledger_fg.init_ledger(ledger, max_requests=5, max_usd=1.0)
+        old = os.environ.get('CSC2108_LEDGER_PROFILE')
+        try:
+            r = preflight_fg3.check(specs, repo=self.tmp, study=self.study, probes=FakeProbes(),
+                                    ledger_profile_env='fg3', ledger_path=ledger,
+                                    planned={'requests': 10, 'usd_conservative': 2.0})
+        finally:
+            if old is None:
+                os.environ.pop('CSC2108_LEDGER_PROFILE', None)
+            else:
+                os.environ['CSC2108_LEDGER_PROFILE'] = old
+            import importlib
+            importlib.reload(ledger_fg)
+        text = ' '.join(r['problems'])
+        self.assertIn('ledger headroom', text)
+        self.assertIn('approval marker', text)
+        self.assertNotIn('Ollama', text)  # API lane: no Ollama checks
+
+    def test_reservation_for_specs(self):
+        from fg import bench_estimates
+        specs = [{'arm': 'B', 'task_id': 't', 'output': str(self.tmp / 'x')},
+                 {'arm': 'F3-verify', 'task_id': 't', 'output': str(self.tmp / 'y'), 'plan': str(self.tmp / 'nope')}]
+        r = bench_estimates.reservation_for_specs(specs)
+        self.assertEqual(r['plans_to_author'], 1)
+        self.assertGreaterEqual(r['requests'], 5 + 1 + 1)
