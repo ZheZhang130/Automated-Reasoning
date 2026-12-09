@@ -12,6 +12,8 @@ from guided_agent.common import LCB_REVISION, REPO, read_json, sha256_file, sha2
 from guided_agent.tasks import CHECK_STUB, _NoTranslatePath, build_data_module, public_metadata, rows_by_id
 
 SHARD_SHA256 = {
+    'test3.jsonl': '28ed26cc83363ce3f1fe2d5fad9f8393077beb1907b167a31bd3b32f80801b79',  # FG3 pool
+    'test4.jsonl': 'd711138ddaebfcf5f8ec6a4283ee677298c0f5c5d374a235af92aaf0584510da',  # FG3 pool
     'test6.jsonl': 'bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5',
     'test5.jsonl': '7f77571c2a6df0c2a72a3277650309f67e01e0008e18117e624633df53f81214',
 }
