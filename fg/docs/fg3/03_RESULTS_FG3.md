@@ -85,3 +85,31 @@ States: FG2 `g2a` (8 C-fail + 3 C-pass) and FG2 `pg` (5 C-fail + 10 self-recover
   than new information. Matched refresh is a cheap but nearly inert control in this form.
 * **Defer:** the exact offline simulation over 159 deterministic C states saves 4/71 calls (5.6 %), below the 25 %
   bar; `G3-defer` was not run live and strict stays (A2).
+
+## 5. Condition F — live dev screen (`f3dv`, F3-verify on 32 states; defect-enriched, reported separately from the pilot)
+
+States: the 8 FG2 `f2s1` PPHF states, 5 `f2s1` safety states, 5 FG2-pilot states of the two false-alarm tasks
+(`abc383_d` ×3, `abc385_e` ×2), and from the fixed `cen3` census 6 pass-first PPHF states, 3 late-public-pass
+hidden-fail states and 5 hash-chosen pass/pass safety states. Roles come from hidden outcomes (research labels only).
+Specs were the offline-authored F3-spec-v1 bundles (one lazy authoring for `abc399_e`). One review per run.
+
+| Cohort | States | Gate fired | Repaired (rescue) | Regressions | False alarms | Rollbacks |
+|---|---:|---:|---:|---:|---:|---:|
+| FG2 `f2s1` PPHF | 8 | 8 | **6** | — | — | 1 |
+| `cen3` pass-first PPHF (new seeds) | 6 | 6 | **6** | — | — | 0 |
+| `cen3` late-public-pass hidden-fail | 3 | 1 | 1 | — | — | 0 |
+| Safety (FG2 + FG2 FA tasks + cen3) | 15 | 0 | — | **0** | **0** | 0 |
+| **All** | 32 | 15 | **13/17** (13/15 fired) | 0/15 | 0/15 | 1 |
+
+* Firing labels: 9 VERIFIED_PROPERTY_VIOLATION, 6 BOUNDED_ORACLE_MISMATCH. All 15 reviews returned REPAIR
+  (IMPLEMENTATION class); no KEEP was needed because every firing was a true defect. Distinct PPHF tasks among firings:
+  5 (`abc391_d`, `abc394_f`, `abc397_b`, `abc398_g`, `arc191_d`).
+* Non-conversions: `abc397_b@2109` (8/40 kept) and `abc394_f@2110`, where the repaired program failed the public tests
+  and the public-only rollback restored the pre-intervention candidate (36/40, = C). Gate misses: two late-pass
+  states (`abc394_f@2121` 38/40, `abc399_e@2121` 39/40) whose remaining defects the tiny-input checks did not expose.
+* Same FG2 states: FG2 `F2-replan` 6/8 → F3-verify 6/8 (same six rescued). The new evidence is the independent
+  `cen3` seeds: 7/9 hidden-fail public-pass states repaired, 6/6 of the pass-first ones.
+* Screen (00_PLAN §3 + A1): detection 15/17 ≥ 50 % ✓, conversion 13/15 ≥ 50 % with 5 tasks ✓, 0 regressions ✓,
+  0 false alarms ✓. Integrity: 32/32 pairing checks (byte-identical prefix to C through the first public pass).
+* Economics: 15 reviews, $0.0144 mean (11.3 s median latency); specs $0.0145 per task, authored once per task.
+* Mechanism controls (`F3-blind-gate`, `F3-example` on the same 15 fired states) are reported in §7.
