@@ -1,4 +1,4 @@
-# FG4 — proactive specification designs: selection and pre-registration (2026-12-09 ~16:20 EST)
+# FG4 — proactive specification designs: selection and pre-registration (committed 2026-12-09 20:49:34 UTC / 15:49 EST, `283cc17`)
 
 Recorded before any FG4 intervention run. Inputs: independent design memo by Gemini 4 Neon
 (`agent_reports/2026-12-09_gemini_f_designs.md`), independent skeptic/measurement memo by Codex `gpt-6.2-astra`
