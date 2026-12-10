@@ -163,4 +163,4 @@ worktrees (`ar-fg3-f`, `-g`, `-pool`, `-bench`, `-ana`, `-api`) are kept with th
 * **Infrastructure warning:** FG4 saw 17 Ollama connection resets (server-side `llama-server` reloads, clustered on
   particular states, affecting C too). Keep the launcher's two outcome-blind infra reruns, report residual infra
   cells as incomplete, and give both assigned-cell and excluding-infra results.
-* FG4 paid usage: 41 calls, $0.58 standard (ledger `fg3` now 438/550 requests).
+* FG4 paid usage: ledger `fg3` went from 376 to 421 of 550 requests (+45 incl. 9 validation plan-v1 authorings; +$0.68 standard; totals $4.17 standard / $25.03 conservative, 0 failed).
