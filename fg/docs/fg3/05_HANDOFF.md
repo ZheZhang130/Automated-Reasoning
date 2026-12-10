@@ -147,3 +147,20 @@ GPU idle; no FG batch, chain or queue process; no `GPU_BATCH_ACTIVE`; the projec
 Ollama (0.40.21, port 11434) was never touched. Runner worktree `ar-fg3-run` is clean at the final commit; agent
 worktrees (`ar-fg3-f`, `-g`, `-pool`, `-bench`, `-ana`, `-api`) are kept with their pushed branches.
 
+
+## 7. Addendum — FG4 bounded F investigation (2026-12-09/10, branch `feat/csc2108-fg4-f`)
+
+* **User decisions:** G3 (`G3-replan`, strict) frozen after FG3 review; one final bounded F investigation of proactive
+  uses of executable specifications (`fg/docs/fg4/` on `feat/csc2108-fg4-f`).
+* **Outcome: retain `F3-verify` with A4 (stress trigger) as benchmark F.** Proactive spec feedback in the local check
+  loop (`F4-tdd`) rescued 4 dev states (0 regressions) vs F3-A4's 17; with one escalation to the F3 review
+  (`F4-tdd-esc`) 12; stress-only control 1. Validation (9 fresh hard tasks × 3 seeds, sealed): C 10, F3-A4 11,
+  F4-tdd 12, F4-stress 10 of 27 — below the pre-registered replacement bar. Joint plan+spec authoring was 40 %
+  cheaper with identical spec quality but broke 2/12 hard plans (not adopted). Audited by Codex Astra (counts
+  reproduce; seal and holdout intact). Reports: `fg/docs/fg4/05_RESULTS_RECOMMENDATION.md`, `06_SPEC_REASONING_FOR_F_AND_H.md`.
+* **Benchmark code:** launch from this branch (`feat/csc2108-fg3-final`, smoke-tested at `4cc7956`); FG4 adds only
+  unused F4 arms behind a no-op hook and is not needed for the benchmark.
+* **Infrastructure warning:** FG4 saw 17 Ollama connection resets (server-side `llama-server` reloads, clustered on
+  particular states, affecting C too). Keep the launcher's two outcome-blind infra reruns, report residual infra
+  cells as incomplete, and give both assigned-cell and excluding-infra results.
+* FG4 paid usage: 41 calls, $0.58 standard (ledger `fg3` now 438/550 requests).
