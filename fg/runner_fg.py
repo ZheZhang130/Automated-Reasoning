@@ -372,7 +372,44 @@ def _recipe_upfront(spec, statement, plan_text):
                                 'recipe_text_sha256': art.get('text_sha256')}
 
 
+# --- F5 arms ---
+from .f5_plan import F5_ARMS, INTEGRATED_ARM  # noqa: E402
+
+F5_RUN_ARMS = (*F5_ARMS, INTEGRATED_ARM)
+ARMS |= {arm: ARMS['C'] for arm in F5_RUN_ARMS}
+
+
+def _load_f5_plan(spec, statement, task_id):
+    from .f5_plan import load_revision
+
+    if not all(spec.get(key) for key in ('plan', 'f5_review', 'f5_review_sha256')):
+        raise ValueError('F5 arms require plan, f5_review and f5_review_sha256')
+    plan, template, provenance = _load_plan(spec | {'arm': 'C'}, statement, task_id)
+    arm = 'F5-exec' if spec['arm'] == INTEGRATED_ARM else spec['arm']
+    text, review = load_revision(spec['f5_review'], spec['f5_review_sha256'], task_id=task_id, arm=arm,
+                                 plan_sha=provenance['artifact_sha256'], statement=statement, plan_text=plan)
+    provenance |= {'f5_review': str(spec['f5_review']), 'f5_review_sha256': spec['f5_review_sha256'],
+                   'f5_arm': arm, 'f5_status': review['status'], 'f5_prompt_id': review.get('prompt_id'),
+                   'f5_prompt_sha256': review.get('prompt_sha256'), 'f5_messages_sha256': review.get('messages_sha256'),
+                   'f5_revised_plan_sha256': review['revised_plan_sha256'],
+                   'f5_spec_bundle_sha256': review.get('spec_bundle_sha256'),
+                   'f5_validated_examples_sha256': review.get('validated_examples_sha256'),
+                   'f5_inherited_from': review.get('inherited_from'),
+                   'f5_model_sha256': review.get('model_sha256'), 'f5_evidence_sha256': review.get('evidence_sha256')}
+    return text, template, provenance
+
+
+def _f5_f3_spec(spec):
+    f3 = dict(spec.get('f3') or {})
+    if f3.get('stress_policy', 'trigger') != 'trigger':
+        raise ValueError('F5-exec+F3 requires F3 stress_policy=trigger')
+    return spec | {'arm': 'F3-verify', 'f3': f3 | {'stress_policy': 'trigger'}}
+# --- end F5 arms ---
+
+
 def _load_plan(spec, statement, task_id):
+    if spec.get('arm') in F5_RUN_ARMS:
+        return _load_f5_plan(spec, statement, task_id)
     # --- A/B arms ---
     if spec.get('arm') in AB_ARMS:
         from . import ab_arms
@@ -501,6 +538,8 @@ def _build_f2_hook(spec, study, out, statement, plan_text, task_id):
 # --- F3 arms ---
 def _build_f3_hook(spec, study, out, statement, plan_text, task_id):
     """F3 controller (duck-typed like the F2 controller, so it rides the F2 hook points unchanged)."""
+    if spec['arm'] == INTEGRATED_ARM:
+        spec = _f5_f3_spec(spec)
     if spec['arm'] not in F3_ARMS:
         return None
     from . import f3_augment
