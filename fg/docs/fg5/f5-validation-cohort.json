@@ -1,0 +1,67 @@
+{
+ "schema": "csc2108-fg5-validation-v1",
+ "note": "FG5 outcome-blind validation cohort (fixed 2026-12-10 23:29 EST, before any FG5 review or outcome).\nPool: eligible, output-screen-passing test3/test4 AtCoder tasks that are NOT consumed (pool/consumed.json + the 13 FG3\npilot tasks + the 9 FG4 validation tasks) and NOT in the 103-task holdout reservation. Only 7 hard tasks remain (no\nmediums; 14 easy). Order: ascending sha256('2108:fg5-val:<difficulty>:<task_id>'); first 6 hard (one hard task is left\nunconsumed). Seeds 2108-2110. Hidden scores sealed until every validation arm has finished.\nRun: python -I -X utf8 fg/docs/fg5/mkf5val.py [--prepare]   (from the repo root)",
+ "pool_counts": {
+  "hard": 7,
+  "easy": 14
+ },
+ "tasks": [
+  {
+   "task_id": "lcb-atcoder-abc364_f",
+   "difficulty": "hard",
+   "shard": "test3.jsonl",
+   "contest_date": "2024-07-27T00:00:00",
+   "n_hidden": 28,
+   "selection_hash": "54d8131a6a0091f17c9b09fb6e52bd7c620986c34b6e76556c163a1551c70483"
+  },
+  {
+   "task_id": "lcb-atcoder-abc364_e",
+   "difficulty": "hard",
+   "shard": "test3.jsonl",
+   "contest_date": "2024-07-27T00:00:00",
+   "n_hidden": 28,
+   "selection_hash": "628bdbd8896f5f7a9010197bb8c033980f544c17d9452bd0624141267c1ac4f4"
+  },
+  {
+   "task_id": "lcb-atcoder-abc361_e",
+   "difficulty": "hard",
+   "shard": "test3.jsonl",
+   "contest_date": "2024-07-06T00:00:00",
+   "n_hidden": 20,
+   "selection_hash": "71f05a709150a7339e3563503feb36e10ae8d108694fc82dea83a996336ff902"
+  },
+  {
+   "task_id": "lcb-atcoder-abc362_e",
+   "difficulty": "hard",
+   "shard": "test3.jsonl",
+   "contest_date": "2024-07-13T00:00:00",
+   "n_hidden": 20,
+   "selection_hash": "725c2f40f98ec95ef9e7c97c69447f41e3466f701ad86aadce1000fcf629bbe8"
+  },
+  {
+   "task_id": "lcb-atcoder-abc371_e",
+   "difficulty": "hard",
+   "shard": "test4.jsonl",
+   "contest_date": "2024-09-14T00:00:00",
+   "n_hidden": 18,
+   "selection_hash": "8032426a70a4a66f3c505cc3fbe9960af6274ffebd936e286a422c671a36bcd5"
+  },
+  {
+   "task_id": "lcb-atcoder-abc356_e",
+   "difficulty": "hard",
+   "shard": "test3.jsonl",
+   "contest_date": "2024-06-01T00:00:00",
+   "n_hidden": 20,
+   "selection_hash": "8656224445e903a99a58f538844c575a8c4e773e48da67ab6e7df1f41b9b710b"
+  }
+ ],
+ "left_unconsumed_hard": [
+  "lcb-atcoder-abc359_d"
+ ],
+ "seeds": [
+  2108,
+  2109,
+  2110
+ ],
+ "consumed": true
+}
