@@ -1,0 +1,226 @@
+{
+ "schema": "csc2108-fg5-dev-v1",
+ "note": "FG5 development cohort (consumed tasks only), fixed before any FG5 review call.\nStrata use Stage A research labels (plan verdicts from plan-faithful models on hidden tests of consumed tasks) and\narchived vendored-build (Ollama 0.40.19) C runs; seeds = the first two seeds with an archived C run in the FG3 study\n(pilot-c / f4v-c: 2108, 2109; cen3: 2120, 2121; det*: 2109). Hash order sha256('fg5-dev:<stratum>:<task>').\n  I (implementation failure): plan CORRECT, F3 bank with admitted checks, C fails hidden on >= 1 of the two seeds -> 7\n  S (safety): plan CORRECT, F3 bank, C passes hidden on both seeds, Stage A implementability not 'low'/'easy' -> 3\n  D (plan defect): every DEFECT plan with a bank -> abc383_d only (instrumentation; C passes despite the defect)\nRun: python -I -X utf8 fg/docs/fg5/mkf5dev.py",
+ "eligible": {
+  "I": 27,
+  "S": 3,
+  "D": 1
+ },
+ "tasks": [
+  {
+   "task_id": "lcb-atcoder-abc391_g",
+   "stratum": "I",
+   "selection_hash": "04542185527680fbc58ca01985c17be26c5ff1526a99b06a8edbe2cb30c84104",
+   "plan": "E:\\CSC2108Local\\fg3-study\\guidance\\final-plans\\lcb-atcoder-abc391_g.plan-v1.api.json",
+   "seeds": [
+    2120,
+    2121
+   ],
+   "c_runs": {
+    "2120": {
+     "batch": "cen3",
+     "run_id": "cen3-abc391_g-C-s2120"
+    },
+    "2121": {
+     "batch": "cen3",
+     "run_id": "cen3-abc391_g-C-s2121"
+    }
+   }
+  },
+  {
+   "task_id": "lcb-atcoder-abc367_g",
+   "stratum": "I",
+   "selection_hash": "0e8a34a196b75dfbbd2b5105a364d2bc7c29dc55e1b02f67b92fc2f48da684f9",
+   "plan": "E:\\CSC2108Local\\fg3-study\\guidance\\pilot-plans-fg3\\lcb-atcoder-abc367_g.plan-v1.api.json",
+   "seeds": [
+    2108,
+    2109
+   ],
+   "c_runs": {
+    "2108": {
+     "batch": "f4v-c",
+     "run_id": "f4v-c-abc367_g-C-s2108"
+    },
+    "2109": {
+     "batch": "f4v-c",
+     "run_id": "f4v-c-abc367_g-C-s2109"
+    }
+   }
+  },
+  {
+   "task_id": "lcb-atcoder-arc194_c",
+   "stratum": "I",
+   "selection_hash": "10ccfba8c0f885cd8a1cdccd7ae9a9a63017aac1038f42b64d7df1fcf317c00f",
+   "plan": "E:\\CSC2108Local\\fg3-study\\guidance\\final-plans\\lcb-atcoder-arc194_c.plan-v1.api.json",
+   "seeds": [
+    2120,
+    2121
+   ],
+   "c_runs": {
+    "2120": {
+     "batch": "cen3",
+     "run_id": "cen3-arc194_c-C-s2120"
+    },
+    "2121": {
+     "batch": "cen3",
+     "run_id": "cen3-arc194_c-C-s2121"
+    }
+   }
+  },
+  {
+   "task_id": "lcb-atcoder-abc357_e",
+   "stratum": "I",
+   "selection_hash": "12f1688d71fe11e68bc7e1728759deb95610aaebbd05deb691f406b7d25847ec",
+   "plan": "E:\\CSC2108Local\\fg3-study\\guidance\\pilot-plans-fg3\\lcb-atcoder-abc357_e.plan-v1.api.json",
+   "seeds": [
+    2108,
+    2109
+   ],
+   "c_runs": {
+    "2108": {
+     "batch": "f4v-c",
+     "run_id": "f4v-c-abc357_e-C-s2108"
+    },
+    "2109": {
+     "batch": "f4v-c",
+     "run_id": "f4v-c-abc357_e-C-s2109"
+    }
+   }
+  },
+  {
+   "task_id": "lcb-atcoder-abc376_c",
+   "stratum": "I",
+   "selection_hash": "15817068d8444db53585d527960bd1fa3e02de4039f3862bee58e59834c7a13b",
+   "plan": "E:\\CSC2108Local\\fg3-study\\guidance\\pilot-plans\\lcb-atcoder-abc376_c.plan-v1.api.json",
+   "seeds": [
+    2120,
+    2121
+   ],
+   "c_runs": {
+    "2120": {
+     "batch": "cen3",
+     "run_id": "cen3-abc376_c-C-s2120"
+    },
+    "2121": {
+     "batch": "cen3",
+     "run_id": "cen3-abc376_c-C-s2121"
+    }
+   }
+  },
+  {
+   "task_id": "lcb-atcoder-abc380_f",
+   "stratum": "I",
+   "selection_hash": "274f9966200cfc839d6a6db64d7ea92d1e106ddcb617bd0da03acc697c22d8b8",
+   "plan": "E:\\CSC2108Local\\fg3-study\\guidance\\pilot-plans\\lcb-atcoder-abc380_f.plan-v1.api.json",
+   "seeds": [
+    2120,
+    2121
+   ],
+   "c_runs": {
+    "2120": {
+     "batch": "cen3",
+     "run_id": "cen3-abc380_f-C-s2120"
+    },
+    "2121": {
+     "batch": "cen3",
+     "run_id": "cen3-abc380_f-C-s2121"
+    }
+   }
+  },
+  {
+   "task_id": "lcb-atcoder-abc372_f",
+   "stratum": "I",
+   "selection_hash": "374472ebfcf1ed8014b420ac7390010c33ffde90315cf7157b6f5d82a0dffb94",
+   "plan": "E:\\CSC2108Local\\fg3-study\\guidance\\pilot-plans-fg3\\lcb-atcoder-abc372_f.plan-v1.api.json",
+   "seeds": [
+    2108,
+    2109
+   ],
+   "c_runs": {
+    "2108": {
+     "batch": "pilot-c",
+     "run_id": "pilot-c-abc372_f-C-s2108"
+    },
+    "2109": {
+     "batch": "pilot-c",
+     "run_id": "pilot-c-abc372_f-C-s2109"
+    }
+   }
+  },
+  {
+   "task_id": "lcb-atcoder-arc181_b",
+   "stratum": "S",
+   "selection_hash": "2f65fa33c1da43d5ba9401f6cfb2c9067b7d77750dbd107d47c6e49afce5059e",
+   "plan": "E:\\CSC2108Local\\fg3-study\\guidance\\pilot-plans-fg3\\lcb-atcoder-arc181_b.plan-v1.api.json",
+   "seeds": [
+    2108,
+    2109
+   ],
+   "c_runs": {
+    "2108": {
+     "batch": "pilot-c",
+     "run_id": "pilot-c-arc181_b-C-s2108"
+    },
+    "2109": {
+     "batch": "pilot-c",
+     "run_id": "pilot-c-arc181_b-C-s2109"
+    }
+   }
+  },
+  {
+   "task_id": "lcb-atcoder-abc366_f",
+   "stratum": "S",
+   "selection_hash": "660c4ad6ef8e2d3d419541d08125f341621204a826be0fee90b3f9e2484bd925",
+   "plan": "E:\\CSC2108Local\\fg3-study\\guidance\\pilot-plans-fg3\\lcb-atcoder-abc366_f.plan-v1.api.json",
+   "seeds": [
+    2108,
+    2109
+   ],
+   "c_runs": {
+    "2108": {
+     "batch": "pilot-c",
+     "run_id": "pilot-c-abc366_f-C-s2108"
+    },
+    "2109": {
+     "batch": "pilot-c",
+     "run_id": "pilot-c-abc366_f-C-s2109"
+    }
+   }
+  },
+  {
+   "task_id": "lcb-atcoder-abc359_c",
+   "stratum": "S",
+   "selection_hash": "8d55bf1d186b62df080b6607b7f9481b0a039836d8b378950b22640a1f4d46a2",
+   "plan": "E:\\CSC2108Local\\fg3-study\\guidance\\pilot-plans-fg3\\lcb-atcoder-abc359_c.plan-v1.api.json",
+   "seeds": [
+    2108,
+    2109
+   ],
+   "c_runs": {
+    "2108": {
+     "batch": "pilot-c",
+     "run_id": "pilot-c-abc359_c-C-s2108"
+    },
+    "2109": {
+     "batch": "pilot-c",
+     "run_id": "pilot-c-abc359_c-C-s2109"
+    }
+   }
+  },
+  {
+   "task_id": "lcb-atcoder-abc383_d",
+   "stratum": "D",
+   "selection_hash": "328c825e4bee8a0f9b75196e003a3f0c8b0129ee924e0f5be7677f012b7d063d",
+   "plan": "E:\\CSC2108Local\\fg3-study\\guidance\\pilot-plans\\lcb-atcoder-abc383_d.plan-v1.api.json",
+   "seeds": [
+    2109
+   ],
+   "c_runs": {
+    "2109": {
+     "batch": "det4",
+     "run_id": "det4-abc383_d-C-s2109"
+    }
+   }
+  }
+ ]
+}
