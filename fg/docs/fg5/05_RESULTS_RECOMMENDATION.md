@@ -27,7 +27,7 @@ H-R predicted that informal review would meet or exceed C, H-T predicted that ad
 
 The user approved three deviations on 2026-12-11.
 
-1. Use one development seed per task, the first archived seed in `f5-dev-cohort-1seed.json», to save GPU time. This reduced each arm from 21 to 11 assigned cells while preserving the 11 tasks and strata.
+1. Use one development seed per task, the first archived seed in `f5-dev-cohort-1seed.json`, to save GPU time. This reduced each arm from 21 to 11 assigned cells while preserving the 11 tasks and strata.
 2. Run six-task, three-seed validation for R, the better observed spec candidate and F3-A4 alongside C even if the development screen fails. Both failed. F5-exec was selected before unsealing and validation is **exploratory**. All arms completed before hidden scoring.
 3. Skip the Gemini G1 blinded revision audit and the final independent Codex Astra A1 and Gemini A2 audits. Development criterion 5 remains unassessed. The two retrospective Stage A plan audits were completed earlier.
 
@@ -41,7 +41,7 @@ The user approved three deviations on 2026-12-11.
 | F5-exec (X) | Separate low-effort translator sees statement and plan-v1. On a reproduced discrepancy, reviewer sees T's packet plus one discrepancy. Otherwise X inherits T | Same plan interface as R |
 | F3-A4 | Frozen gate at first authoritative public pass. At most one frontier review after a verified discrepancy or stress timeout | Original plan, then frozen F3 review delivery and public-only rollback when applicable |
 
-R, T and X match reviewer model, medium effort, 6,000 completion tokens, KEEP/REVISE schema, and revision cap `min(1000, plan-v1 words + 120)». T/X worked examples must come from the validated packet. T/X inherit R when full admission fails. The naive translator runs only on public and small cases, and its code stays local. Planning arms use original C injection and stop at ordinary C submission. The local runner uses frozen-v6 and qwen3.5:9b Q4_K_M with 16k context, 4,096-token replies, whole-file rewrites, 20 actions, three public repair groups and 600 seconds. KEEP reuses the archived C outcome with identical local inputs. Identical changed plans share runs at the same task and seed. [Implementation and prompt hashes](02_F5_IMPLEMENTATION.md) · [Frozen prompt text](F5_PROMPTS.md) · [Scope and determinism replay](00_SCOPE_AND_FREEZE.md)
+R, T and X match reviewer model, medium effort, 6,000 completion tokens, KEEP/REVISE schema, and revision cap `min(1000, plan-v1 words + 120)`. T/X worked examples must come from the validated packet. T/X inherit R when full admission fails. The naive translator runs only on public and small cases, and its code stays local. Planning arms use original C injection and stop at ordinary C submission. The local runner uses frozen-v6 and qwen3.5:9b Q4_K_M with 16k context, 4,096-token replies, whole-file rewrites, 20 actions, three public repair groups and 600 seconds. KEEP reuses the archived C outcome with identical local inputs. Identical changed plans share runs at the same task and seed. [Implementation and prompt hashes](02_F5_IMPLEMENTATION.md) · [Frozen prompt text](F5_PROMPTS.md) · [Scope and determinism replay](00_SCOPE_AND_FREEZE.md)
 
 ## 5. Development and exploratory validation results
 
@@ -58,7 +58,7 @@ All validation cells scored after all 40 unique runs reached completion. X had z
 
 Stage A's gate caught the one known logical error and gave zero alerts on 39 checked correct plan models. In development, 11 translators parsed and one genuine discrepancy reproduced. One bank lacked an admitted reference, and inconclusive timeouts for one translator never qualified. In validation, all six banks passed full admission and the translations passed 17 public and 148 generated checks. Bounded agreement can miss logic defects and does not certify full-scale feasibility. The skipped audits limit attribution and assessment of revision quality. Hidden judge results entered offline scoring after intervention decisions were fixed. Final model input isolation followed the flow in §4. [Stage A and preregistration](01_STAGE_A_AND_PREREG.md) · [Development review records](03a_DEV_REVIEWS.md) · [Validation run and gate records](04_VALIDATION_RESULTS.md)
 
-**Actual FG5 frontier use.** Counts and prompt/completion tokens come from `E:\CSC2108Local\fg3-study\api-ledger-fg3.json». Completion includes reasoning. USD is token-derived standard spend, with a 6× conservative charge. All 64 incremental requests completed. The 33 development requests comprised 11 R reviews, 10 T reviews, 11 translations and one X review. After six early validation plans, validation spent 25/45 budgeted requests on six specs, six R reviews, six T reviews, six translations and one F3 review. Development spent 33/50. P6 issued zero paid requests.
+**Actual FG5 frontier use.** Counts and prompt/completion tokens come from `E:\CSC2108Local\fg3-study\api-ledger-fg3.json`. Completion includes reasoning. USD is token-derived standard spend, with a 6× conservative charge. All 64 incremental requests completed. The 33 development requests comprised 11 R reviews, 10 T reviews, 11 translations and one X review. After six early validation plans, validation spent 25/45 budgeted requests on six specs, six R reviews, six T reviews, six translations and one F3 review. Development spent 33/50. P6 issued zero paid requests.
 
 | Actual window | Requests | Prompt tokens | Completion tokens | Standard USD | Conservative USD |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -69,7 +69,7 @@ Stage A's gate caught the one known logical error and gave zero alerts on 39 che
 
 The final ledger has **485/550 completed requests**, **USD 4.770306 standard and USD 28.621836 conservative** against the USD 45 cap. It has 65 requests and about USD 16.38 conservative headroom. The TLS error fetching the LiteLLM price map led to its local fallback. The cost reconciliation uses stored request usage and archived artifact prices. The P3 interruption after two spec calls resumed from verified cache and did not repeat those calls. [Development ledger and restart](03_DEV_RESULTS.md) · [Validation reconciliation](04_VALIDATION_RESULTS.md)
 
-**Policy cost.** Each row prices an arm independently. Cold charges applicable calls separately per attempt. Three-seed amortisation shares task-level artifacts and keeps candidate-specific F3 reviews charged to the triggered cell. For F3-A4, specs become payable at the first authoritative public pass. Development includes archived plan and spec costs, including the partial spec used to resolve the fallback. Five development plans had no matching `fg3» ledger row for the delivered artifact and use archived plan usage and cost. X counts the translator even when it inherits T and counts the direct X review on the activated development task. Experimental calls used to measure other policies remain in the actual spending table.
+**Policy cost.** Each row prices an arm independently. Cold charges applicable calls separately per attempt. Three-seed amortisation shares task-level artifacts and keeps candidate-specific F3 reviews charged to the triggered cell. For F3-A4, specs become payable at the first authoritative public pass. Development includes archived plan and spec costs, including the partial spec used to resolve the fallback. Five development plans had no matching `fg3` ledger row for the delivered artifact and use archived plan usage and cost. X counts the translator even when it inherits T and counts the direct X review on the activated development task. Experimental calls used to measure other policies remain in the actual spending table.
 
 | Development arm | Cold calls for 11 cells | Prompt / completion tokens | Cold USD total | Cold USD/attempt | Cold USD/hidden pass | Three-seed USD/attempt / pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -92,11 +92,11 @@ The 12 unique development runs took 16.505 runner wall minutes on the GPU chain.
 
 ## 7. Representative cases
 
-- `abc357_e@2108» was the development rescue. T clarified reachability via the reference and specified diagonal, successor-edge and component obligations. R shared several implementation instructions, passed public tests and failed hidden scoring. T passed hidden and X inherited it. One paired run and unblinded inspection leave the decisive instruction unresolved. [Development case notes](03_DEV_RESULTS.md)
-- `abc383_d@2109» shows a successful plan check and a mixed implementation result. The translator reproduced a wrong fourth-root bound on generated input 36. All three reviews corrected the bound, including R independently. C, R and X passed. T exhausted its public repair allowance. X's advantage over T here is one local trajectory. [Development case notes](03_DEV_RESULTS.md)
-- `abc367_g@2108» had zero actions across all planning policies after three 4,096-token truncations each. Shorter plans and explicit integer butterfly guidance still left a demanding implementation. [Development case notes](03_DEV_RESULTS.md)
-- In validation, X's inherited KEEP preserved two C passes on `abc364_e» that R lost. R rescued `abc362_e@2110» after clarifying DP indexing and length bounds. On `abc356_e» the spec review clarified integer division and both C and X passed all seeds. [Validation case notes](04_VALIDATION_RESULTS.md)
-- `abc364_f@2108» supplied validation's sole stress-triggered F3 review. Repair failed to regain a public pass, so rollback restored the baseline bytes and the same hidden score. [Validation case notes](04_VALIDATION_RESULTS.md)
+- `abc357_e@2108` was the development rescue. T clarified reachability via the reference and specified diagonal, successor-edge and component obligations. R shared several implementation instructions, passed public tests and failed hidden scoring. T passed hidden and X inherited it. One paired run and unblinded inspection leave the decisive instruction unresolved. [Development case notes](03_DEV_RESULTS.md)
+- `abc383_d@2109` shows a successful plan check and a mixed implementation result. The translator reproduced a wrong fourth-root bound on generated input 36. All three reviews corrected the bound, including R independently. C, R and X passed. T exhausted its public repair allowance. X's advantage over T here is one local trajectory. [Development case notes](03_DEV_RESULTS.md)
+- `abc367_g@2108` had zero actions across all planning policies after three 4,096-token truncations each. Shorter plans and explicit integer butterfly guidance still left a demanding implementation. [Development case notes](03_DEV_RESULTS.md)
+- In validation, X's inherited KEEP preserved two C passes on `abc364_e` that R lost. R rescued `abc362_e@2110` after clarifying DP indexing and length bounds. On `abc356_e` the spec review clarified integer division and both C and X passed all seeds. [Validation case notes](04_VALIDATION_RESULTS.md)
+- `abc364_f@2108` supplied validation's sole stress-triggered F3 review. Repair failed to regain a public pass, so rollback restored the baseline bytes and the same hidden score. [Validation case notes](04_VALIDATION_RESULTS.md)
 
 ## 8. Mechanisms considered and not tested
 
@@ -132,18 +132,18 @@ X tied F3-A4 at 13/18 with net 0. Cold USD/hidden pass was 0.048714 against a 0.
 
 ## 12. Frozen benchmark configuration
 
-Use the existing `F» template entry for `F3-verify» with `stress_policy=trigger». The frozen low-effort `F3-spec-v1» is lazy per task with at most two authoring attempts and dual-artifact admission. The 6.0 s judge time limit, first-authoritative-public-pass gate, single medium-effort `F3-review-v1» call, one local recheck note and public-only rollback are the configured reference. The A4 counterfactual reporting rule is retained. G remains strict `G3-replan». The final benchmark configuration uses the existing launcher and template without an FG5 integration step. [FG4 freeze, §§1–2](../fg4/00_FREEZE_AND_SCOPE.md) · [Benchmark config template](../fg3/bench-config.template.json)
+Use the existing `F` template entry for `F3-verify` with `stress_policy=trigger`. The frozen low-effort `F3-spec-v1` is lazy per task with at most two authoring attempts and dual-artifact admission. The 6.0 s judge time limit, first-authoritative-public-pass gate, single medium-effort `F3-review-v1` call, one local recheck note and public-only rollback are the configured reference. The A4 counterfactual reporting rule is retained. G remains strict `G3-replan`. The final benchmark configuration uses the existing launcher and template without an FG5 integration step. [FG4 freeze, §§1–2](../fg4/00_FREEZE_AND_SCOPE.md) · [Benchmark config template](../fg3/bench-config.template.json)
 
 | Frozen item | SHA-256 |
 | --- | --- |
-| `F3-spec-v1» | `3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92» |
-| `F3-review-v1» | `b8786749ca360403bcc8f96384083ec1e8c710516f09b4177708ca316dc96ecc» |
-| `fg/f3_specs.py» | `d888e8179d0e74fbe25fc08ad7f6a6d25c87ac16cd98714e85277f75d35e2a9» |
-| `fg/f3_gate.py» | `d0b093e542d49afb4772b737fe1d7455bc7cffba16ab93352016efe19c63f42c» |
-| `fg/f3_augment.py» | `d333b61490c947cdef93e4851697b86af29ce7ebe740343403b1475a8746b2dc» |
-| `fg/g3_replan.py» | `7707641048b1f55e4340c3951e7d90210cd133834dcd4a61aeb198399b6825a7» |
+| `F3-spec-v1` | `3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92` |
+| `F3-review-v1` | `b8786749ca360403bcc8f96384083ec1e8c710516f09b4177708ca316dc96ecc` |
+| `fg/f3_specs.py` | `d888e8179d0e74fbe25fc08ad7f6a6d25c87ac16cd98714e85277f75d35e2a9` |
+| `fg/f3_gate.py` | `d0b093e542d49afb4772b737fe1d7455bc7cffba16ab93352016efe19c63f42c` |
+| `fg/f3_augment.py` | `d333b61490c947cdef93e4851697b86af29ce7ebe740343403b1475a8746b2dc` |
+| `fg/g3_replan.py` | `7707641048b1f55e4340c3951e7d90210cd133834dcd4a61aeb198399b6825a7` |
 
-The FG4 freeze also records the G3-replan-v1 and matched delivery hash prefixes `d518ca92d277da3c» and `c17e0e87c5f568b6». The file hashes above were checked in the FG5 checkout. [FG4 freeze](../fg4/00_FREEZE_AND_SCOPE.md)
+The FG4 freeze also records the G3-replan-v1 and matched delivery hash prefixes `d518ca92d277da3c` and `c17e0e87c5f568b6`. The file hashes above were checked in the FG5 checkout. [FG4 freeze](../fg4/00_FREEZE_AND_SCOPE.md)
 
 ## 13. Benchmark resources and launch instructions
 
@@ -154,15 +154,15 @@ As an FG5 sensitivity calculation, 19.016 F3-A4 runner wall minutes over 18 vali
 Decisions needed before benchmark launch.
 
 1. Select the 60-task holdout manifest. **H-balanced** is recommended for 20/20/20 difficulty balance, with the preregistered sensitivity dropping its six test3 mediums. H-recent is available if freshness is the priority.
-2. Approve separate `fg3-bench» ledger caps. The handoff proposes **1,150 requests / USD 85 conservative** for primary only, or **1,500 / USD 120** with recommended controls. Set the approved ceilings before creating the ledger or approval marker.
-3. Decide on optional controls `G3-codeonly» and `F3-audit-pass» after all primary batches. The later `F3-blind-gate» diagnostic is limited to F-fired states.
+2. Approve separate `fg3-bench` ledger caps. The handoff proposes **1,150 requests / USD 85 conservative** for primary only, or **1,500 / USD 120** with recommended controls. Set the approved ceilings before creating the ledger or approval marker.
+3. Decide on optional controls `G3-codeonly` and `F3-audit-pass` after all primary batches. The later `F3-blind-gate` diagnostic is limited to F-fired states.
 4. Pause Windows Update for the run window. After any reboot, start Docker Desktop, verify Docker readiness and the pinned vendored Ollama path and model, then run strict preflight before resuming.
 
-After approval and with both lanes idle, pin the benchmark runner to the approved freeze commit, prepare the selected manifest, initialize the approved ledger, author the 60 plan-v1 artifacts, build primary specs from the existing template, and bind tasks, plans, specs, binary, model and images with `fg.freeze_fg3». Require `"ready": true» on strict preflight for each batch. Queue the seed-major GPU lane and concurrent B API lane under `queue_bench.ps1». Score only after each complete batch and analyze using `fg.analyze_fg3» and `fg.bench_analysis». The benchmark branch and ledger creation are outside P6. [Protocol launch sequence, §10](../fg3/04_BENCHMARK_PROTOCOL.md#10-launch-sequence-benchmark-day) · [Handoff decisions and launch, §§3–4](../fg3/05_HANDOFF.md)
+After approval and with both lanes idle, pin the benchmark runner to the approved freeze commit, prepare the selected manifest, initialize the approved ledger, author the 60 plan-v1 artifacts, build primary specs from the existing template, and bind tasks, plans, specs, binary, model and images with `fg.freeze_fg3`. Require `"ready": true` on strict preflight for each batch. Queue the seed-major GPU lane and concurrent B API lane under `queue_bench.ps1`. Score only after each complete batch and analyze using `fg.analyze_fg3` and `fg.bench_analysis`. The benchmark branch and ledger creation are outside P6. [Protocol launch sequence, §10](../fg3/04_BENCHMARK_PROTOCOL.md#10-launch-sequence-benchmark-day) · [Handoff decisions and launch, §§3–4](../fg3/05_HANDOFF.md)
 
 ## 14. Holdout firewall verification
 
-The P6 script read only the `reserved_task_ids» array from `E:\CSC2108Local\fg3-study\plans\holdout-reservation.json». It checked exact ID tokens in names and contents, including short and dataset-prefixed forms. Scope included repository FG5 docs and cohort sources, study FG5 artifacts and Stage A material, FG5 cohorts and run specs, FG5 and linked archived run records, linked plan and F3 bank artifacts, FG5 ops log records and the 64 FG5 ledger rows. It checked the task sets for overlap before following their archived references. No reserved task bundle or judge file was opened, and the benchmark study directory was never accessed. Prepublication output with this handoff included follows.
+The P6 script read only the `reserved_task_ids` array from `E:\CSC2108Local\fg3-study\plans\holdout-reservation.json`. It checked exact ID tokens in names and contents, including short and dataset-prefixed forms. Scope included repository FG5 docs and cohort sources, study FG5 artifacts and Stage A material, FG5 cohorts and run specs, FG5 and linked archived run records, linked plan and F3 bank artifacts, FG5 ops log records and the 64 FG5 ledger rows. It checked the task sets for overlap before following their archived references. No reserved task bundle or judge file was opened, and the benchmark study directory was never accessed. Prepublication output with this handoff included follows.
 
 ```text
 reserved IDs 103 | distinct FG5 and Stage A task IDs 49 | cohort overlap 0
@@ -171,4 +171,4 @@ files scanned 3194 | linked archive run directories 129 | FG5 ledger rows 64
 path or content matches 0
 ```
 
-P6 also ran full FG unittest discovery. The supplied `-s fg/tests» path is absent, and `-s fg» alone loses the package context of a relative import. The package-root invocation `python -X utf8 -m unittest discover -s fg -t .» passed with 319 collected and 16 skipped after two runs hit the existing frozen G timing assertion at 0.187 s against a 0.190 s threshold. The passing run used unchanged code and no timing override.
+P6 also ran full FG unittest discovery. The supplied `-s fg/tests` path is absent, and `-s fg` alone loses the package context of a relative import. The package-root invocation `python -X utf8 -m unittest discover -s fg -t .` passed with 319 collected and 16 skipped after two runs hit the existing frozen G timing assertion at 0.187 s against a 0.190 s threshold. The passing run used unchanged code and no timing override.
