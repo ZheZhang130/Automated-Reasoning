@@ -11,7 +11,7 @@ are complete.
 | --- | --- |
 | Original A–E benchmark | [Official export](https://github.com/ZheZhang130/Automated-Reasoning/tree/b4d944ce78efd53c1b712275c1c713441aac36e4/results/final-main), [report](results/final-main/report/report.md), [cohort](judge/manifests/final.json) |
 | Frozen F/G implementation | [FG3 source](https://github.com/ZheZhang130/Automated-Reasoning/tree/736032265ab9017bf7e6f7951c7a163a0cc332cf/fg), [FG3 handoff](fg/docs/fg3/05_HANDOFF.md) |
-| F/G historical extension | [Campaign branch](https://github.com/ZheZhang130/Automated-Reasoning/tree/feat/csc2108-fg3-final). The sanitized export will be under `results/fg-historical`. |
+| F/G historical extension | [Immutable results export](https://github.com/ZheZhang130/Automated-Reasoning/tree/33472b78f62d46f884ab5e2c0ec89e6f02aeb45f/results/fg-historical), [A–G comparison report](results/fg-historical/report.md), [protocol](fg/docs/fg3/06_HISTORICAL_EXTENSION.md) |
 | Branches and archived work | [Branch inventory](BRANCH_INVENTORY.md) |
 
 ## Benchmark conditions
@@ -39,7 +39,7 @@ exposure and runtime drift.
 | FG1 and FG2 | [FG1 report](fg/docs/03_RESULTS.md), [FG2 report](fg/docs/fg2/03_RESULTS_FG2.md) |
 | FG3 frozen F/G selection | [FG3 pilot report](fg/docs/fg3/03_RESULTS_FG3.md) |
 | FG4 and FG5 final F investigations | [FG4 report](https://github.com/ZheZhang130/Automated-Reasoning/blob/aa2e7f0b9c7c3261aeaf456c0bf25ab206caf501/fg/docs/fg4/05_RESULTS_RECOMMENDATION.md), [FG5 decision](https://github.com/ZheZhang130/Automated-Reasoning/blob/d851b98eda8cd5660c8da8cf7403986786be5440/fg/docs/fg5/05_RESULTS_RECOMMENDATION.md) |
-| F/G benchmark extension | Same 60 historical tasks with seeds 2108, 2109, and 2110. Primary results pending. |
+| F/G benchmark extension | 356/360 scored with 4 unresolved infrastructure cells. F 132/180, G 151/180. 99 frontier requests and USD 1.353238 token-derived standard expenditure. |
 
 **Shared components.**
 
