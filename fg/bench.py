@@ -32,6 +32,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -341,6 +342,14 @@ def classify(rec):
         return 'infra'
     if rec.get('exit_status') == 'infra_error':
         return 'infra'
+    if rec.get('cohort') == 'fg3-final-main-extension-v1':
+        f = rec.get('f3') or {}
+        g = rec.get('g') or {}
+        errors = [f.get('error_message') if f.get('error_category') == 'api_error' else None,
+                  g.get('error') if g.get('error_category') == 'transport_error' else None]
+        if any(re.match(r'^(?:ApiRequestError: )?API (?:transport error:|HTTP (?:408|429|5\d\d):)', error or '')
+               for error in errors):
+            return 'infra'
     return 'done'
 
 

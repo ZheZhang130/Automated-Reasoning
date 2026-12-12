@@ -1,0 +1,16 @@
+{
+  "schema": "csc2108-historical-analysis-v1",
+  "scheduled_arms": ["A", "B", "C", "D", "E", "F", "G"],
+  "seeds": [2108, 2109, 2110],
+  "cells_per_arm": 180,
+  "primary": "assigned-cell pass@1 with scored coverage and separate unresolved statuses",
+  "repeated_attempts": "original pass@k combinatorial estimator, summarized by task",
+  "contrasts": ["F-C", "G-C", "F-G"],
+  "uncertainty": "95% intervals from resampling tasks; historical descriptive comparisons",
+  "judge_sensitivity_exclusions": ["lcb-atcoder-abc388_d", "lcb-atcoder-abc392_f"],
+  "infrastructure_sensitivity": "drop the same affected task and seed cell across all seven conditions",
+  "exposure": "pre-campaign exposure registry, with original and combined development exposure views",
+  "prefix_identity": "exact recorded model-facing request prefix through trigger, only where logs and trigger indices establish it",
+  "economics": "incremental study ledger including failed or retried requests; cold and three-seed amortized policies include archived plan costs",
+  "historical_design": "retrospective task-matched comparison, no confirmatory claims"
+}

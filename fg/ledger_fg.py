@@ -38,6 +38,10 @@ PROFILES = {
 PROFILES['fg3'] = (550, 45.0, Path(r'E:\CSC2108Local\fg3-study\api-ledger-fg3.json'))
 # 'fg3-bench' is a PROPOSAL for tomorrow's benchmark; its ledger must not be created before user approval.
 PROFILES.setdefault('fg3-bench', (2000, 150.0, Path(r'E:\CSC2108Local\fg3-bench-study\api-ledger-fg3-bench.json')))
+# Historical F/G only. Cover 480 primary calls and up to two infrastructure reruns per cell.
+# The ledger pre-reserves from UTF-8 bytes (at most 4 per input char), prompt framing, and 8,000 output tokens.
+PROFILES['fg3-historical'] = (1600, 5000.0, Path(
+    r'E:\CSC2108Local\fg3-historical-bench-study\api-ledger-fg3-historical.json'))
 # --- end FG3 bench profiles ---
 PROFILE = os.environ.get('CSC2108_LEDGER_PROFILE', 'fg')
 if PROFILE not in PROFILES:

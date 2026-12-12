@@ -10,7 +10,7 @@
 param([ValidateSet('gpu', 'api')][string]$Lane = 'gpu',
       [string]$Repo = 'E:\VS Code Projects\CSC2108Project\ar-fg3-run', [string]$Study = 'E:\CSC2108Local\fg3-study',
       [string]$FreezeManifest = '', [string]$TaskManifest = '', [int]$IdleSeconds = 30, [int]$MaxOllamaRestarts = 3,
-      [switch]$Dev)
+      [switch]$Dev, [switch]$ExitWhenDrained)
 $ErrorActionPreference = 'Continue'
 . (Join-Path $PSScriptRoot 'fg3_common.ps1')
 $queue = Join-Path $Study "queue-$Lane"
@@ -27,7 +27,11 @@ $restarts = @{}
 while ($true) {
     if (Test-Path (Join-Path $ops "STOP_QUEUE_$Lane")) { Write-Fg3Log $wlog "STOP_QUEUE_$Lane present; exiting"; break }
     $next = Get-ChildItem $queue -Filter '*.json' -File | Sort-Object Name | Select-Object -First 1
-    if (-not $next) { Start-Sleep $IdleSeconds; continue }
+    if (-not $next) {
+        if ($ExitWhenDrained) { Write-Fg3Log $wlog 'queue drained'; break }
+        Start-Sleep $IdleSeconds
+        continue
+    }
     $batch = ($next.BaseName -replace '^\d+-', '')
     $ledgerProfile = ((Get-Content -Raw -Encoding UTF8 $next.FullName | ConvertFrom-Json) | Select-Object -First 1).ledger_profile
     if (-not $ledgerProfile) { Write-Fg3Log $wlog "$($next.Name): specs carry no ledger_profile; moving to failed"; Move-Item -Force $next.FullName $failed; break }
