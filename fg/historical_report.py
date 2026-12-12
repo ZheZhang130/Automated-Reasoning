@@ -756,8 +756,14 @@ def render(report):
               'Measured wall time includes observed pipeline waits and excludes offline hidden scoring and original '
               'plan generation. The inference-duration sum uses captured local runner telemetry. GPU energy '
               'is unmeasured. Original report latency definitions and original study accounting remain '
-              'available in the archival report.', '',
-              '## Intervention behavior', '',
+              'available in the archival report.', '']
+    if report['complete']:
+        f_pass, g_pass = (scoring['all_assigned'][arm]['passes'] for arm in ARMS)
+        f_cost, g_cost = (report['economics'][arm]['three_seed_amortized_usd_per_attempt'] for arm in ARMS)
+        lines += [f"The full-cohort F/G comparison was {f_pass} versus {g_pass} passes. "
+                  f"Three-seed amortized costs were USD {f_cost:.5f} for F and USD {g_cost:.5f} for G per attempt. "
+                  "These are retrospective inputs for later candidate selection.", '']
+    lines += ['## Intervention behavior', '',
               '| Arm | Reached public evidence | Triggers | Reviews requested | Delivered | Abstained | '
               'Delivered and hidden pass | Public pass after delivery | F rollbacks |',
               '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
@@ -864,6 +870,7 @@ def main(argv=None):
                                   'model_digest', 'images'))
     plan_scope = {task: take(plan, ('sha256', 'system_prompt_sha256', 'cost_usd', 'latency_seconds'))
                   for task, plan in plans.items()}
+    preparation = args.study / 'freeze/preparation-evidence.json'
     bindings = {
         'archive_export_commit': ARCHIVE_COMMIT, 'archive_run_commit': ARCHIVE_RUN_COMMIT,
         'archive_provenance_sha256': bench.sha256_file(args.archive / 'batch' / 'provenance.json'),
@@ -875,6 +882,7 @@ def main(argv=None):
         'original_plans': plan_scope, 'batch_evidence': evidence,
         'primary_freeze': freeze_report, 'exposure_input_sha256': bench.sha256_file(args.exposure),
         'primary_freeze_sha256': bench.sha256_file(args.freeze) if args.freeze else None,
+        'preparation_evidence': read_json(preparation) if preparation.is_file() else None,
         'schedule': {name: [take(spec, ('run_id', 'task_id', 'seed', 'arm', 'bench')) for spec in specs]
                      for name, (_, specs) in batches.items()},
     }
