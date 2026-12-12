@@ -249,6 +249,7 @@ def fg_input(study, batches, binding, tasks, plans, original, historical_dir=Non
         preflight = read_json(preflight_path) if preflight_path.is_file() else {}
         preflight_info = preflight.get('info') or {}
         done = study / 'ops-logs' / f'DONE_{name}'
+        partial = study / 'ops-logs' / f'partial-score-{name}.json'
         proof = {
             'specs_file_sha256': bench.sha256_file(path), 'specs_canonical_sha256': bench.canonical_sha(specs),
             'strict_preflight_ready': preflight.get('ready') is True
@@ -268,6 +269,12 @@ def fg_input(study, batches, binding, tasks, plans, original, historical_dir=Non
             require(proof['specs_canonical_sha256'] == provenance['specs_sha256']
                     and proof['ollama'].get('version') == '0.40.19' and proof['runner_clean'],
                     f'Batch provenance disagrees with the pinned campaign for {name}')
+        if partial.is_file():
+            receipt = read_json(partial)
+            require(receipt['batch'] == name and receipt['freeze_sha256'] == proof['freeze_sha256']
+                    and receipt['specs_sha256'] == proof['specs_file_sha256']
+                    and receipt['strict_preflight_ready'] is True, f'Invalid selective scoring receipt for {name}')
+            proof['partial_scoring_receipt'] = take(receipt, ('scored', 'unresolved', 'utc'))
         quarantine_log = batch / '_quarantine' / 'QUARANTINE_LOG.jsonl'
         if quarantine_log.is_file():
             retries.extend(retry_evidence(row, quarantine_log.parent) for row in jsonl(quarantine_log))
@@ -735,6 +742,12 @@ def render(report):
     ]
     if report['completion_findings']:
         lines.extend([*(f'- {finding}' for finding in report['completion_findings']), ''])
+    for batch, evidence in report['preflight_and_completion'].items():
+        partial = evidence.get('partial_scoring_receipt')
+        if partial:
+            ids = ', '.join(f"`{rid}`" for rid in partial['unresolved'])
+            lines += [f"Selective offline scoring recovered {partial['scored']} valid outcomes from {batch}. "
+                      f"Unresolved states at the retry cap were {ids}.", '']
     lines += ['## Correctness', '', *correctness_table(scoring['all_assigned']), '',
               'Pass@2 and pass@3 use the original combinatorial estimator on tasks with all assigned seeds scored. '
               'Attempts share task-specific plans and, for F, a task-specific specification bank. An oracle is '
