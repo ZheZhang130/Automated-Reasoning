@@ -301,7 +301,14 @@ def fg_attempt(spec, proof, expected_judge, public_hash, hidden_hash, tasks, pla
             and read_json(run / 'spec.json') == spec, f'F/G run identity differs from schedule for {run_id}')
     status = bench.classify(rec)
     exit_status = rec['exit_status']
-    row.update(exit=exit_status, status=status)
+    frozen_error = rec.get('frozen_error') or {}
+    error_text = str(frozen_error.get('error') or '').lower()
+    context_overflow = exit_status == 'context_overflow' or (
+        frozen_error.get('error_type') in ('ContextWindowExceededError', 'ContextLengthExceededError')
+        or 'context_length_exceeded' in error_text
+    )
+    row.update(exit=exit_status, status=status, context_overflow=context_overflow,
+               reported_context_events=len(rec.get('context_events') or []))
     if status != 'done':
         return row
     judge = rec.get('judge_public') or {}
@@ -352,7 +359,6 @@ def fg_attempt(spec, proof, expected_judge, public_hash, hidden_hash, tasks, pla
         local_prompt_tokens=inference.get('prompt_eval_count'), local_completion_tokens=inference.get('eval_count'),
         local_inference_seconds=sum(inference.get(key) or 0 for key in durations) / 1e9 if inference else None,
         local_truncations=(inference.get('done_reasons') or []).count('length') if inference else None,
-        context_overflow=exit_status == 'context_overflow' or bool(rec.get('context_events')),
         actions=rec.get('n_actions'), repairs=rec.get('n_repairs'), wall_seconds=analyze_fg3.gross_seconds(rec),
         local_coding_seconds=rec.get('local_coding_seconds_net'), frontier_wait_seconds=rec.get(
             'frontier_wait_seconds'), verification_seconds=rec.get('verification_seconds'),
@@ -488,6 +494,7 @@ def process_metrics(rows):
         )},
         'coverage': dict(Counter(row['exit'] for row in rows if row.get('exit'))),
         'context_overflow': sum(row.get('context_overflow') is True for row in rows),
+        'reported_context_events': sum(row.get('reported_context_events') or 0 for row in rows),
         'action_limit': sum(row.get('exit') == 'action_limit' for row in rows),
         'repair_limit': sum(row.get('exit') == 'repair_limit' for row in rows),
         'truncated_attempts': sum(bool(row.get('local_truncations')) for row in rows),
@@ -695,6 +702,7 @@ def render(report):
         'F uses frozen F3-verify with A4 stress triggering. G uses frozen strict G3-replan.',
         'This retrospective extension reused the original 60 AtCoder tasks, public and hidden suites, '
         'and task-specific plan-v1 artifacts. Seeds were 2108, 2109 and 2110.', '',
+        'A4 stress triggering was chosen after the FG3 pilot and frozen before this extension.', '',
         f'Original A–E archive at {ARCHIVE_COMMIT} ({ARCHIVE_RUN_COMMIT} execution). '
         f'[Official A–E report]({ARCHIVE_REPORT})', '',
         ('All 360 F/G primary cells had bound hidden verdicts and passed batch completion checks.'
@@ -765,7 +773,9 @@ def render(report):
               'Measured wall time includes observed pipeline waits and excludes offline hidden scoring and original '
               'plan generation. The inference-duration sum uses captured local runner telemetry. GPU energy '
               'is unmeasured. Original report latency definitions and original study accounting remain '
-              'available in the archival report.', '']
+              'available in the archival report. The Windows runner reads its historical server log path for context '
+              'events. The isolated 0.40.19 process logs separately, so per-run context-event counts can be incomplete. '
+              'Reply-cap truncations come from captured responses and explicit context errors from exit records.', '']
     if report['complete']:
         f_pass, g_pass = (scoring['all_assigned'][arm]['passes'] for arm in ARMS)
         f_cost, g_cost = (report['economics'][arm]['three_seed_amortized_usd_per_attempt'] for arm in ARMS)
