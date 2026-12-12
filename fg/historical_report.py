@@ -529,6 +529,10 @@ def economics(rows, plans, ledger):
 
     plan_total = sum(plan['cost_usd'] for plan in plans.values())
     n = len(plans) * len(SEEDS)
+    spec_cost_by_task = defaultdict(float)
+    for entry in ledger['entries']:
+        if entry['category'] == 'F-spec':
+            spec_cost_by_task[entry['task_id']] += entry['accounted_standard_usd'] or 0
     for arm in ARMS:
         selected = [row for row in rows if row['condition'] == arm]
         passes = sum(row['passed'] is True for row in selected)
@@ -537,6 +541,8 @@ def economics(rows, plans, ledger):
         bank_usd, review_usd = spec['standard_usd'], review['standard_usd']
         incremental = bank_usd + review_usd
         amortized = plan_total + incremental
+        cold_bank_usd = sum(spec_cost_by_task[row['task_id']] for row in selected if row['process'].get('public_reach'))
+        cold_usd = len(SEEDS) * plan_total + cold_bank_usd + review_usd
         result[arm] = {
             'token_derived_usd': incremental, 'historical_reused_plan_usd': plan_total,
             'spec_authoring_usd': bank_usd, 'review_usd': review_usd, 'requests': review['requests'] + spec['requests'],
@@ -545,7 +551,9 @@ def economics(rows, plans, ledger):
             'attempts_assigned': n, 'attempts_scored': sum(row['passed'] is not None for row in selected),
             'usd_per_attempt': ratio(incremental, n), 'usd_per_pass': ratio(incremental, passes),
             'warm_review_usd_per_attempt': ratio(review_usd, n),
-            'cold_usd_per_attempt': ratio(len(SEEDS) * (plan_total + bank_usd) + review_usd, n),
+            'cold_usd_per_attempt': ratio(cold_usd, n),
+            'cold_usd_per_pass': ratio(cold_usd, passes),
+            'cold_spec_authoring_usd': cold_bank_usd,
             'three_seed_amortized_usd_per_attempt': ratio(amortized, n),
             'three_seed_amortized_usd_per_pass': ratio(amortized, passes),
         }
@@ -751,8 +759,9 @@ def render(report):
             f"{display_number(process['latency_seconds']['wall_seconds'].get('median'), 1)} | "
             f"{process['local_use']['local_inference_seconds'] / 3600:.2f} |"
         )
-    lines += ['', 'F/G cold estimates charge a full archival plan and, for F, applicable specification authoring to '
-              'each seed. The amortized estimates share these one-off artifacts across the three seeds. '
+    lines += ['', 'F/G cold estimates charge a full archival plan to each seed and F specification authoring to '
+              'each F attempt that reached its first authoritative public pass. The amortized estimates share '
+              'these one-off artifacts across the three seeds. '
               'Measured wall time includes observed pipeline waits and excludes offline hidden scoring and original '
               'plan generation. The inference-duration sum uses captured local runner telemetry. GPU energy '
               'is unmeasured. Original report latency definitions and original study accounting remain '
