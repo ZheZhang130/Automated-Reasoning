@@ -1,0 +1,58 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-codeonly",
+    "mode": "codeonly",
+    "prompt_id": "G3-codeonly-v1",
+    "prompt_sha256": "93a98dd78c7201c2431ddd254cf4edbcbf1fc30a11bc692426c00895c49125cd",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "eafd7b091c0ad9f8cb673ed92833e76671c74b09d04d6e622bbba0515ae726c1",
+    "user_message_sha256": "952cbe1786bf983ac92ef16df7f411d5a8953cd5f86aaecfd2f3f0dc09ef063a",
+    "statement_sha256": "d6d81d514ed45bf5601ef346589506f1975eefb08163cd3b63d6e5bfc2d90f0c",
+    "plan_sha256": "0ed4ecd44d00e395b3759a2358081638e9407fd69f3df030738310abb5990839",
+    "seed": 2108,
+    "draw_index": 1,
+    "candidate_sha256": "a95308a3ddd9dea4609cc02bf282e6d659d8039248661784fad18b64ebf173bf"
+  },
+  "task_id": "lcb-atcoder-abc397_b",
+  "arm": "G3-codeonly",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:48:37Z",
+  "messages_sha256": "eafd7b091c0ad9f8cb673ed92833e76671c74b09d04d6e622bbba0515ae726c1",
+  "packet_user_message_sha256": "952cbe1786bf983ac92ef16df7f411d5a8953cd5f86aaecfd2f3f0dc09ef063a",
+  "text_sha256": "8b4f36253112a9d0a1d5765bd155cb9e42b602db8da4a9a12c3b6b7269a69944",
+  "response_sha256": "e734903e9a8e21565a989d8b3e2d075163c4f9a4fd68adfd471513bd7a1995a5",
+  "response": {
+    "text": "## Diagnosis\nHigh confidence: the program diverges from plan step 2. L011 sets `expected` to `o` instead of toggling it after a match, and L017 toggles it after a mismatch even though the insertion and the match together leave `expected` unchanged.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `S`, set `insertions` to `0`, and set `expected` to `i`.\n2. (FIX) DELETE L008–L017 and rewrite the scan. For each character, if it equals `expected`, set `expected` to `o` if it was `i`, or to `i` otherwise. If it differs, add `1` to `insertions` and leave `expected` unchanged.\n3. After the scan, add `1` to `insertions` if `expected == 'o'`. Print `insertions`.\n\n## Check\n- `io` → `0`: both characters match, leaving `i` as the next expected character.\n- `o` → `1`: insert `i` before `o`; no trailing insertion is needed.\n\nTarget: \\(O(|S|)\\) time and \\(O(1)\\) auxiliary space beyond the input.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2688,
+      "completion_tokens": 305,
+      "total_tokens": 2993,
+      "prompt_tokens_details": {
+        "cached_tokens": 1366,
+        "cache_write_tokens": 1319,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 29,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 5.94,
+    "cost_usd": 0.008426,
+    "ledger_index": 199
+  }
+}

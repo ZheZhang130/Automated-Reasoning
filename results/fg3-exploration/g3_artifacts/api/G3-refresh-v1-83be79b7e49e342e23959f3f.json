@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "71fe5d2d46e5d598a78f65649f8f6268450479ad7bab1657ed16c462506b742e",
+    "user_message_sha256": "0754157789efa45aa2ed8d582b52be4d6835a2be932e6c29ef47c0d6f058003d",
+    "statement_sha256": "0eeb2ea0b45787769e39a60c0c3ca62755e262ec389814cfc194970a214529ab",
+    "plan_sha256": "630e8928c39cdae28379f6dd57022746203dcfecc0cbf89cd13ad33a71c0d900",
+    "seed": 2108,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc389_g",
+  "arm": "G3-refresh",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:13:45Z",
+  "messages_sha256": "71fe5d2d46e5d598a78f65649f8f6268450479ad7bab1657ed16c462506b742e",
+  "packet_user_message_sha256": "0754157789efa45aa2ed8d582b52be4d6835a2be932e6c29ef47c0d6f058003d",
+  "text_sha256": "0a4fa151c508fe24bc207402c63afd50b6e589524b1d49ad53fa778fe91aa700",
+  "response_sha256": "e82b0e84cc01d25c457a19de6f53d65b3caf6881edeaad89c35faa1b321cf5bf",
+  "response": {
+    "text": "## Diagnosis\nStep 5 is the most error-prone, but its strict slot-base bound prevents carries, and packing each state only after all incoming updates is valid because every transition increases the number of placed vertices. The layer recurrence, quota checks, and terminal sum are concrete and sound. Confidence: high.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input `2 998244353` → output `1`: the only graph is the single edge.\n- Input `4 998244353` → output `12 9 3 0`: layer sizes `(1,1,1,1)` contribute 6 paths with 3 edges; `(1,2,1)` contributes 6, 9, and 3 graphs with 3, 4, and 5 edges, respectively.\n- Verify that packed convolution matches ordinary convolution modulo \\(P\\) and that states with only one quota filled never contribute to the answer.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3358,
+      "completion_tokens": 570,
+      "total_tokens": 3928,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 3355,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 344,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 13.06,
+    "cost_usd": 0.012416,
+    "ledger_index": 182
+  }
+}

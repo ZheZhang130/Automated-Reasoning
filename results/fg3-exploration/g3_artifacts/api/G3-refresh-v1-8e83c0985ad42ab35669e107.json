@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "394005894d8b7d2ff77596fc1cc96e617cfc34989b1d22de07d0844427a4ce71",
+    "user_message_sha256": "8ffbb184f2a279ed6a314102676112d03a5c38a9ed9da0a222043b2379f978d3",
+    "statement_sha256": "3f3b2f1b650d06de124c28469caed83690d062f4a338e8cb6693feb6ac8eeb27",
+    "plan_sha256": "97ecb8354ae73ec41500bacebab43bda46994da578c4ecc66fa826236a9c9086",
+    "seed": 2110,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-arc182_d",
+  "arm": "G3-refresh",
+  "seed": 2110,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T17:12:25Z",
+  "messages_sha256": "394005894d8b7d2ff77596fc1cc96e617cfc34989b1d22de07d0844427a4ce71",
+  "packet_user_message_sha256": "8ffbb184f2a279ed6a314102676112d03a5c38a9ed9da0a222043b2379f978d3",
+  "text_sha256": "79aea1450a019dbe56de3aa9d0744341e3063dd69c05ce9d47f91e2a4bb62275",
+  "response_sha256": "09c6435abeb2ab64c354786452b11dd0ace2f82b94cfbaa504f5313a6f19014f",
+  "response": {
+    "text": "## Diagnosis\nStep 5 is the most error-prone, but it explicitly requires mathematical floor and ceiling for negative medians. Step 4 correctly proves that the lifted distance is attainable for \\(M>2\\), and the plan handles the frozen \\(M=2\\) case separately. Confidence: high.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input lines `2 5`, `0 1`, `4 0` → `2`. The lifted differences are both \\(-4\\), so shift \\(-5\\) beats shift \\(0\\); decrement the first coordinate, then the second.\n- Input lines `2 2`, `0 1`, `1 0` → `-1`. Either coordinate flip creates equal neighbors.\n\nVerify \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3165,
+      "completion_tokens": 324,
+      "total_tokens": 3489,
+      "prompt_tokens_details": {
+        "cached_tokens": 3162,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 116,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 7.44,
+    "cost_usd": 0.00957,
+    "ledger_index": 287
+  }
+}

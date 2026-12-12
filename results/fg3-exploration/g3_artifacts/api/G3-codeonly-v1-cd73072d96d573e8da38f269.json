@@ -1,0 +1,58 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-codeonly",
+    "mode": "codeonly",
+    "prompt_id": "G3-codeonly-v1",
+    "prompt_sha256": "93a98dd78c7201c2431ddd254cf4edbcbf1fc30a11bc692426c00895c49125cd",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "ff0b9e39947a5d9202b1a8c66cdebc113c8ca0349b66372fc88354364905882e",
+    "user_message_sha256": "7da43152319dacf79015e724de58712e2aeccc38aa0233441fdaa1da035524cf",
+    "statement_sha256": "3f3b2f1b650d06de124c28469caed83690d062f4a338e8cb6693feb6ac8eeb27",
+    "plan_sha256": "97ecb8354ae73ec41500bacebab43bda46994da578c4ecc66fa826236a9c9086",
+    "seed": 2110,
+    "draw_index": 1,
+    "candidate_sha256": "e570d50bba64d62108481e449f3588a2aa9a220f104cc9eb8228b6109b24303a"
+  },
+  "task_id": "lcb-atcoder-arc182_d",
+  "arm": "G3-codeonly",
+  "seed": 2110,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T17:11:04Z",
+  "messages_sha256": "ff0b9e39947a5d9202b1a8c66cdebc113c8ca0349b66372fc88354364905882e",
+  "packet_user_message_sha256": "7da43152319dacf79015e724de58712e2aeccc38aa0233441fdaa1da035524cf",
+  "text_sha256": "d5527f147bec62297c01f923adffc7dcfcda5a52f0e70dfc8658a327805c57a5",
+  "response_sha256": "ca44bb57fdfa87274da3bb59d4296170d70893e93354909caeb3020d3692046a",
+  "response": {
+    "text": "## Diagnosis\nL018–L019 diverge from original plan step 2: they reduce each coordinate difference modulo \\(M\\) instead of subtracting the integer lifts. This discards the relative offsets needed by L030–L036, where a single common shift must apply to all coordinates; the result can be wrong. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read \\(N,M,A,B\\). If `M == 2`, print `0` when `A == B` and `-1` otherwise, then return.\n2. (FIX) DELETE L018–L019 and rebuild `D` from the lifts. Initialize `lift_a = A[0]`, `lift_b = B[0]`, and store `lift_a - lift_b` as the first entry. For each `1 <= i < N`, compute `gap_a = (A[i] - A[i-1]) % M` and `gap_b = (B[i] - B[i-1]) % M`. Add each gap to its corresponding lift and append `lift_a - lift_b` without reducing it modulo `M`.\n3. Sort `D` and take `median = D[N // 2]`. Compute the shift multiples `lower = (median // M) * M` and `upper = lower + M`. If the median is already a multiple of `M`, `lower` alone suffices, but testing `upper` too is harmless.\n4. For each candidate `shift`, sum `abs(diff - shift)` over all `diff` in `D`. Print the smaller sum; do not simulate moves.\n\n## Check\nInput lines `2 3` / `0 2` / `1 2` → `1`: increment the first coordinate once. The current program instead uses differences `[2, 0]` and prints `2`. Target: \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3737,
+      "completion_tokens": 632,
+      "total_tokens": 4369,
+      "prompt_tokens_details": {
+        "cached_tokens": 1366,
+        "cache_write_tokens": 2368,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 204,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 13.7,
+    "cost_usd": 0.013794,
+    "ledger_index": 286
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "binding": {
+    "prompt_id": "G-diagnosis-v2",
+    "prompt_sha256": "f8c0a2a4c141ca698c98ca8eced295ebb47c041489779acf5ee1e0121385152f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": null
+    },
+    "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+    "plan_sha256": "0f06f893ca7c28a7bf60bdd9c4a0c6b7a89929d2dc0529d3fcb9348060b63082",
+    "candidate_sha256": "fe2b52a4c3cdf8066c0f2c209a46612fd4f88ab3ec2b6e69553c7e3b0975009b",
+    "report_sha256": "40953479d8b5ecacdd7ba72cdf2e18975bd61793f0c928d5a6559e9c93b825b8",
+    "budget_actions": "2/20/0"
+  },
+  "task_id": "lcb-atcoder-abc399_b",
+  "created_utc": "2026-12-02T05:16:34Z",
+  "packet_user_message_sha256": "84a0323a8d5d247ad1018acbb097848a5326ed9a43b7e07bf0202f34ab32c0b2",
+  "text_sha256": "fa3135df508f315f70615a248453555788b47341c391c9a16f7d2a06b224abb1",
+  "response": {
+    "text": "## Observed failure\nCase 01 received WA: the expected lines were `4, 1, 2, 2`, but the program printed `1, 2, 2, 4`. Only case 03 passed.\n\n## Likely cause\nThe rank arithmetic is correct, but the nested `print(current_rank)` emits ranks in descending **score** order because it runs inside `for score in unique_scores`. The judge expects ranks in the original order of `P`. In case 01, the first person scored `3` and should receive rank `4` on the first line, not the last.\n\n## Repair direction\nKeep the score counts, descending score loop, and `current_rank += count`. Replace the inner printing loop with a single assignment, `rank_by_score[score] = current_rank`, using a dictionary initialized before the descending loop. After that loop finishes, iterate over `P` in its original order and print the stored rank for each score on its own line.\n\n## Verification target\nRerun all four public cases and check that case 01 now prints `4`, `1`, `2`, `2` on separate lines and that case 03 still passes.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2135,
+      "completion_tokens": 249,
+      "total_tokens": 2384,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2132,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 4.31,
+    "cost_usd": 0.00676,
+    "request_id": "req_32abff549e5c4f6eab04371eb5104306",
+    "ledger_index": 10
+  }
+}

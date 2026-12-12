@@ -1,0 +1,78 @@
+{
+  "packet_1": {
+    "mode": "audit-pass",
+    "prompt_id": "F3-review-blind-v1",
+    "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
+    "task_id": "lcb-atcoder-abc360_c",
+    "user_message": "### PROBLEM STATEMENT\n<<<DATA-6dc5524495d33be5\n# Move It\n\nThere are N boxes numbered 1 to N and N items numbered 1 to N. Item i (1 \\leq i \\leq N) is in box A_i and has a weight of W_i.\nYou can repeatedly perform the operation of choosing an item and moving it to another box zero or more times. If the weight of the item being moved is w, the cost of the operation is w.\nFind the minimum total cost required to make each box contain exactly one item.\n\nInput\n\nThe input is given from Standard Input in the following format:\nN\nA_1 A_2 \\ldots A_N\nW_1 W_2 \\ldots W_N\n\nOutput\n\nPrint the minimum total cost required to make each box contain exactly one item.\n\nConstraints\n\n\n-  1 \\leq N \\leq 10^{5}\n-  1 \\leq A_i \\leq N (1 \\leq i \\leq N)\n-  1 \\leq W_i \\leq 10^{4} (1 \\leq i \\leq N)\n- All input values are integers.\n\nSample Input 1\n\n5\n2 2 3 3 5\n33 40 2 12 16\n\nSample Output 1\n\n35\n\nWith the following two moves, you can make each box contain exactly one item:\n\n- Move item 1 from box 2 to box 1. The cost is 33.\n- Move item 3 from box 3 to box 4. The cost is 2.\n\nThe total cost of these two moves is 35. It is impossible to make each box contain exactly one item with a cost less than 35, so print 35.\n\nSample Input 2\n\n12\n3 6 7 4 12 4 8 11 11 1 8 11\n3925 9785 9752 3587 4013 1117 3937 7045 6437 6208 3391 6309\n\nSample Output 2\n\n17254\n\n## Submission\n\nWrite a Python 3 program that reads the input from standard input and prints\nthe answer to standard output.\nDATA-6dc5524495d33be5>>>\n\n### ORIGINAL IMPLEMENTATION PLAN\n<<<DATA-6dc5524495d33be5\n## Observations\n\n1. At most one item in each initially nonempty box can avoid moving, so the cost is at least the total weight minus the sum of the heaviest weights in those boxes.\n2. Keeping one heaviest item in each initially nonempty box leaves exactly as many surplus items as there are initially empty boxes.\n3. The sum of the heaviest weights can be computed in one pass by tracking a maximum for each box; an empty box contributes zero.\n\n## Solution sketch\n\n1. “The sum of the heaviest weights can be computed in one pass by tracking a maximum for each box; an empty box contributes zero.”  \n   Read the input and initialize one maximum per box to zero. For each item, add its weight to the total and update the maximum for its starting box.\n\n2. “At most one item in each initially nonempty box can avoid moving, so the cost is at least the total weight minus the sum of the heaviest weights in those boxes.”  \n   Subtract the sum of the box maxima from the total weight. This is a lower bound because every item that does not stay in place must incur its weight at least once.\n\n3. “Keeping one heaviest item in each initially nonempty box leaves exactly as many surplus items as there are initially empty boxes.”  \n   The lower bound is attainable: move each surplus item directly to a different empty box, paying its weight exactly once. Print the computed difference; there is no need to simulate the moves. Ties between heaviest items do not affect the result, and if every box already contains one item, including when there is only one box, the result is zero. The algorithm takes \\(O(N)\\) time and \\(O(N)\\) space.\nDATA-6dc5524495d33be5>>>\n\n### CANDIDATE PROGRAM (/workspace/solution.py, passed the public tests; line-numbered)\n<<<DATA-6dc5524495d33be5\nL001: import sys\nL002: from collections import defaultdict\nL003: \nL004: def solve():\nL005:     input_data = sys.stdin.read().split()\nL006:     if not input_data:\nL007:         return\nL008:     \nL009:     iterator = iter(input_data)\nL010:     N = int(next(iterator))\nL011:     \nL012:     A = []\nL013:     for _ in range(N):\nL014:         A.append(int(next(iterator)))\nL015:     \nL016:     W = []\nL017:     for _ in range(N):\nL018:         W.append(int(next(iterator)))\nL019:     \nL020:     # Track the maximum weight in each box\nL021:     box_max = defaultdict(int)\nL022:     total_weight = 0\nL023:     \nL024:     for i in range(N):\nL025:         box = A[i]\nL026:         weight = W[i]\nL027:         total_weight += weight\nL028:         if weight > box_max[box]:\nL029:             box_max[box] = weight\nL030:     \nL031:     # The minimum cost is total_weight - sum of max weights in each box\nL032:     max_sum = sum(box_max.values())\nL033:     result = total_weight - max_sum\nL034:     \nL035:     print(result)\nL036: \nL037: if __name__ == \"__main__\":\nL038:     solve()\nDATA-6dc5524495d33be5>>>\n\n### LOCAL BUDGET\nactions_left=18; seconds_left=588.1",
+    "hashes": {
+      "mode": "audit-pass",
+      "statement_sha256": "67762007f44798016419af1383b38345186ded6dd0e0c33f9b6141d0828e33c8",
+      "plan_sha256": "f59be1d233560f89d789a78eefa03f32baa10af92c1ebd2b547af64af32de3c6",
+      "code_sha256": "72413130fb000d6f9e767d4298a2bfc6a15548165427a1e9dea5fd10c140b9c0",
+      "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_state_sha256": "1d6362e4db9508c5518773f35cf6c53239082da20530f2ebf5b0115da609abae"
+    },
+    "program_clipped": false,
+    "evidence_chars": 0,
+    "messages_sha256": "540cbdbda42cf28304fe81f93c99b697c2c1e352a7616194df585b3470b244ed"
+  },
+  "review_1": {
+    "prompt_id": "F3-review-blind-v1",
+    "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
+    "messages_sha256": "540cbdbda42cf28304fe81f93c99b697c2c1e352a7616194df585b3470b244ed",
+    "packet_hashes": {
+      "mode": "audit-pass",
+      "statement_sha256": "67762007f44798016419af1383b38345186ded6dd0e0c33f9b6141d0828e33c8",
+      "plan_sha256": "f59be1d233560f89d789a78eefa03f32baa10af92c1ebd2b547af64af32de3c6",
+      "code_sha256": "72413130fb000d6f9e767d4298a2bfc6a15548165427a1e9dea5fd10c140b9c0",
+      "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_state_sha256": "1d6362e4db9508c5518773f35cf6c53239082da20530f2ebf5b0115da609abae"
+    },
+    "reply": {
+      "provider": "openai-api:gpt-6.2-sol",
+      "model": "gpt-6.2-sol",
+      "text": "## Verdict\nKEEP\n\n## Diagnosis\nHigh confidence: L021–L033 correctly subtracts the heaviest weight in each occupied box from the total in \\(O(N)\\) time and space. This is a lower bound because at most one item per box can stay unmoved, and it is attained by keeping a heaviest item in each occupied box and moving each surplus item directly to a distinct empty box.\n\n## Defect class\nNONE\n\n## Decision\nNONE\n\n## Plan to implement now\nNone.\n\n## Check\nNone.\n",
+      "response_sha256": "5257c309731063212273af49f95a0072b489c896a593465c85256ff9c7572bd9",
+      "messages_sha256": "540cbdbda42cf28304fe81f93c99b697c2c1e352a7616194df585b3470b244ed",
+      "usage": {
+        "prompt_tokens": 2470,
+        "completion_tokens": 111,
+        "total_tokens": 2581,
+        "prompt_tokens_details": {
+          "cached_tokens": 1198,
+          "cache_write_tokens": 1269,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "cost_usd": 0.00605,
+      "historical_cost_usd": 0.0,
+      "cache_hit": false,
+      "seconds": 3.83,
+      "prompt_id": "F3-review-blind-v1",
+      "provider_config": {
+        "kind": "openai-api",
+        "model": "gpt-6.2-sol",
+        "api_model": "gpt-6.2-sol",
+        "effort": "medium",
+        "max_completion_tokens": 6000
+      },
+      "cache_key": "a95017d3e59bc4ab8ad940f3c89354d0a2a396f70cfb4e6d451110352efbd133"
+    },
+    "interpretation": {
+      "verdict": "KEEP",
+      "abstained": true,
+      "defect_class": "NONE",
+      "decision": null,
+      "problems": [],
+      "flags": []
+    },
+    "delivered": false
+  }
+}

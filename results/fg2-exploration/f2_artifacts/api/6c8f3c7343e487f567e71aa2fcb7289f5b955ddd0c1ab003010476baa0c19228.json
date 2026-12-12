@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "6c8f3c7343e487f567e71aa2fcb7289f5b955ddd0c1ab003010476baa0c19228",
+  "prompt_id": "F2-oracle-replan-v2",
+  "prompt_sha256": "bbfe4a2f884eb3066b482463b6de6e52d27af72e7fecbe46cefba74a4f527b52",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "d8ed1e6a1a8d61604c1b319a34433b459d3bd64cd691b67664f76fed5057d5ab",
+  "evidence_hashes": {
+    "mode": "oracle-replan",
+    "statement_sha256": "42cbbe4cfa65cee6a19079350cccbc98552347d2fe4d2a8e2f1743d3c4d46cb9",
+    "plan_sha256": "9f9eaa4ffd0881987daf570954a36a949ab00e32a71509e87c824ada3d35888a",
+    "code_sha256": "31904ac3623c794c83f857adeff1e7b11d0e786bd4ef545538efc306a1303e23",
+    "evidence_sha256": "6bc9df59db10aefdc6976ec7643ead71b5465af970ab963c715e7b96e5a6e14f",
+    "static_facts_sha256": "158cac329997e3b4452451abde70f12dfce5ce77adf15e1fff4a49e3c7f9db9f",
+    "local_state_sha256": "e303ff594b88ab41356c24adce57283056eb862750f96535d260aebc0cc91e31"
+  },
+  "response_sha256": "e62d3cb3e4d6a224e6e4975590ebe3e83d58e795b9835198375d9b18cedf5d6e",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.023636,
+  "saved_at": "2026-12-02T19:44:36Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nHigh confidence: for `4 3 1 2` with edges `1 2`, `1 3`, `1 4`, the oracle expects `6`, but the program prints `-1`. The program diverges from the plan at L128–L142 by stepping outward before testing whether the endpoint itself branches; it also enqueues duplicate BFS entries at L055–L066, skips valid length-`d+1` routes at L076–L077, and returns candidates prematurely at L113–L115 and L152–L161.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read the graph into undirected adjacency lists. Run BFS from `T` for `dist_t`.\n2. (FIX) DELETE L055–L066. Count shortest paths during the BFS from `S`: initialize `ways[S]=1`, enqueue each vertex only on first discovery, and after handling discovery add `ways[from_s]` to `ways[to_s]` (cap at two) whenever `dist_s[to_s]=dist_s[from_s]+1`. Set `d=dist_s[T]`; return `2*d` if `ways[T]=2`. Reconstruct a shortest path `P` by descending distance layers from `T`.\n3. (FIX) DELETE L076–L077. Scan both orientations of every edge. Return `2*d+1` if its endpoints have equal `dist_s` and the first endpoint’s `dist_s` plus the second endpoint’s `dist_t` equals `d`.\n4. Return `2*d+2` if any internal vertex of `P` has degree at least three. Otherwise BFS from `S` ignoring the edges of `P`.\n5. (FIX) DELETE L113–L163. Record the bypass candidate `d + bypass_distance` if reachable. For each endpoint, start there with outward distance `a=0` and predecessor equal to its neighbor on `P`. While the current vertex is not the opposite endpoint and has degree two, move to its neighbor other than the predecessor and increment `a`. At the stopping vertex, record `2*d+4*a+4` only if it is not the opposite endpoint and has at least two neighbors excluding the predecessor and opposite endpoint. Print the minimum recorded candidate, or `-1` if none.\n\n## Check\nOn the failing star, move A to 3, B via 1 to 4, A via 1 to 2, then B to 1. Each piece must visit a spare leaf, so each needs at least three moves: expected `6`. Target time: `O(N+M)`.\n",
+    "response_sha256": "e62d3cb3e4d6a224e6e4975590ebe3e83d58e795b9835198375d9b18cedf5d6e",
+    "messages_sha256": "d8ed1e6a1a8d61604c1b319a34433b459d3bd64cd691b67664f76fed5057d5ab",
+    "usage": {
+      "prompt_tokens": 5328,
+      "completion_tokens": 1298,
+      "total_tokens": 6626,
+      "prompt_tokens_details": {
+        "cached_tokens": 1038,
+        "cache_write_tokens": 4287,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 726,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.023636,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 25.69,
+    "request_id": "req_4047a2bd948e408e8fe0057d8785f413",
+    "prompt_id": "F2-oracle-replan-v2",
+    "prompt_sha256": "bbfe4a2f884eb3066b482463b6de6e52d27af72e7fecbe46cefba74a4f527b52",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "cfade1c7f07ab10ca453f2e573ef05d1540d4f3ac40cf3886e6101824e12c286",
+    "user_message_sha256": "51a2b9ecec264be0926c4557620da8a7eb775620ad40e2cd0607468ada070572",
+    "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+    "plan_sha256": "0f06f893ca7c28a7bf60bdd9c4a0c6b7a89929d2dc0529d3fcb9348060b63082",
+    "seed": 2108,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc399_b",
+  "arm": "G3-refresh",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:29:45Z",
+  "messages_sha256": "cfade1c7f07ab10ca453f2e573ef05d1540d4f3ac40cf3886e6101824e12c286",
+  "packet_user_message_sha256": "51a2b9ecec264be0926c4557620da8a7eb775620ad40e2cd0607468ada070572",
+  "text_sha256": "1702502932aabe44503b27029bd1aa38a0697c912a3aa61fa5da2d15f0ce89bb",
+  "response_sha256": "4674b1c37bdf90fa09ab0525727b9f2861f801d71ad52bebee175fc7991f76c6",
+  "response": {
+    "text": "## Diagnosis\nHigh confidence: Step 2 gives the exact rule—start at 1 and count only strictly higher scores—so ties share a rank and leave the correct gap before the next rank. Steps 1 and 3 preserve input order and print one rank per line, and the quadratic scan is well within the constraints.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\nInput: `3` followed by `2 5 5`. Expected output: `3`, `1`, `1` on separate lines. This checks that tied leaders share rank 1 and that both count toward the lower score’s rank. Target time: \\(O(N^2)\\).\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2478,
+      "completion_tokens": 163,
+      "total_tokens": 2641,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1205,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 4.28,
+    "cost_usd": 0.006586,
+    "ledger_index": 188
+  }
+}

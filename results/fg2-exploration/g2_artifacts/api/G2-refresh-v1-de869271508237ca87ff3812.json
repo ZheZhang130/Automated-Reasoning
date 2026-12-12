@@ -1,0 +1,52 @@
+{
+  "schema": "g2-cache-v2",
+  "binding": {
+    "schema": "g2-cache-v2",
+    "mode": "refresh",
+    "prompt_id": "G2-refresh-v1",
+    "prompt_sha256": "50a03a9546de53f03c9090acad531d150c4cad3b9b197e069f0ddd042abe6eee",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "d3dcb26476e434dc4108bc8cc6153e418e0985f77f1bdbbb9eabb7906c2aa714",
+    "user_message_sha256": "69f52d3025b4e7a4656f61f0abcb40261e6b8c272aceb885c5ce8bad9172eabd",
+    "statement_sha256": "a1125545a4744815ac9428e4cfa99499250350e69bf811508ad9ab0a7fa05c37",
+    "plan_sha256": "ebce7f90f2db4d7635f721e94a350d703b97d211ea14793125549b90e3d1c813"
+  },
+  "task_id": "lcb-atcoder-abc376_c",
+  "created_utc": "2026-12-02T22:20:39Z",
+  "messages_sha256": "d3dcb26476e434dc4108bc8cc6153e418e0985f77f1bdbbb9eabb7906c2aa714",
+  "packet_user_message_sha256": "69f52d3025b4e7a4656f61f0abcb40261e6b8c272aceb885c5ce8bad9172eabd",
+  "text_sha256": "cf42e438c9516fa4a650ce8405fbb81df043131e57a0d8ad2559b810c8b7ac9e",
+  "response_sha256": "2dcdb6fc7add009d5c91ff2de600ed3e124dc41f2fbcbea373040915895c94c4",
+  "response": {
+    "text": "## Diagnosis\nStep 3 is the easiest to mis-implement: when the purchased box is first needed, advance only the toy pointer so the same existing box is tried against the next toy. High confidence that the plan is correct and complete; no implementation was provided to inspect.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N`, the `N` toy sizes, and the `N-1` existing box sizes. Sort both lists in descending order. Set zero-based indices `toy_pos` and `box_pos` to 0, and set `purchase` to unset.\n2. While `box_pos < N-1`, compare the current toy and box. If the toy size is at most the box size, match them and advance both indices by one.\n3. (FIX) Otherwise, if `purchase` is already set, print `-1` and terminate. If it is unset, record the current toy size in `purchase` and advance only `toy_pos`. Leave `box_pos` unchanged.\n4. When the loop ends normally, if `purchase` is unset, set it to the size of the one remaining toy at `toy_pos`. Otherwise all toys have been assigned; do not access the toy list again. Print `purchase`.\n\n## Check\n- Input `3 / 5 4 2 / 4 2` (slashes separate lines) → `5`. After reserving a box for toy `5`, the existing box `4` must still be available.\n- Input `3 / 5 4 2 / 3 2` → `-1`. Both `5` and `4` exceed the largest existing box.\n\nTarget time: \\(O(N\\log N)\\).\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2220,
+      "completion_tokens": 485,
+      "total_tokens": 2705,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2217,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 109,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 8.47,
+    "cost_usd": 0.00929,
+    "request_id": "req_19dbbd9f28864959b519884b6bbbd494",
+    "ledger_index": 118
+  }
+}

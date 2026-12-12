@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-arc182_d",
+  "text": "## Observations\n\n1. When \\(M=2\\), either operation flips the chosen value to its neighbor’s value. Since every position has a neighbor, no operation is legal.\n2. A good sequence has a unique integer lift once its first lifted value is fixed: each lifted value has the original residue modulo \\(M\\), and each consecutive difference lies in \\([1,M-1]\\). A legal operation changes one lifted coordinate by exactly one.\n3. If \\(X\\) and \\(Y\\) are lifts of \\(A\\) and \\(B\\), every possible lifted target is \\(Y+kM\\) for some integer \\(k\\), with the same shift applied to every coordinate. For any fixed target, the sum of absolute coordinate differences is a lower bound on the number of moves.\n4. When \\(M>2\\), the lower bound for a fixed lifted target is attainable: until the target is reached, at least one coordinate can legally take a unit step toward it.\n5. Writing \\(D_i=X_i-Y_i\\), the cost for shift \\(k\\) is \\(\\sum_i |D_i-kM|\\). The sum is minimized over real shifts at a median of the \\(D_i\\), so only the multiples of \\(M\\) immediately below and above a median need to be checked.\n\n## Solution sketch\n\n> When \\(M=2\\), either operation flips the chosen value to its neighbor’s value. Since every position has a neighbor, no operation is legal.\n\n1. Handle \\(M=2\\) separately: output \\(0\\) if \\(A=B\\), and \\(-1\\) otherwise.\n\n> A good sequence has a unique integer lift once its first lifted value is fixed: each lifted value has the original residue modulo \\(M\\), and each consecutive difference lies in \\([1,M-1]\\). A legal operation changes one lifted coordinate by exactly one.\n\n2. Construct \\(X\\) and \\(Y\\) by starting at \\(A_1\\) and \\(B_1\\), then adding the positive residue of each consecutive difference modulo \\(M\\). Store \\(D_i=X_i-Y_i\\) during this scan. To see why the lift tracks legal operations, apply the proposed unit change directly to the lifted coordinate. An affected difference can leave \\([1,M-1]\\) only by reaching \\(0\\) or \\(M\\), exactly the cases in which two adjacent residues become equal.\n\n> If \\(X\\) and \\(Y\\) are lifts of \\(A\\) and \\(B\\), every possible lifted target is \\(Y+kM\\) for some integer \\(k\\), with the same shift applied to every coordinate. For any fixed target, the sum of absolute coordinate differences is a lower bound on the number of moves.\n\n3. Treat the common shift \\(kM\\) as the only choice of target. Its first coordinate must be congruent to \\(B_1\\), and all subsequent lifted differences are fixed by \\(B\\). Each move changes only one coordinate by one, which gives the lower bound for that target.\n\n> When \\(M>2\\), the lower bound for a fixed lifted target is attainable: until the target is reached, at least one coordinate can legally take a unit step toward it.\n\n4. To prove this, start at any coordinate that still needs to move. If its step toward the target is blocked, a neighboring difference is already at the bound that the step would violate. Since the target satisfies that bound, the blocking neighbor must also need to move in the same direction. Follow these dependencies until finding a legal step. The chain cannot cycle: on a path, a cycle would require two neighbors to block each other in the same direction, which would require their shared difference to equal both \\(1\\) and \\(M-1\\). Thus a legal step always exists and decreases the remaining distance by one. This proves the cost formula without having to simulate any moves.\n\n> Writing \\(D_i=X_i-Y_i\\), the cost for shift \\(k\\) is \\(\\sum_i |D_i-kM|\\). The sum is minimized over real shifts at a median of the \\(D_i\\), so only the multiples of \\(M\\) immediately below and above a median need to be checked.\n\n5. Sort the differences and choose either middle element when \\(N\\) is even. The cost is nonincreasing up to that median and nondecreasing after it, so evaluate the sum at the floor and ceiling multiples of \\(M\\) around the median, using mathematical floor and ceiling even when it is negative. Output the smaller cost. The two candidates may coincide, and identical sequences give cost \\(0\\). Sorting dominates the running time at \\(O(N\\log N)\\), and storing the differences uses \\(O(N)\\) space.\n",
+  "statement_sha256": "3f3b2f1b650d06de124c28469caed83690d062f4a338e8cb6693feb6ac8eeb27",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "3f3b2f1b650d06de124c28469caed83690d062f4a338e8cb6693feb6ac8eeb27",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg3-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-09T04:46:51Z",
+    "finish_reason": "stop",
+    "retries": 0,
+    "ledger_index": 14
+  },
+  "usage": {
+    "prompt_tokens": 883,
+    "completion_tokens": 1186,
+    "total_tokens": 2069,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 185,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 15.84,
+  "cost_usd": 0.013626,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 691,
+  "created_utc": "2026-12-09T04:47:07Z"
+}

@@ -1,0 +1,45 @@
+{
+  "binding": {
+    "prompt_id": "G-refresh-v2",
+    "prompt_sha256": "d8bc39e17c6362e2804c5ac9f7e9b1ac02a618849b23a4f71c807b24e9b474d4",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": null
+    },
+    "statement_sha256": "a254fd8c3ef15c4ec804f7c61afd54a304fe0beeab33c9c65875d467cb08038c",
+    "plan_sha256": "6174b14dba4f060b49ee743e6ce4b725c8e29b89b20a8185d6536ac2e02b7bdd"
+  },
+  "task_id": "lcb-atcoder-arc192_e",
+  "created_utc": "2026-12-02T05:20:41Z",
+  "packet_user_message_sha256": "01e1bec8c4599f351ec58f7ad83beb45e8f134c591d67927ec159adb12d943f1",
+  "text_sha256": "4f346bb1d8b23f2e48efe1e412877d40ddfeb057e47bac098c59199bc2eefa0c",
+  "response": {
+    "text": "## Diagnosis\nThe strategy and formulas are correct, with high confidence. Step 3 is the easiest to mistranscribe: reflection swaps the rectangle endpoints, and any inclusion–exclusion term with a negative argument must return zero before looking up a binomial coefficient.\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read six whitespace-separated integers from standard input in order `W H L R D U`. Set `M = 998244353` and `N = W+H+4`.\n2. (FIX) Use two packed unsigned 32-bit arrays `fact` and `invfact`, each of length `N+1`, to keep Python memory low. Set `fact[0]=1`; for `i=1..N`, set `fact[i]=i*fact[i-1] % M`. Set `invfact[N]=pow(fact[N], M-2, M)`; for `i=N..1` descending, set `invfact[i-1]=i*invfact[i] % M`. Evaluate `C(n,k)=fact[n]*invfact[k]*invfact[n-k] % M`.\n3. (FIX) Use `F(a,b)=(C(a+b+2,a+1)-1) % M` for nonnegative arguments. Define `G(a,b)=0` if either argument is negative; otherwise use `G(a,b)=(C(a+b+4,a+2)-(a+b+4)-(a+1)*(b+1)) % M`.\n4. (FIX) Initialize `ans=G(W,H)`. Set `p=W-R`, `q=W-L`, `s=H-U`, `t=H-D`. Subtract `G(q,t)-G(p-1,t)-G(q,s-1)+G(p-1,s-1)` from `ans` to remove all paths starting in the hole.\n5. (FIX) Only if `L>0`, loop over `y=D..U` inclusive and subtract `F(L-1,y)*F(W-L,H-y)`. Only if `D>0`, loop over `x=L..R` inclusive and subtract `F(x,D-1)*F(W-x,H-D)`. Each product counts a distinct first-entry edge; the suffix is unrestricted. Print `ans % M` on one line.\n\n## Check\n- `2 2 1 1 1 1` → `28`. Valid path counts by ending row are `1,2,3`; `2,0,4`; `3,4,9`.\n- `2 1 0 1 0 0` → `8`. Both entry loops are skipped; ending counts are `0,0,1` and `1,2,4`.\n\nRequired time and space: \\(O(W+H+1)\\) for the fixed modulus.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2209,
+      "completion_tokens": 758,
+      "total_tokens": 2967,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2206,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 156,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 10.14,
+    "cost_usd": 0.011998,
+    "request_id": "req_43feda03e6fc43758bead389f85c097f",
+    "ledger_index": 12
+  }
+}

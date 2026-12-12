@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "a9f07ace2c609cba4d91ad8831639b3e84f5bfa6c6076c64534c069e98f49f85",
+  "prompt_id": "F2-at-fail-v2",
+  "prompt_sha256": "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "f25ad78f12e5d5eaa8028dc2cb2ba8dc9d334af7685a1bb7907ff3fab796eeb8",
+  "evidence_hashes": {
+    "mode": "at-fail",
+    "statement_sha256": "0602120978a7642e812bfff71e60b420500d4ccb643086f0c7b35da279f27e5d",
+    "plan_sha256": "a8672c482855543a4cfcd0910efa1003481573513c177b873b345c487cff2dd9",
+    "code_sha256": "454f718584d485b859c98e2d0c792d3f93e4a6b268394503a22cf88abe047481",
+    "evidence_sha256": "d86183b7242c72fb35c89c0aac8822356b6bd526dffd322dd26a3d7f681fdf29",
+    "static_facts_sha256": "ff6227b703b0a09ae8aafd29960fafe2b3df190231f08c01906207cdb1314c6a",
+    "local_state_sha256": "3bd8ff96fd8b22a18d8df413824a74b99f5774c337ca10f4c9b2fdb7f4d05d94"
+  },
+  "response_sha256": "fe8c05c744daa4833762db9c5523c0fbae4e3daa8c0c794bc84ca63dca5ccf51",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.016246,
+  "saved_at": "2026-12-03T01:15:14Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nPublic case 01 (Sample 1) expects `Yes Yes No Yes No Yes` on separate lines but produces no answers: L144 iterates past the shortest column’s length and L145 raises `IndexError`. The program diverged from the original plan: L122–L126 ignore empty columns, and L018/L152–L156 store zero-based IDs while L160–L169 look up one-based IDs. The executable specification check reported no additional violations. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read the blocks into `W` column lists, including empty columns. Store each block as `(height, block_id)` with IDs starting at 1, and sort each column by height.\n2. (FIX) DELETE the unused longest-column loop L039–L042. Replace L122–L126 with `m` equal to the minimum length across all `W` column lists, including empty ones.\n3. (FIX) Replace L140–L148 with a `rank_max` array of length `m + 1`, initialized to zero. For each column, visit only ranks `1` through `m`: read the height at index `rank - 1` and update `rank_max[rank]` with the larger height. When `m = 0`, visit no ranks.\n4. Initialize a removal-time array of length `N + 1` to infinity. For each column, visit ranks `1` through `m` and set the block’s removal time to `rank_max[rank]` using its stored ID. All higher ranks keep infinity.\n5. (FIX) DELETE the membership test and fallback at L161–L169. For each query in input order, use the input ID directly and print `Yes` exactly when its removal time is strictly greater than the query time; otherwise print `No`.\n\n## Check\nPublic case 01 has only rank 1 removable, at time 2. Its six answers must be `Yes Yes No Yes No Yes`, one per line. No additional spec counterexample was reported. Target time: \\(O(N\\log N + W + Q)\\).\n",
+    "response_sha256": "fe8c05c744daa4833762db9c5523c0fbae4e3daa8c0c794bc84ca63dca5ccf51",
+    "messages_sha256": "f25ad78f12e5d5eaa8028dc2cb2ba8dc9d334af7685a1bb7907ff3fab796eeb8",
+    "usage": {
+      "prompt_tokens": 5833,
+      "completion_tokens": 458,
+      "total_tokens": 6291,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 5830,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.016246,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 8.28,
+    "request_id": "req_2b32483d0b3546c590f5e1a3b1da3a45",
+    "prompt_id": "F2-at-fail-v2",
+    "prompt_sha256": "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

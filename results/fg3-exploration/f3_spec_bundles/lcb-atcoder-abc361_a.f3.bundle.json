@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc361_a",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "af219b0d6beb32baafa12e4b8e1be65c67e91f26cbd3f06425454dbf05f8d10d",
+  "messages_sha256": "2981062a4c462bfec7eb559fc488dacd31a6b1d92484008d8fe836b60adac1ef",
+  "properties_md": "POST-1: The output consists of exactly N+1 whitespace-separated integer tokens.\nPOST-2: Every output integer is between 1 and 100 inclusive.\nPOST-3: The output integer at position K+1 is X.\nPOST-4: Removing the output integer at position K+1 leaves A in its original order.",
+  "properties": {
+    "POST-1": "The output consists of exactly N+1 whitespace-separated integer tokens.",
+    "POST-2": "Every output integer is between 1 and 100 inclusive.",
+    "POST-3": "The output integer at position K+1 is X.",
+    "POST-4": "Removing the output integer at position K+1 leaves A in its original order."
+  },
+  "properties_sha256": "0a57ebbae58422ba2035e363b769c8b82e36b56d5cf4d08f191953f57db2d6f8",
+  "module_code": "import random\nimport re\n\ndef _tokens(text):\n    return re.findall(r\"\\S+\", text)\n\ndef _integer(token):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        raise ValueError(\"not an integer\")\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 3:\n        return -1 if token.startswith(\"-\") else 1000\n    value = int(digits or \"0\")\n    return -value if token.startswith(\"-\") else value\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.splitlines()\n    if len(lines) != 2:\n        return False\n    head, body = map(_tokens, lines)\n    if len(head) != 3:\n        return False\n    try:\n        n, k, x = map(_integer, head)\n        return (1 <= k <= n <= 100 and 1 <= x <= 100\n                and len(body) == n\n                and all(1 <= _integer(t) <= 100 for t in body))\n    except ValueError:\n        return False\n\ndef _input(a, k, x):\n    return f\"{len(a)} {k} {x}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\ndef _read(inp):\n    n, k, x, *a = map(_integer, _tokens(inp))\n    return n, k, x, a\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [([1], 1, 1), ([100], 1, 100),\n             ([1, 100], 1, 100), ([100, 1, 1], 3, 1),\n             ([4, 4, 9, 4], 2, 1)]\n    cases = [_input(a, k, x) for a, k, x in fixed[:n]]\n    while len(cases) < n:\n        size = rng.randint(1, 6)\n        a = [rng.randint(1, 100) for _ in range(size)]\n        x = rng.choice(a) if rng.randrange(3) == 0 else rng.randint(1, 100)\n        cases.append(_input(a, rng.randint(1, size), x))\n    return cases\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    a = list(range(1, 101))\n    rng.shuffle(a)\n    return [_input(a, 1, 100), _input(a, 100, 1)]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return [(\"POST-1\", \"invalid input\")]\n    n, k, x, a = _read(inp)\n    tokens = _tokens(out)\n    if len(tokens) != n + 1:\n        return [(\"POST-1\", \"wrong number of tokens\")]\n    try:\n        b = list(map(_integer, tokens))\n    except ValueError:\n        return [(\"POST-1\", \"non-integer token\")]\n    failures = []\n    if any(not 1 <= v <= 100 for v in b):\n        failures.append((\"POST-2\", \"value outside 1..100\"))\n    if b[k] != x:\n        failures.append((\"POST-3\", \"wrong inserted value\"))\n    if b[:k] + b[k + 1:] != a:\n        failures.append((\"POST-4\", \"original sequence not preserved\"))\n    return failures\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    n, k, x, a = _read(inp)\n    if n > 6:\n        return None\n    answers = set()\n    for gap in range(n + 1):\n        candidate = a[:gap] + [x] + a[gap:]\n        if gap == k:\n            answers.add(tuple(candidate))\n    if len(answers) != 1:\n        return None\n    return \" \".join(map(str, next(iter(answers)))) + \"\\n\"\n",
+  "module_sha256": "078e5d970f7770a24d5e2c14f701df9546a758495cf68d58d9bf5b17bfe3ee0d",
+  "raw_response_sha256": "6b64111fb6e2a2c1a0391d6e636921288604bc65d950efd8fef8aeca8d35e9e4",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 979,
+    "completion_tokens": 972,
+    "total_tokens": 1951,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.011678,
+  "historical_cost_usd": 0.011678,
+  "seconds": 13.0,
+  "authored_at": "2026-12-09T16:30:54Z",
+  "raw_response": "## Properties\nPOST-1: The output consists of exactly N+1 whitespace-separated integer tokens.\nPOST-2: Every output integer is between 1 and 100 inclusive.\nPOST-3: The output integer at position K+1 is X.\nPOST-4: Removing the output integer at position K+1 leaves A in its original order.\n\n## Module\n```python\nimport random\nimport re\n\ndef _tokens(text):\n    return re.findall(r\"\\S+\", text)\n\ndef _integer(token):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        raise ValueError(\"not an integer\")\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 3:\n        return -1 if token.startswith(\"-\") else 1000\n    value = int(digits or \"0\")\n    return -value if token.startswith(\"-\") else value\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.splitlines()\n    if len(lines) != 2:\n        return False\n    head, body = map(_tokens, lines)\n    if len(head) != 3:\n        return False\n    try:\n        n, k, x = map(_integer, head)\n        return (1 <= k <= n <= 100 and 1 <= x <= 100\n                and len(body) == n\n                and all(1 <= _integer(t) <= 100 for t in body))\n    except ValueError:\n        return False\n\ndef _input(a, k, x):\n    return f\"{len(a)} {k} {x}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\ndef _read(inp):\n    n, k, x, *a = map(_integer, _tokens(inp))\n    return n, k, x, a\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [([1], 1, 1), ([100], 1, 100),\n             ([1, 100], 1, 100), ([100, 1, 1], 3, 1),\n             ([4, 4, 9, 4], 2, 1)]\n    cases = [_input(a, k, x) for a, k, x in fixed[:n]]\n    while len(cases) < n:\n        size = rng.randint(1, 6)\n        a = [rng.randint(1, 100) for _ in range(size)]\n        x = rng.choice(a) if rng.randrange(3) == 0 else rng.randint(1, 100)\n        cases.append(_input(a, rng.randint(1, size), x))\n    return cases\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    a = list(range(1, 101))\n    rng.shuffle(a)\n    return [_input(a, 1, 100), _input(a, 100, 1)]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return [(\"POST-1\", \"invalid input\")]\n    n, k, x, a = _read(inp)\n    tokens = _tokens(out)\n    if len(tokens) != n + 1:\n        return [(\"POST-1\", \"wrong number of tokens\")]\n    try:\n        b = list(map(_integer, tokens))\n    except ValueError:\n        return [(\"POST-1\", \"non-integer token\")]\n    failures = []\n    if any(not 1 <= v <= 100 for v in b):\n        failures.append((\"POST-2\", \"value outside 1..100\"))\n    if b[k] != x:\n        failures.append((\"POST-3\", \"wrong inserted value\"))\n    if b[:k] + b[k + 1:] != a:\n        failures.append((\"POST-4\", \"original sequence not preserved\"))\n    return failures\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    n, k, x, a = _read(inp)\n    if n > 6:\n        return None\n    answers = set()\n    for gap in range(n + 1):\n        candidate = a[:gap] + [x] + a[gap:]\n        if gap == k:\n            answers.add(tuple(candidate))\n    if len(answers) != 1:\n        return None\n    return \" \".join(map(str, next(iter(answers)))) + \"\\n\"\n```\n"
+}

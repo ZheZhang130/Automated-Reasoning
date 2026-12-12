@@ -1,0 +1,117 @@
+[
+  {
+    "run_id": "lsmoke-gpu-s2108-abc387_a-A-s2108",
+    "task_id": "lcb-atcoder-abc387_a",
+    "arm": "A",
+    "seed": 2108,
+    "state_id": "LS:abc387_a@2108",
+    "batch": "lsmoke-gpu-s2108",
+    "study": "<STUDY>",
+    "cohort": "fg3-launch-smoke",
+    "agent": "frozen-v6",
+    "ledger_profile": "fg3",
+    "output": "<STUDY>\\runs\\lsmoke-gpu-s2108\\lsmoke-gpu-s2108-abc387_a-A-s2108",
+    "bench": {
+      "label": "A",
+      "role": "primary",
+      "lane": "gpu",
+      "config_sha256": "ffb78c5c9c64ba11980ec4507b012b4fe369d2e2a6bfeaedcd35d16ee66def21",
+      "order_index": 0
+    }
+  },
+  {
+    "run_id": "lsmoke-gpu-s2108-abc387_a-C-s2108",
+    "task_id": "lcb-atcoder-abc387_a",
+    "arm": "C",
+    "seed": 2108,
+    "state_id": "LS:abc387_a@2108",
+    "batch": "lsmoke-gpu-s2108",
+    "study": "<STUDY>",
+    "cohort": "fg3-launch-smoke",
+    "agent": "frozen-v6",
+    "ledger_profile": "fg3",
+    "output": "<STUDY>\\runs\\lsmoke-gpu-s2108\\lsmoke-gpu-s2108-abc387_a-C-s2108",
+    "bench": {
+      "label": "C",
+      "role": "primary",
+      "lane": "gpu",
+      "config_sha256": "ffb78c5c9c64ba11980ec4507b012b4fe369d2e2a6bfeaedcd35d16ee66def21",
+      "order_index": 1
+    },
+    "plan": "<STUDY>\\guidance\\final-plans\\lcb-atcoder-abc387_a.plan-v1.api.json"
+  },
+  {
+    "run_id": "lsmoke-gpu-s2108-abc387_a-F-s2108",
+    "task_id": "lcb-atcoder-abc387_a",
+    "arm": "F3-verify",
+    "seed": 2108,
+    "state_id": "LS:abc387_a@2108",
+    "batch": "lsmoke-gpu-s2108",
+    "study": "<STUDY>",
+    "cohort": "fg3-launch-smoke",
+    "agent": "frozen-v6",
+    "ledger_profile": "fg3",
+    "output": "<STUDY>\\runs\\lsmoke-gpu-s2108\\lsmoke-gpu-s2108-abc387_a-F-s2108",
+    "bench": {
+      "label": "F",
+      "role": "primary",
+      "lane": "gpu",
+      "config_sha256": "ffb78c5c9c64ba11980ec4507b012b4fe369d2e2a6bfeaedcd35d16ee66def21",
+      "order_index": 2,
+      "outer_timeout_extra": 600
+    },
+    "plan": "<STUDY>\\guidance\\final-plans\\lcb-atcoder-abc387_a.plan-v1.api.json",
+    "f3": {
+      "prompt_id": "F3-review-v1",
+      "prompt_sha256": "b8786749ca360403bcc8f96384083ec1e8c710516f09b4177708ca316dc96ecc",
+      "stress_policy": "trigger",
+      "max_recheck_notes": 1,
+      "judge_time_limit_s": 6.0,
+      "provider": {
+        "provider": "api",
+        "model": "gpt-6.2-sol",
+        "effort": "medium",
+        "cache": true,
+        "allow_new": true,
+        "api_model": "gpt-6.2-sol"
+      },
+      "spec_prompt_id": "F3-spec-v1",
+      "spec_prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+      "lazy_author": true,
+      "spec_effort": "low",
+      "max_author_attempts": 2,
+      "spec_dir": "<STUDY>\\f3\\specs"
+    }
+  },
+  {
+    "run_id": "lsmoke-gpu-s2108-abc387_a-G-s2108",
+    "task_id": "lcb-atcoder-abc387_a",
+    "arm": "G3-replan",
+    "seed": 2108,
+    "state_id": "LS:abc387_a@2108",
+    "batch": "lsmoke-gpu-s2108",
+    "study": "<STUDY>",
+    "cohort": "fg3-launch-smoke",
+    "agent": "frozen-v6",
+    "ledger_profile": "fg3",
+    "output": "<STUDY>\\runs\\lsmoke-gpu-s2108\\lsmoke-gpu-s2108-abc387_a-G-s2108",
+    "bench": {
+      "label": "G",
+      "role": "primary",
+      "lane": "gpu",
+      "config_sha256": "ffb78c5c9c64ba11980ec4507b012b4fe369d2e2a6bfeaedcd35d16ee66def21",
+      "order_index": 3,
+      "outer_timeout_extra": 330
+    },
+    "plan": "<STUDY>\\guidance\\final-plans\\lcb-atcoder-abc387_a.plan-v1.api.json",
+    "draw_index": 1,
+    "g3": {
+      "trigger_policy": "strict",
+      "draw_index": 1,
+      "provider": {
+        "provider": "api",
+        "purpose": "fg3-lsmoke G3-replan"
+      }
+    }
+  }
+]

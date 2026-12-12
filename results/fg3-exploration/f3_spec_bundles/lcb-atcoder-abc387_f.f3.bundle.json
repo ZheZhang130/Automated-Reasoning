@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc387_f",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "8528206fee37bebeccbf584b2b37a2fd4473fe70ac9ef958387a4df157f21815",
+  "messages_sha256": "81d8563fdc2d40a14897a48370456e7ba61b5eec3680a42904da3dbabbca1345",
+  "properties_md": "POST-1: The output contains exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: The printed integer \\(r\\) satisfies \\(0\\le r<998244353\\).\nPOST-3: Some integer congruent to \\(r\\) modulo \\(998244353\\) lies in \\([M,M^N]\\), since all \\(M\\) constant arrays qualify and there are only \\(M^N\\) candidate arrays.",
+  "properties": {
+    "POST-1": "The output contains exactly one decimal integer token, with optional surrounding whitespace.",
+    "POST-2": "The printed integer \\(r\\) satisfies \\(0\\le r<998244353\\).",
+    "POST-3": "Some integer congruent to \\(r\\) modulo \\(998244353\\) lies in \\([M,M^N]\\), since all \\(M\\) constant arrays qualify and there are only \\(M^N\\) candidate arrays."
+  },
+  "properties_sha256": "7ecdd19ee2b90a5c8e1e019ca5e4c2518d7c390f56798b1a75f19b9139c8eca6",
+  "module_code": "import itertools\nimport random\nimport re\n\nMOD = 998244353\n\n\ndef _read(inp):\n    rows = inp.strip().splitlines()\n    if len(rows) != 2:\n        return None\n    first, second = (row.split() for row in rows)\n    if len(first) != 2:\n        return None\n    values = []\n    for token in first + second:\n        if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n            return None\n        digits = token.lstrip(\"+-\").lstrip(\"0\")\n        if len(digits) > 4 or token.startswith(\"-\"):\n            return None\n        values.append(int(digits or \"0\"))\n    size, m = values[:2]\n    a = values[2:]\n    if not (1 <= size <= 2025 and 1 <= m <= 2025):\n        return None\n    if len(a) != size or any(not 1 <= j <= size for j in a):\n        return None\n    return size, m, a\n\n\ndef validate_input(inp: str) -> bool:\n    return _read(inp) is not None\n\n\ndef _case(m, a):\n    return f\"{len(a)} {m}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [(1, [1]), (2025, [1]), (1, [2, 3, 1, 3]),\n             (4, [1, 1, 1, 1]), (3, [2, 1, 1]), (4, [1, 2, 3, 4])]\n    cases = []\n    for i in range(n):\n        if i < len(fixed):\n            m, a = fixed[i]\n        else:\n            size = rng.randint(1, 6)\n            m = rng.randint(1, 4)\n            a = [rng.randint(1, size) for _ in range(size)]\n        cases.append(_case(m, a))\n    return cases\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    order = list(range(1, 2026))\n    rng.shuffle(order)\n    chain = [0] * 2025\n    for i, j in zip(order, order[1:]):\n        chain[i - 1] = j\n    chain[order[-1] - 1] = order[-1]\n    return [_case(2025, chain), _case(2025, [order[0]] * 2025)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = out.strip()\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 9 or (digits and token.startswith(\"-\")):\n        return [(\"POST-2\", \"outside the residue range\")]\n    r = int(digits or \"0\")\n    errors = []\n    if r >= MOD:\n        errors.append((\"POST-2\", \"outside the residue range\"))\n    data = _read(inp)\n    if data is not None:\n        size, m, _ = data\n        first = m + (r - m) % MOD\n        if first > m ** size:\n            errors.append((\"POST-3\", \"no congruent count within the bounds\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    data = _read(inp)\n    if data is None:\n        return None\n    size, m, a = data\n    if size * m ** size > 30000:\n        return None\n    count = 0\n    for x in itertools.product(range(1, m + 1), repeat=size):\n        if all(x[i] <= x[j - 1] for i, j in enumerate(a)):\n            count += 1\n    return f\"{count % MOD}\\n\"\n",
+  "module_sha256": "d95a4b2b13aa70760a67c21b0432f84032f6f706e9895871f2512b9953b27102",
+  "raw_response_sha256": "b6a73baec67b70f5d8c8ac7e1a9a86d08b77a61101612a6ae25c78774138ddb8",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1016,
+    "completion_tokens": 1045,
+    "total_tokens": 2061,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 47,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.012482,
+  "historical_cost_usd": 0.012482,
+  "seconds": 12.734,
+  "authored_at": "2026-12-09T04:47:57Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: The printed integer \\(r\\) satisfies \\(0\\le r<998244353\\).\nPOST-3: Some integer congruent to \\(r\\) modulo \\(998244353\\) lies in \\([M,M^N]\\), since all \\(M\\) constant arrays qualify and there are only \\(M^N\\) candidate arrays.\n\n## Module\n```python\nimport itertools\nimport random\nimport re\n\nMOD = 998244353\n\n\ndef _read(inp):\n    rows = inp.strip().splitlines()\n    if len(rows) != 2:\n        return None\n    first, second = (row.split() for row in rows)\n    if len(first) != 2:\n        return None\n    values = []\n    for token in first + second:\n        if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n            return None\n        digits = token.lstrip(\"+-\").lstrip(\"0\")\n        if len(digits) > 4 or token.startswith(\"-\"):\n            return None\n        values.append(int(digits or \"0\"))\n    size, m = values[:2]\n    a = values[2:]\n    if not (1 <= size <= 2025 and 1 <= m <= 2025):\n        return None\n    if len(a) != size or any(not 1 <= j <= size for j in a):\n        return None\n    return size, m, a\n\n\ndef validate_input(inp: str) -> bool:\n    return _read(inp) is not None\n\n\ndef _case(m, a):\n    return f\"{len(a)} {m}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [(1, [1]), (2025, [1]), (1, [2, 3, 1, 3]),\n             (4, [1, 1, 1, 1]), (3, [2, 1, 1]), (4, [1, 2, 3, 4])]\n    cases = []\n    for i in range(n):\n        if i < len(fixed):\n            m, a = fixed[i]\n        else:\n            size = rng.randint(1, 6)\n            m = rng.randint(1, 4)\n            a = [rng.randint(1, size) for _ in range(size)]\n        cases.append(_case(m, a))\n    return cases\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    order = list(range(1, 2026))\n    rng.shuffle(order)\n    chain = [0] * 2025\n    for i, j in zip(order, order[1:]):\n        chain[i - 1] = j\n    chain[order[-1] - 1] = order[-1]\n    return [_case(2025, chain), _case(2025, [order[0]] * 2025)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = out.strip()\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 9 or (digits and token.startswith(\"-\")):\n        return [(\"POST-2\", \"outside the residue range\")]\n    r = int(digits or \"0\")\n    errors = []\n    if r >= MOD:\n        errors.append((\"POST-2\", \"outside the residue range\"))\n    data = _read(inp)\n    if data is not None:\n        size, m, _ = data\n        first = m + (r - m) % MOD\n        if first > m ** size:\n            errors.append((\"POST-3\", \"no congruent count within the bounds\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    data = _read(inp)\n    if data is None:\n        return None\n    size, m, a = data\n    if size * m ** size > 30000:\n        return None\n    count = 0\n    for x in itertools.product(range(1, m + 1), repeat=size):\n        if all(x[i] <= x[j - 1] for i, j in enumerate(a)):\n            count += 1\n    return f\"{count % MOD}\\n\"\n```\n"
+}

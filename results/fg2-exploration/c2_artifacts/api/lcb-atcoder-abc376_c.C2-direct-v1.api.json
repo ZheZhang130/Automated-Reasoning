@@ -1,0 +1,59 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-abc376_c",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "a1125545a4744815ac9428e4cfa99499250350e69bf811508ad9ab0a7fa05c37",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "messages_sha256": "bcf509535b3b9ca19687b549ee556bb4d3161ae79fdebe383de3d93eb069dffd",
+  "user_message_sha256": "cd1874f13782f185a2734480440784443959209487bd5b8d679b8deecaa40628",
+  "binding": {
+    "schema": "c2-binding-v2",
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "a1125545a4744815ac9428e4cfa99499250350e69bf811508ad9ab0a7fa05c37",
+    "messages_sha256": "bcf509535b3b9ca19687b549ee556bb4d3161ae79fdebe383de3d93eb069dffd",
+    "user_message_sha256": "cd1874f13782f185a2734480440784443959209487bd5b8d679b8deecaa40628"
+  },
+  "text": "## Key observations\n- If the largest remaining toy exceeds the largest remaining existing box, it must use the purchased box.\n- If the largest remaining toy fits the largest remaining existing box, match them: in any feasible placement, swapping that toy with the toy in that box preserves feasibility for the same purchase size.\n- Once a toy is reserved for the purchased box, a second unmatched toy makes the task impossible; otherwise, the reserved toy’s size is the minimum purchase size.\n\n## Plan to implement now\n1. Read all whitespace-separated integers from standard input. Take the first as `n`, the next `n` as `toys`, and the last `n-1` as `boxes`. Sort both lists in descending order.\n2. Set `box_index = 0` and `purchase_size = 0`. The index points to the largest unused existing box, and zero means no toy has been reserved for the purchased box.\n3. Iterate over all `n` toy sizes in sorted order. If `box_index < n-1` and the current toy size is at most `boxes[box_index]`, increment `box_index` and leave `purchase_size` unchanged. Equality counts as a fit.\n4. Otherwise, if `purchase_size` is already nonzero, print `-1` and stop. If it is zero, set it to the current toy size and leave `box_index` unchanged. This branch also handles running out of existing boxes.\n5. If the loop finishes, print `purchase_size` as a single integer. Exactly one toy must have been reserved because there are `n` toys and only `n-1` existing boxes. This also covers `n=2`. Time is `O(n log n)` and space is `O(n)`.\n\n## Check\nSample 1 matches `7→8` and `5→6`, reserves `3`, then matches `2→2`, so it prints `3`. Sample 2 needs to reserve both `3` and `2`, so it prints `-1`. Sample 3 reserves only `37`, so it prints `37`. Sorting plus a linear scan meets the `O(n log n)` time target for `n ≤ 200,000`.",
+  "text_sha256": "44d416bbd7c30e6ff4174d0ecd109f1e47b50d9abe9eb1792a8453ec69122e3d",
+  "response_sha256": "e6551e4ebeb7e8beaef0cfe44d9c4bbfce693915f8c5421f1584fd9f715010d9",
+  "word_count": 313,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1181,
+    "completion_tokens": 572,
+    "total_tokens": 1753,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1178,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 106,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 10.31,
+  "cost_usd": 0.008082,
+  "request_id": "req_e795de96cd924130b87c4470f0e41e34",
+  "ledger_index": 89,
+  "created_utc": "2026-12-02T21:06:56Z"
+}

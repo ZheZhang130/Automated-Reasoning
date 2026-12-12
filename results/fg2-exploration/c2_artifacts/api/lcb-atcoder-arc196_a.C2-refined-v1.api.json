@@ -1,0 +1,53 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "refined",
+  "prompt_id": "C2-refined-v1",
+  "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+  "task_id": "lcb-atcoder-arc196_a",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "776b2a0f14430ed74596722dd94e7b43bc534c7bb80d34730bb55541d8bb1e22",
+  "plan_v1_sha256": "114cbb2b035b6698b72bdc93c4a31df1f56366c746f9c0c1f9c9b49217fae9d2",
+  "plan_v1_artifact": "<STUDY>\\guidance\\final-plans\\lcb-atcoder-arc196_a.plan-v1.api.json",
+  "plan_v1_artifact_sha256": "f5ef4fd6248be7139ab8adfb3a338924bb5227af543d30262c7d973b578a6418",
+  "binding": {
+    "prompt_id": "C2-refined-v1",
+    "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "776b2a0f14430ed74596722dd94e7b43bc534c7bb80d34730bb55541d8bb1e22",
+    "plan_v1_sha256": "114cbb2b035b6698b72bdc93c4a31df1f56366c746f9c0c1f9c9b49217fae9d2"
+  },
+  "text": "## Key observations\n- For an even segment of length \\(2k\\), each deletion contributes one plus and one minus, so the score is at most the sum of the \\(k\\) largest values minus the sum of the \\(k\\) smallest.\n- Labeling those halves plus and minus attains the bound: while any elements remain, the labels are balanced, so an adjacent opposite-label pair exists and can be deleted.\n- For odd \\(N\\), no pair can cross the survivor, so its zero-based index is even and the two sides can be optimized independently.\n\n## Plan to implement now\n1. Read whitespace-separated integers from standard input into `n` and the list `values`. If `n` is even, sort `values`, set `half = n // 2`, print the sum of `values[half:]` minus the sum of `values[:half]`, and stop. This also handles `n = 2`.\n2. For odd `n`, allocate `prefix` and `suffix`, each a zero-filled list of length `n + 1` indexed by segment length. Run the same heap scan twice: visit indices `0` through `n-1` to fill `prefix`, then `n-1` down to `0` to fill `suffix`. Start each scan with empty heaps `lower` (negated values) and `upper` (ordinary values), and zero sums `low_sum` and `high_sum` of the actual values.\n3. For each visited value `value`, push `-value` into `lower` and add `value` to `low_sum` if `lower` is empty or `value <= -lower[0]`; otherwise push `value` into `upper` and add it to `high_sum`.\n4. If `lower` is larger than `upper` by more than one entry, pop and negate the root of `lower` to get `moved`, push it into `upper`, subtract it from `low_sum`, and add it to `high_sum`. Otherwise, if `upper` is larger, pop its root as `moved`, push `-moved` into `lower`, subtract `moved` from `high_sum`, and add it to `low_sum`. At each even visited count, store `high_sum - low_sum` at that length in the scan's output list. Length zero stays zero; ties need no special handling.\n5. Print the maximum of `prefix[index] + suffix[n - 1 - index]` over `index = 0, 2, ..., n-1`, as one decimal integer.\n\n## Check\nSample 1 gives \\(8-3=5\\). Sample 2 gives survivor totals \\(14,13,12,13\\). Sample 3 gives zero for every survivor. For \\(N\\le300{,}000\\), the recipe meets \\(O(N\\log N)\\) time and \\(O(N)\\) space.",
+  "text_sha256": "2bf52512a1bef414e22f513945a75780cc5e5593c8a265a82b3680781b1192b4",
+  "word_count": 375,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1806,
+    "completion_tokens": 730,
+    "total_tokens": 2536,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1803,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 109,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 16.06,
+  "cost_usd": 0.010912,
+  "request_id": "req_8599aff4a76a41ddb8959879f4e21284",
+  "ledger_index": 17,
+  "created_utc": "2026-12-02T16:48:47Z"
+}

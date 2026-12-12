@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "5ce5d54c4ca486e631b0c24e0447403f34c13bf9d8cd0b5ad6ec3252af63c07c",
+    "user_message_sha256": "77e85fa58aea7d70e05e69841aaf8e12d078f28c4645c50f92035af14eee6fb4",
+    "statement_sha256": "d6d81d514ed45bf5601ef346589506f1975eefb08163cd3b63d6e5bfc2d90f0c",
+    "plan_sha256": "0ed4ecd44d00e395b3759a2358081638e9407fd69f3df030738310abb5990839",
+    "seed": 2108,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc397_b",
+  "arm": "G3-refresh",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:49:01Z",
+  "messages_sha256": "5ce5d54c4ca486e631b0c24e0447403f34c13bf9d8cd0b5ad6ec3252af63c07c",
+  "packet_user_message_sha256": "77e85fa58aea7d70e05e69841aaf8e12d078f28c4645c50f92035af14eee6fb4",
+  "text_sha256": "625157381791f7203bc2ae6262bee1147e97bc8db129f899915ab64250c8c860",
+  "response_sha256": "d6c23cf6fe83769e7b4072217b568fa76b059d4785c641f6c225c0b8c430ce17",
+  "response": {
+    "text": "## Diagnosis\nHigh confidence: steps 2 and 3 explicitly handle mismatches and the final parity correction. Earliest matching minimizes the last matched position, and rounding that position up to an even length preserves optimality.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input `o` → `1`: insert a leading `i`.\n- Input `ii` → `2`: insert an `o` between the two `i` characters and another at the end.\n\nVerify one left-to-right scan: \\(O(|S|)\\) time and \\(O(1)\\) auxiliary space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2235,
+      "completion_tokens": 148,
+      "total_tokens": 2383,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 962,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 3.19,
+    "cost_usd": 0.00595,
+    "ledger_index": 200
+  }
+}

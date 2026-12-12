@@ -1,0 +1,191 @@
+{
+  "run_id": "cen3-arc190_d-C-s2120",
+  "task_id": "lcb-atcoder-arc190_d",
+  "arm": "C",
+  "condition": "C",
+  "state_id": "cen3:arc190_d@2120",
+  "cohort": "fg3-census-v1",
+  "seed": 2120,
+  "batch": "cen3",
+  "exit_status": "action_limit",
+  "raw_exit_status": "ActionLimit",
+  "submission_sha256": "b546d67ba6e356110eaae9fce67f61cc4d51405f5d4463268703dec7bd4dd867",
+  "n_actions": 20,
+  "n_repairs": 3,
+  "public_attempts": 10,
+  "format_errors": 3,
+  "model_calls": 23,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": "inject-v1",
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T05:19:30Z",
+  "finished_utc": "2026-12-09T05:23:28Z",
+  "wall_seconds": 237.72,
+  "elapsed_seconds": 236.84400000004098,
+  "local_coding_seconds": 237.03,
+  "local_coding_seconds_net": 237.03,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "3b376929ef35"
+    },
+    {
+      "action": 4,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "3b376929ef35"
+    },
+    {
+      "action": 6,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "3b376929ef35"
+    },
+    {
+      "action": 8,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "1db49e091b41"
+    },
+    {
+      "action": 10,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "bfc35139991b"
+    },
+    {
+      "action": 12,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "bfc35139991b"
+    },
+    {
+      "action": 14,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "bfc35139991b"
+    },
+    {
+      "action": 16,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "b546d67ba6e3"
+    },
+    {
+      "action": 18,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "b546d67ba6e3"
+    },
+    {
+      "action": 20,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 1,
+      "total": 3,
+      "sha": "b546d67ba6e3"
+    }
+  ],
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "final-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "0aa6f0337e09308582051aa99f28b6e5226d9160c89387b7924fd2f076691d4d",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 22.08,
+    "cost_usd": 0.01741,
+    "word_count": 752,
+    "created_utc": "2026-11-25T05:49:56Z",
+    "artifact": "<STUDY>\\guidance\\final-plans\\lcb-atcoder-arc190_d.plan-v1.api.json",
+    "artifact_sha256": "3ef1a58902a8f68598b05c7838ee69579930277d940a747796ab8ea8dcaad09f",
+    "usage": {
+      "prompt_tokens": 905,
+      "completion_tokens": 1560,
+      "total_tokens": 2465,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 303,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "7ed64f1e5a7734a859df668888ecc1fe5c492d2b3938354009ed3800fe095abf",
+    "fg_sha256_files": 58
+  },
+  "inference": {
+    "calls_captured": 23,
+    "prompt_eval_count": 177989,
+    "eval_count": 19670,
+    "prompt_eval_duration": 5734034999,
+    "eval_duration": 189801359000,
+    "load_duration": 3242085000
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 23,
+      "prompt_tokens": 177989,
+      "completion_tokens": 19670,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "hidden": {
+    "status": "candidate_failure",
+    "passed": 3,
+    "total": 40,
+    "verdict_counts": {
+      "AC": 3,
+      "WA": 37
+    },
+    "submission_sha256": "b546d67ba6e356110eaae9fce67f61cc4d51405f5d4463268703dec7bd4dd867",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T06:02:24Z"
+  }
+}

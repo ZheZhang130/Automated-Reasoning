@@ -1,0 +1,52 @@
+{
+  "schema": "g2-cache-v2",
+  "binding": {
+    "schema": "g2-cache-v2",
+    "mode": "refresh",
+    "prompt_id": "G2-refresh-v1",
+    "prompt_sha256": "50a03a9546de53f03c9090acad531d150c4cad3b9b197e069f0ddd042abe6eee",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "28a8e87ab696ae2499a3a183e881e25cb6998b959d1d2d80e9e0bb9f1f203da7",
+    "user_message_sha256": "51a2b9ecec264be0926c4557620da8a7eb775620ad40e2cd0607468ada070572",
+    "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+    "plan_sha256": "0f06f893ca7c28a7bf60bdd9c4a0c6b7a89929d2dc0529d3fcb9348060b63082"
+  },
+  "task_id": "lcb-atcoder-abc399_b",
+  "created_utc": "2026-12-02T18:27:10Z",
+  "messages_sha256": "28a8e87ab696ae2499a3a183e881e25cb6998b959d1d2d80e9e0bb9f1f203da7",
+  "packet_user_message_sha256": "51a2b9ecec264be0926c4557620da8a7eb775620ad40e2cd0607468ada070572",
+  "text_sha256": "5cbc46666e25828bb9c78ff6ed7297cedcb9039c6a237677b534d7187c7e4bf0",
+  "response_sha256": "56fbf5b36c2003476716fc12ede1890cb1e12dec3f58b86d64bda2918d279ec4",
+  "response": {
+    "text": "## Diagnosis\nStep 2 is the likeliest transcription risk: the scanned score must be strictly greater than the current person’s score, not greater than or equal to it. The plan already specifies this correctly and is complete; confidence is high, and no coding bug can be verified without a program.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N` and store the `N` scores in their original order.\n2. (FIX) For each `current_score` in input order, reset `rank` to 1. Scan all stored scores as `other_score`, incrementing `rank` only when `other_score > current_score`. Equal scores, including the current person’s own score, do not increment it.\n3. After each full scan, print `rank` on its own line before moving to the next person.\n\n## Check\n- Input lines `3` and `2 5 5` → output lines `3`, `1`, `1`.\n- Input lines `1` and `100` → output line `1`.\n\nTarget time: \\(O(N^2)\\). Space: \\(O(N)\\).\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2002,
+      "completion_tokens": 248,
+      "total_tokens": 2250,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 1999,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 5.95,
+    "cost_usd": 0.006484,
+    "request_id": "req_52e8c6a328da48918cb2b3928e9ed646",
+    "ledger_index": 49
+  }
+}

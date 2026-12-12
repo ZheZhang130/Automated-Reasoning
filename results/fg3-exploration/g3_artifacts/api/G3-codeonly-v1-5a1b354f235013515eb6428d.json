@@ -1,0 +1,58 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-codeonly",
+    "mode": "codeonly",
+    "prompt_id": "G3-codeonly-v1",
+    "prompt_sha256": "93a98dd78c7201c2431ddd254cf4edbcbf1fc30a11bc692426c00895c49125cd",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "a05fa17067265064b0b4c0907332d1a0339f3d395ccc3f17d64f665d04375ba0",
+    "user_message_sha256": "86518961f112a022c79ca4fc357e69be37c71516c902905b6626a339a223abda",
+    "statement_sha256": "3f3b2f1b650d06de124c28469caed83690d062f4a338e8cb6693feb6ac8eeb27",
+    "plan_sha256": "97ecb8354ae73ec41500bacebab43bda46994da578c4ecc66fa826236a9c9086",
+    "seed": 2108,
+    "draw_index": 1,
+    "candidate_sha256": "633410948ecb8e08c62108a77e0681935c01c875d7e564eb2503b8033ca06dc3"
+  },
+  "task_id": "lcb-atcoder-arc182_d",
+  "arm": "G3-codeonly",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T17:06:27Z",
+  "messages_sha256": "a05fa17067265064b0b4c0907332d1a0339f3d395ccc3f17d64f665d04375ba0",
+  "packet_user_message_sha256": "86518961f112a022c79ca4fc357e69be37c71516c902905b6626a339a223abda",
+  "text_sha256": "f5c085b28d32543c53d52ca49ab9b2e41104de37251e7a26fbd0a433a2b916b4",
+  "response_sha256": "d4546fe3c0bfc1107e9c850782a2c90de84e53ca18726b5d9f3ae021fc44d53c",
+  "response": {
+    "text": "## Diagnosis\nL036–L037 reduce the accumulated lifts modulo `M`, and L040 reduces their signed differences modulo `M`; both diverge from plan step 2 and discard information needed to evaluate a common target shift. The original plan is sound; confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N`, `M`, `A`, and `B`. If `M == 2`, print `0` when `A == B`, otherwise print `-1`, and return.\n2. (FIX) DELETE L019–L040. Start `lift_a = A[0]`, `lift_b = B[0]`, and store `lift_a - lift_b` as the first entry of `D`. For each `1 <= i < N`, compute `step_a = (A[i] - A[i-1]) % M` and `step_b = (B[i] - B[i-1]) % M`. Add each step to its corresponding lift and append `lift_a - lift_b` to `D`. Never reduce the accumulated lifts or their difference modulo `M`.\n3. Follow plan step 5: replace L042–L057 with an in-place sort of `D`, take `median = D[N // 2]`, and compute `k_low = median // M` and `k_high = (median + M - 1) // M`. These give mathematical floor and ceiling even for a negative median.\n4. For each candidate `k`, set `shift = k * M` and sum `abs(delta - shift)` for every `delta` in `D`. Print the smaller sum.\n\n## Check\n- Input `2 3 / 2 0 / 2 1` (slashes separate lines) → `1`: increment the second coordinate. The current program prints `2`.\n- Input `2 5 / 4 1 / 0 3` → `3`: increment the first coordinate once across the wrap, then the second twice. The per-coordinate circular distances already sum to `3`.\n\nTarget: \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 4311,
+      "completion_tokens": 959,
+      "total_tokens": 5270,
+      "prompt_tokens_details": {
+        "cached_tokens": 1366,
+        "cache_write_tokens": 2942,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 491,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 22.64,
+    "cost_usd": 0.018212,
+    "ledger_index": 284
+  }
+}

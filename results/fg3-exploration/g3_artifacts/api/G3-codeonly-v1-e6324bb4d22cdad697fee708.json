@@ -1,0 +1,58 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-codeonly",
+    "mode": "codeonly",
+    "prompt_id": "G3-codeonly-v1",
+    "prompt_sha256": "93a98dd78c7201c2431ddd254cf4edbcbf1fc30a11bc692426c00895c49125cd",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "700a77742a26589869a62c93194898ca6e6bc36fd90c42a96d071239bf39d7e3",
+    "user_message_sha256": "62b073a96fedfc8eaa6a6ade0e2fcdd9292b627d8129874826d3c4f4cf83e96c",
+    "statement_sha256": "8fcce3a2fbaacc142b0a1ab1596f4ce85590a0a45a5e67a5f5270e5eccc67028",
+    "plan_sha256": "eb7e45700aab997ae6323ae303d8fc9995e7d9a1abd31e364f62ff782f7a8f5e",
+    "seed": 2109,
+    "draw_index": 1,
+    "candidate_sha256": "5a7a366ff4528ae47422851e09996ff54e38e73173caaa888db4a51b1ebc6886"
+  },
+  "task_id": "lcb-atcoder-abc379_c",
+  "arm": "G3-codeonly",
+  "seed": 2109,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:58:33Z",
+  "messages_sha256": "700a77742a26589869a62c93194898ca6e6bc36fd90c42a96d071239bf39d7e3",
+  "packet_user_message_sha256": "62b073a96fedfc8eaa6a6ade0e2fcdd9292b627d8129874826d3c4f4cf83e96c",
+  "text_sha256": "d63e8d7facf2b7a0c4cd70406a67f40c5d50d5e638adf6ffc02d96e5814f1384",
+  "response_sha256": "a05af725844f93ffbd49ed3558a7d5c3eda6f4f1f045f7e84ace64e6667976ff",
+  "response": {
+    "text": "## Diagnosis\nL014–L016 read alternating position/count tokens, but the input gives all `M` positions before all `M` counts, so L019 can reject a reachable case and L025 can form incorrect pairs. This diverges from plan step 1; the prefix checks and answer formula otherwise follow the plan. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N` and `M` from the first two tokens.\n2. (FIX) DELETE L012–L016. Read the next exactly `M` tokens into `positions`, then the next exactly `M` tokens into `counts`.\n3. If `sum(counts) != N`, print `-1` and stop. Otherwise zip `positions` with `counts` in input order and sort the pairs by position.\n4. Start `prefix_stones` at zero. For each sorted pair `(position, count)`, if `prefix_stones < position - 1`, print `-1` and stop. Otherwise add `count` to `prefix_stones`.\n5. If all checks pass, print `N * (N + 1) // 2` minus the sum of `position * count` over all pairs.\n\n## Check\n- Input `3 2\\n1 3\\n2 1\\n` → `1`: one move from cell 1 to cell 2. The current parser incorrectly returns `-1`.\n- Input `3 2\\n1 3\\n1 2\\n` → `-1`: the first two cells contain only one stone.\n\nTarget: \\(O(M\\log M)\\) time and \\(O(M)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3390,
+      "completion_tokens": 500,
+      "total_tokens": 3890,
+      "prompt_tokens_details": {
+        "cached_tokens": 1366,
+        "cache_write_tokens": 2021,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 134,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 10.36,
+    "cost_usd": 0.01178,
+    "ledger_index": 207
+  }
+}

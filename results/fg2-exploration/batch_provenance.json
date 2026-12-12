@@ -1,0 +1,505 @@
+{
+  "schema": "csc2108-fg2-batch-provenance-v1",
+  "generated_utc": "2026-12-03T02:13:31Z",
+  "chains_log": [
+    {
+      "timestamp_local": "2026-12-02T13:35:19",
+      "chain": "chain1",
+      "event": "start commit=41296b5cf9189abcd37165835cfce8d31ba4afaa"
+    },
+    {
+      "timestamp_local": "2026-12-02T14:48:48",
+      "chain": "chain1",
+      "event": "done"
+    },
+    {
+      "timestamp_local": "2026-12-02T16:08:37",
+      "chain": "chain2",
+      "event": "start commit=503f11525dbdc1364e911198733cfdc38d696b6f"
+    },
+    {
+      "timestamp_local": "2026-12-02T16:08:37",
+      "chain": "chain2",
+      "event": "batch f2af"
+    },
+    {
+      "timestamp_local": "2026-12-02T16:18:19",
+      "chain": "chain2",
+      "event": "PAUSED by user request during f2af (processes killed; partial run moved to runs/f2af/_interrupted)"
+    },
+    {
+      "timestamp_local": "2026-12-02T16:57:00",
+      "chain": "chain2",
+      "event": "RESUME requested by user"
+    },
+    {
+      "timestamp_local": "2026-12-02T16:57:11",
+      "chain": "chain2",
+      "event": "start commit=503f11525dbdc1364e911198733cfdc38d696b6f"
+    },
+    {
+      "timestamp_local": "2026-12-02T16:57:11",
+      "chain": "chain2",
+      "event": "batch f2af"
+    },
+    {
+      "timestamp_local": "2026-12-02T16:59:08",
+      "chain": "chain2",
+      "event": "batch f2bp"
+    },
+    {
+      "timestamp_local": "2026-12-02T17:19:31",
+      "chain": "chain2",
+      "event": "batch pg"
+    },
+    {
+      "timestamp_local": "2026-12-02T18:18:24",
+      "chain": "chain2",
+      "event": "batch pc2"
+    },
+    {
+      "timestamp_local": "2026-12-02T18:55:26",
+      "chain": "chain2",
+      "event": "batch pf"
+    },
+    {
+      "timestamp_local": "2026-12-02T19:59:43",
+      "chain": "chain2",
+      "event": "done"
+    },
+    {
+      "timestamp_local": "2026-12-02T20:00:06",
+      "chain": "chain3",
+      "event": "start commit=503f11525dbdc1364e911198733cfdc38d696b6f"
+    },
+    {
+      "timestamp_local": "2026-12-02T20:00:06",
+      "chain": "chain3",
+      "event": "batch f2af specs=f2af-rest"
+    },
+    {
+      "timestamp_local": "2026-12-02T20:10:36",
+      "chain": "chain3",
+      "event": "batch f2afl specs=f2afl"
+    },
+    {
+      "timestamp_local": "2026-12-02T20:29:23",
+      "chain": "chain3",
+      "event": "done"
+    }
+  ],
+  "batches": [
+    {
+      "batch": "det3",
+      "study": "fg2",
+      "runs_total": 2,
+      "runs_valid": 2,
+      "runs_excluded": 0,
+      "arms": [
+        "C"
+      ],
+      "started_utc_min": "2026-12-02T16:16:20Z",
+      "finished_utc_max": "2026-12-02T16:17:43Z",
+      "chain": "pre-chain",
+      "worktree": "live ar-fg2 (pre-pin)",
+      "runner_commits": [
+        "unlogged_pre_pin"
+      ],
+      "provenance_note": "Ran before ar-fg2-run worktree pinning (A1 determinism check).",
+      "local_model": "qwen3.5:9b",
+      "local_model_digests": [
+        "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+      ],
+      "configured_frontier_model": "gpt-6.2-sol",
+      "observed_frontier_models": [
+        "gpt-6.2-sol"
+      ],
+      "prompt_hashes": {
+        "plan-v1": [
+          "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6"
+        ]
+      },
+      "spec_files_sha256": {
+        "plans/det3.json": "87e6863cdacf4b657061d24cc9824566709760e0f2717bd764c0167e3dcea8c6"
+      }
+    },
+    {
+      "batch": "pc",
+      "study": "fg2",
+      "runs_total": 30,
+      "runs_valid": 30,
+      "runs_excluded": 0,
+      "arms": [
+        "C"
+      ],
+      "started_utc_min": "2026-12-02T16:24:52Z",
+      "finished_utc_max": "2026-12-02T16:59:21Z",
+      "chain": "pre-chain",
+      "worktree": "live ar-fg2 (pre-pin)",
+      "runner_commits": [
+        "unlogged_pre_pin"
+      ],
+      "provenance_note": "Pilot live-C census ran before ar-fg2-run worktree pinning (A2/A3).",
+      "local_model": "qwen3.5:9b",
+      "local_model_digests": [
+        "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+      ],
+      "configured_frontier_model": "gpt-6.2-sol",
+      "observed_frontier_models": [
+        "gpt-6.2-sol"
+      ],
+      "prompt_hashes": {
+        "plan-v1": [
+          "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6"
+        ]
+      },
+      "spec_files_sha256": {
+        "plans/pc.specs.json": "c85b8e2c44bfe9e5678705baa1d7402464c2819d563b92d5f2f060da0fc994b5"
+      }
+    },
+    {
+      "batch": "g2a",
+      "study": "fg2",
+      "runs_total": 55,
+      "runs_valid": 55,
+      "runs_excluded": 0,
+      "arms": [
+        "C2-direct",
+        "C2-refined",
+        "G2-refresh",
+        "G2-replan",
+        "G2-sham"
+      ],
+      "started_utc_min": "2026-12-02T17:02:02Z",
+      "finished_utc_max": "2026-12-02T18:36:58Z",
+      "chain": "pre-chain + chain1 (continuation)",
+      "worktree": "live ar-fg2 (A4 phases) -> pinned ar-fg2-run (chain1)",
+      "runner_commits": [
+        "8234729-era (pre-12:22:47 EST)",
+        "df737a1/0cb0891+ (post-12:22:47 EST)",
+        "41296b5cf9189abcd37165835cfce8d31ba4afaa (chain1 from 13:35:19 EST)"
+      ],
+      "provenance_note": "A4 mid-batch code merge; chain1 resumed/completed g2a on pinned ar-fg2-run @ 41296b5.",
+      "local_model": "qwen3.5:9b",
+      "local_model_digests": [
+        "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+      ],
+      "configured_frontier_model": "gpt-6.2-sol",
+      "observed_frontier_models": [
+        "gpt-6.2-sol"
+      ],
+      "prompt_hashes": {
+        "C2-direct-v1": [
+          "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100"
+        ],
+        "C2-refined-v1": [
+          "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b"
+        ],
+        "G2-refresh-v1": [
+          "50a03a9546de53f03c9090acad531d150c4cad3b9b197e069f0ddd042abe6eee"
+        ],
+        "G2-replan-v1": [
+          "0a4bc7c3e8b6a7cf3d5021f414306e0014207f8c35b748db52c49ba1674d1cae"
+        ],
+        "plan-v1": [
+          "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6"
+        ]
+      },
+      "spec_files_sha256": {
+        "plans/g2a.specs.json": "2db49da7e0397430426ff742eb8169bc7a7b4ce4a0f44396e8b1ba7aa6a9d4de"
+      }
+    },
+    {
+      "batch": "f2s1",
+      "study": "fg2",
+      "runs_total": 66,
+      "runs_valid": 66,
+      "runs_excluded": 0,
+      "arms": [
+        "F2-blind",
+        "F2-example",
+        "F2-oracle-replan",
+        "F2-replan",
+        "F2-sham"
+      ],
+      "started_utc_min": "2026-12-02T18:37:11Z",
+      "finished_utc_max": "2026-12-02T19:47:23Z",
+      "chain": "chain1",
+      "worktree": "pinned ar-fg2-run",
+      "runner_commits": [
+        "41296b5cf9189abcd37165835cfce8d31ba4afaa"
+      ],
+      "provenance_note": "Full f2s1 batch ran under chain1 on pinned ar-fg2-run @ 41296b5.",
+      "local_model": "qwen3.5:9b",
+      "local_model_digests": [
+        "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+      ],
+      "configured_frontier_model": "gpt-6.2-sol",
+      "observed_frontier_models": [
+        "gpt-6.2-sol"
+      ],
+      "prompt_hashes": {
+        "F2-blind-v2": [
+          "8fddf617393417f22b177bddfc5184f20a612028e7ec87f3a55a93049f3f7dec"
+        ],
+        "F2-example-v2": [
+          "bd61b741b67c534ee45c64ace50ab172764187b53cb26927ba3e43f3c2aa936e"
+        ],
+        "F2-oracle-replan-v2": [
+          "bbfe4a2f884eb3066b482463b6de6e52d27af72e7fecbe46cefba74a4f527b52"
+        ],
+        "F2-replan-v2": [
+          "bb90df85fa16894750a91b82994bb443eb27413e8a0b095c9bdfb5fb4cbf262a"
+        ],
+        "plan-v1": [
+          "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6"
+        ]
+      },
+      "spec_files_sha256": {
+        "plans/f2s1.specs.json": "cc6fd8ff78b964736ec0c2d08c13d2b100731af8183bdeba38fa7172c5d9d2dc"
+      }
+    },
+    {
+      "batch": "f2bp",
+      "study": "fg2",
+      "runs_total": 13,
+      "runs_valid": 13,
+      "runs_excluded": 0,
+      "arms": [
+        "F2-blind-pass"
+      ],
+      "started_utc_min": "2026-12-02T21:59:11Z",
+      "finished_utc_max": "2026-12-02T22:19:10Z",
+      "chain": "chain2 (post-resume)",
+      "worktree": "pinned ar-fg2-run",
+      "runner_commits": [
+        "503f11525dbdc1364e911198733cfdc38d696b6f"
+      ],
+      "provenance_note": "Ran under resumed chain2 on pinned ar-fg2-run @ 503f115.",
+      "local_model": "qwen3.5:9b",
+      "local_model_digests": [
+        "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+      ],
+      "configured_frontier_model": "gpt-6.2-sol",
+      "observed_frontier_models": [
+        "gpt-6.2-sol"
+      ],
+      "prompt_hashes": {
+        "F2-blind-v2": [
+          "8fddf617393417f22b177bddfc5184f20a612028e7ec87f3a55a93049f3f7dec"
+        ],
+        "plan-v1": [
+          "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6"
+        ]
+      },
+      "spec_files_sha256": {
+        "plans/f2bp.specs.json": "0bf88b0e38db2ab6a83bf031d2b584ff6d9dbe6753fa694e05f029776cf9c31d"
+      }
+    },
+    {
+      "batch": "f2af",
+      "study": "fg2",
+      "runs_total": 16,
+      "runs_valid": 14,
+      "runs_excluded": 2,
+      "arms": [
+        "F2-at-fail",
+        "F2-at-fail-public"
+      ],
+      "started_utc_min": "2026-12-02T21:08:41Z",
+      "finished_utc_max": "2026-12-03T01:10:19Z",
+      "chain": "chain2 (pre-pause & resume) + chain3 (f2af-rest)",
+      "worktree": "pinned ar-fg2-run",
+      "runner_commits": [
+        "503f11525dbdc1364e911198733cfdc38d696b6f"
+      ],
+      "provenance_note": "Paused at 16:18:19 EST (chains.log), resumed 16:57:11 EST; 2 missing_bank runs excluded per A6; remainder completed in chain3 via f2af-rest.specs.json.",
+      "local_model": "qwen3.5:9b",
+      "local_model_digests": [
+        "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+      ],
+      "configured_frontier_model": "gpt-6.2-sol",
+      "observed_frontier_models": [
+        "gpt-6.2-sol"
+      ],
+      "prompt_hashes": {
+        "F2-at-fail-public-v2": [
+          "464018d12a49e07dfa5236dc8d01631d6a7ba983f3ed54bd8b008229f6e85a4c"
+        ],
+        "F2-at-fail-v2": [
+          "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08"
+        ],
+        "F2-spec-prop-v1": [
+          "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3"
+        ],
+        "plan-v1": [
+          "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6"
+        ]
+      },
+      "spec_files_sha256": {
+        "plans/f2af.specs.json": "c64d96a3e5679b7fec59628dd660c1d08e83cf2b1d3a46a81820331ee02752c2",
+        "plans/f2af-rest.specs.json": "c57b3dd5b95718ebb523dbce565c9a399bdbe4a378e48b3413118f1dc15cc038"
+      }
+    },
+    {
+      "batch": "f2afl",
+      "study": "fg2",
+      "runs_total": 11,
+      "runs_valid": 11,
+      "runs_excluded": 0,
+      "arms": [
+        "F2-at-fail"
+      ],
+      "started_utc_min": "2026-12-03T01:10:39Z",
+      "finished_utc_max": "2026-12-03T01:29:02Z",
+      "chain": "chain3",
+      "worktree": "pinned ar-fg2-run",
+      "runner_commits": [
+        "503f11525dbdc1364e911198733cfdc38d696b6f"
+      ],
+      "provenance_note": "Lean lazy F2-at-fail batch (A6) ran under chain3 on pinned ar-fg2-run @ 503f115.",
+      "local_model": "qwen3.5:9b",
+      "local_model_digests": [
+        "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+      ],
+      "configured_frontier_model": "gpt-6.2-sol",
+      "observed_frontier_models": [
+        "gpt-6.2-sol"
+      ],
+      "prompt_hashes": {
+        "F2-at-fail-v2": [
+          "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08"
+        ],
+        "F2-spec-prop-v1": [
+          "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3"
+        ],
+        "plan-v1": [
+          "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6"
+        ]
+      },
+      "spec_files_sha256": {
+        "plans/f2afl.specs.json": "7d12d4e224e307824f46d74c9160a9e45f90b8cbcd9fb9f011a8921e87dcaaac"
+      }
+    },
+    {
+      "batch": "pg",
+      "study": "fg2",
+      "runs_total": 45,
+      "runs_valid": 45,
+      "runs_excluded": 0,
+      "arms": [
+        "G2-refresh",
+        "G2-replan",
+        "G2-sham"
+      ],
+      "started_utc_min": "2026-12-02T22:19:34Z",
+      "finished_utc_max": "2026-12-02T23:17:16Z",
+      "chain": "chain2 (post-resume)",
+      "worktree": "pinned ar-fg2-run",
+      "runner_commits": [
+        "503f11525dbdc1364e911198733cfdc38d696b6f"
+      ],
+      "provenance_note": "Pilot G2 batch ran after A5 freeze on pinned ar-fg2-run @ 503f115.",
+      "local_model": "qwen3.5:9b",
+      "local_model_digests": [
+        "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+      ],
+      "configured_frontier_model": "gpt-6.2-sol",
+      "observed_frontier_models": [
+        "gpt-6.2-sol"
+      ],
+      "prompt_hashes": {
+        "G2-refresh-v1": [
+          "50a03a9546de53f03c9090acad531d150c4cad3b9b197e069f0ddd042abe6eee"
+        ],
+        "G2-replan-v1": [
+          "0a4bc7c3e8b6a7cf3d5021f414306e0014207f8c35b748db52c49ba1674d1cae"
+        ],
+        "plan-v1": [
+          "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6"
+        ]
+      },
+      "spec_files_sha256": {
+        "plans/pg.specs.json": "25b4199a89e44c7856baf1d6021fa72916d6d080b80c59bfa7334bba95099c82"
+      }
+    },
+    {
+      "batch": "pc2",
+      "study": "fg2",
+      "runs_total": 30,
+      "runs_valid": 30,
+      "runs_excluded": 0,
+      "arms": [
+        "C2-direct"
+      ],
+      "started_utc_min": "2026-12-02T23:18:28Z",
+      "finished_utc_max": "2026-12-02T23:54:45Z",
+      "chain": "chain2 (post-resume)",
+      "worktree": "pinned ar-fg2-run",
+      "runner_commits": [
+        "503f11525dbdc1364e911198733cfdc38d696b6f"
+      ],
+      "provenance_note": "Pilot C2-direct batch ran after A5 freeze on pinned ar-fg2-run @ 503f115.",
+      "local_model": "qwen3.5:9b",
+      "local_model_digests": [
+        "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+      ],
+      "configured_frontier_model": "gpt-6.2-sol",
+      "observed_frontier_models": [
+        "gpt-6.2-sol"
+      ],
+      "prompt_hashes": {
+        "C2-direct-v1": [
+          "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100"
+        ]
+      },
+      "spec_files_sha256": {
+        "plans/pc2.specs.json": "24f3bee103a567627728af5600bfd7912f6335e355547cda76ce3f6edbb3e69c"
+      }
+    },
+    {
+      "batch": "pf",
+      "study": "fg2",
+      "runs_total": 50,
+      "runs_valid": 50,
+      "runs_excluded": 0,
+      "arms": [
+        "F2-blind-pass",
+        "F2-replan"
+      ],
+      "started_utc_min": "2026-12-02T23:55:29Z",
+      "finished_utc_max": "2026-12-03T00:58:31Z",
+      "chain": "chain2 (post-resume)",
+      "worktree": "pinned ar-fg2-run",
+      "runner_commits": [
+        "503f11525dbdc1364e911198733cfdc38d696b6f"
+      ],
+      "provenance_note": "Pilot F2 batch ran after A5 freeze on pinned ar-fg2-run @ 503f115.",
+      "local_model": "qwen3.5:9b",
+      "local_model_digests": [
+        "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+      ],
+      "configured_frontier_model": "gpt-6.2-sol",
+      "observed_frontier_models": [
+        "gpt-6.2-sol"
+      ],
+      "prompt_hashes": {
+        "F2-blind-v2": [
+          "8fddf617393417f22b177bddfc5184f20a612028e7ec87f3a55a93049f3f7dec"
+        ],
+        "F2-replan-v2": [
+          "bb90df85fa16894750a91b82994bb443eb27413e8a0b095c9bdfb5fb4cbf262a"
+        ],
+        "F2-spec-prop-v1": [
+          "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3"
+        ],
+        "plan-v1": [
+          "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6"
+        ]
+      },
+      "spec_files_sha256": {
+        "plans/pf.specs.json": "d19c29a69c7770d07b4d82bfd6c3b8d3419e2056f8943a0da43c0cf6ecd8b6da"
+      }
+    }
+  ]
+}

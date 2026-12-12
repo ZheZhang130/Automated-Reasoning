@@ -1,0 +1,65 @@
+2026-12-08T23:01:04 det4 @81599a9 started
+2026-12-08T23:02:24 det4 @81599a9 restarted after spec path bug (first attempt made 0 runs)
+2026-12-08T23:45:10 cen3 @9bc51c5 started (37 C runs, no API)
+2026-12-08T23:50:24 [chain pid=4012] chain start queue=<STUDY>\ops-logs\queue-chain1.txt repo=<REPO> head=9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d profile=fg3
+2026-12-08T23:50:24 [chain pid=4012] waiting for <STUDY>\ops-logs\GPU_BATCH_ACTIVE (cen3 pid=16756 2026-12-08T23:45:10)
+2026-12-08T23:52:47 pilot-b (API lane, sealed) @e9ab5da started from ar-fg3-api
+2026-12-09T09:07:30 INCIDENT: Windows Update (TrustedInstaller, planned OS upgrade) rebooted the host at 03:32:16 EST; chain pid 4012 died during g3d1x run 2/10 (g3d1x-abc389_g-G3-replan-s2108-d3, partial; fg batch renames it aside and reruns). Docker/Ollama/agent session down until 09:05. Driver 610.88, OS build 26300 and vendored Ollama 0.40.19 unchanged after restart; stale GPU_BATCH_ACTIVE removed after confirming no chain/batch process alive; det5 re-checks determinism before further runs.
+2026-12-09T09:07:35 [chain pid=40644] chain start queue=<STUDY>\ops-logs\queue-chain2.txt repo=<REPO> head=9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d profile=fg3
+2026-12-09T09:07:35 [chain pid=40644] start classic det5 (<STUDY>\plans\det5.specs.json, outer=1100, eval) @ 9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d
+2026-12-09T09:09:58 [chain pid=40644] batch det5 exit 0
+2026-12-09T09:10:28 [chain pid=40644] evaluate det5 exit 0
+2026-12-09T09:10:28 [chain pid=40644] start classic g3d1x (<STUDY>\plans\g3d1x.specs.json, outer=1100, eval) @ 9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d
+2026-12-09T09:32:31 [chain pid=40644] batch g3d1x exit 0
+2026-12-09T09:33:02 [chain pid=40644] evaluate g3d1x exit 0
+2026-12-09T09:33:02 [chain pid=40644] start classic f3dv (<STUDY>\plans\f3dv.specs.json, outer=1600, eval) @ 9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d
+2026-12-09T09:47:20 PAUSE requested by user (needs the GPU): STOP_f3dv + STOP_CHAIN created; current run allowed to finish
+2026-12-09T09:47:34 [chain pid=40644] batch f3dv exit 0
+2026-12-09T09:47:47 [chain pid=40644] evaluate f3dv exit 0
+2026-12-09T09:47:47 [chain pid=40644] STOP_CHAIN present; exiting
+2026-12-09T09:47:47 [chain pid=40644] chain exit
+2026-12-09T09:48:12 PAUSED: f3dv stopped after 7/32 runs (resumable; remaining 25 specs unchanged), chain exited, vendored Ollama 0.40.19 (pid 35168) stopped to free the GPU for the user. Desktop Ollama/Docker untouched. Resume: restart vendored Ollama, det check, relaunch chain with f3dv (resumes at run 8) then queue-chain3.
+2026-12-09T10:38:50 RESUME (user): vendored Ollama 0.40.19 restarted (pid 46696); chain4 = det6 re-check + f3dv remainder @9bc51c5
+2026-12-09T10:38:51 [chain pid=17760] chain start queue=<STUDY>\ops-logs\queue-chain4.txt repo=<REPO> head=9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d profile=fg3
+2026-12-09T10:38:52 [chain pid=17760] start classic det6 (<STUDY>\plans\det6.specs.json, outer=1100, eval) @ 9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d
+2026-12-09T10:41:05 [chain pid=17760] batch det6 exit 0
+2026-12-09T10:41:13 [chain pid=17760] evaluate det6 exit 0
+2026-12-09T10:41:13 [chain pid=17760] start classic f3dv (<STUDY>\plans\f3dv.specs.json, outer=1600, eval) @ 9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d
+2026-12-09T11:12:56 [chain pid=17760] batch f3dv exit 0
+2026-12-09T11:13:37 [chain pid=17760] evaluate f3dv exit 0
+2026-12-09T11:13:37 [chain pid=17760] queue empty; exiting
+2026-12-09T11:13:37 [chain pid=17760] chain exit
+2026-12-09T11:14:30 runner ar-fg3-run moved 9bc51c5 -> 36f1a69 (pilot freeze, A3); chain3 = pilot interventions (sealed) + dev F controls + pilot A
+2026-12-09T11:14:31 [chain pid=15708] chain start queue=<STUDY>\ops-logs\queue-chain3.txt repo=<REPO> head=36f1a69d7d33607cec18ff3b6e421cc294a2ae91 profile=fg3
+2026-12-09T11:14:31 [chain pid=15708] start classic pilot-gr (<STUDY>\plans\pilot-gr.specs.json, outer=1100, noeval) @ 36f1a69d7d33607cec18ff3b6e421cc294a2ae91
+2026-12-09T11:23:31 [chain pid=15708] batch pilot-gr exit 0
+2026-12-09T11:23:31 [chain pid=15708] hidden evaluation of pilot-gr SEALED (deferred)
+2026-12-09T11:23:31 [chain pid=15708] start classic pilot-fv (<STUDY>\plans\pilot-fv.specs.json, outer=1600, noeval) @ 36f1a69d7d33607cec18ff3b6e421cc294a2ae91
+2026-12-09T11:44:04 [chain pid=15708] batch pilot-fv exit 0
+2026-12-09T11:44:04 [chain pid=15708] hidden evaluation of pilot-fv SEALED (deferred)
+2026-12-09T11:44:04 [chain pid=15708] start classic pilot-gc (<STUDY>\plans\pilot-gc.specs.json, outer=1100, noeval) @ 36f1a69d7d33607cec18ff3b6e421cc294a2ae91
+2026-12-09T12:24:46 [chain pid=15708] batch pilot-gc exit 0
+2026-12-09T12:24:46 [chain pid=15708] hidden evaluation of pilot-gc SEALED (deferred)
+2026-12-09T12:24:46 [chain pid=15708] start classic f3db (<STUDY>\plans\f3db.specs.json, outer=1600, eval) @ 36f1a69d7d33607cec18ff3b6e421cc294a2ae91
+2026-12-09T12:49:31 [chain pid=15708] batch f3db exit 0
+2026-12-09T12:50:00 [chain pid=15708] evaluate f3db exit 0
+2026-12-09T12:50:00 [chain pid=15708] start classic pilot-fa (<STUDY>\plans\pilot-fa.specs.json, outer=1600, noeval) @ 36f1a69d7d33607cec18ff3b6e421cc294a2ae91
+2026-12-09T13:05:56 [chain pid=15708] batch pilot-fa exit 0
+2026-12-09T13:05:56 [chain pid=15708] hidden evaluation of pilot-fa SEALED (deferred)
+2026-12-09T13:05:56 [chain pid=15708] start classic pilot-gv1 (<STUDY>\plans\pilot-gv1.specs.json, outer=1100, noeval) @ 36f1a69d7d33607cec18ff3b6e421cc294a2ae91
+2026-12-09T13:16:22 [chain pid=15708] batch pilot-gv1 exit 0
+2026-12-09T13:16:22 [chain pid=15708] hidden evaluation of pilot-gv1 SEALED (deferred)
+2026-12-09T13:16:22 [chain pid=15708] start bench pilot-a (<STUDY>\plans\pilot-a.bench.specs.json, lane=gpu, noeval) @ 36f1a69d7d33607cec18ff3b6e421cc294a2ae91
+2026-12-09T13:16:56 UNSEAL: all pilot intervention batches done (gr, fv, gc, fa, gv1); hidden evaluation of pilot-c, pilot-b, pilot-gr, pilot-gc, pilot-gv1, pilot-fv, pilot-fa starts now (pilot-a still running, scored when complete)
+2026-12-09T13:55:56 A4 (outcome-informed): queued f3ds = F3-verify stress_policy=trigger on the 4 pilot STRESS_FAILURE states (labelled dev screen, after pilot unseal)
+2026-12-09T14:16:09 [chain pid=15708] bench pilot-a exit 0
+2026-12-09T14:16:09 [chain pid=15708] start classic f3ds (<STUDY>\plans\f3ds.specs.json, outer=1600, eval) @ 36f1a69d7d33607cec18ff3b6e421cc294a2ae91
+2026-12-09T14:24:06 [chain pid=15708] batch f3ds exit 0
+2026-12-09T14:25:10 [chain pid=15708] evaluate f3ds exit 0
+2026-12-09T14:25:10 [chain pid=15708] start classic f3dx (<STUDY>\plans\f3dx.specs.json, outer=1600, eval) @ 36f1a69d7d33607cec18ff3b6e421cc294a2ae91
+2026-12-09T14:48:51 [chain pid=15708] batch f3dx exit 0
+2026-12-09T14:49:16 [chain pid=15708] evaluate f3dx exit 0
+2026-12-09T14:49:16 [chain pid=15708] queue empty; exiting
+2026-12-09T14:49:16 [chain pid=15708] chain exit
+2026-12-09T14:49:41 runner ar-fg3-run moved 36f1a69 -> cd7a441 (final code; launch-path smoke)
+2026-12-09T14:50:03 launch-path smoke: run_bench strict gpu+api lanes @cd7a441 (freeze lsmoke-freeze.json)

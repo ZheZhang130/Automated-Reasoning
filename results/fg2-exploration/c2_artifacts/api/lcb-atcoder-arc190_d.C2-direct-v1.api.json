@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-arc190_d",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "0aa6f0337e09308582051aa99f28b6e5226d9160c89387b7924fd2f076691d4d",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "binding": {
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "0aa6f0337e09308582051aa99f28b6e5226d9160c89387b7924fd2f076691d4d"
+  },
+  "text": "## Key observations\n- In the length-\\(p\\) walk expansion of \\(B^p\\), a replaced entry used \\(r\\) times contributes a factor \\(\\sum_{x=1}^{p-1}x^r\\), which is \\(-1\\) modulo \\(p\\) if \\(p-1\\) divides \\(r\\) (including \\(r=0\\)), and zero otherwise.\n- For odd \\(p\\), a surviving walk either uses no zero entries, or uses one zero entry exactly \\(p-1\\) times and one nonzero entry once; both cases have the common factor \\((-1)^K\\).\n- A repeated zero loop can occur before or after the single nonzero edge; a repeated zero nonloop edge is possible only for \\(p=3\\), with the reverse edge between its two uses.\n\n## Plan to implement now\n1. Read `N`, `p`, and `N` rows into `A` using whitespace-separated integers and 0-based indices. If `p == 2`, every completion is the all-ones matrix, so print `N` rows each containing `N` copies of `N % 2`, then stop.\n2. Count all zero entries as `K`. Set `sign` to `1` when `K` is even and `-1` otherwise. Store `loop[i] = 1` if `A[i][i] == 0`, and `0` otherwise.\n3. Compute `result = A^p mod p` by binary exponentiation: start with the identity matrix, `base = A`, and `exponent = p`. While `exponent > 0`, multiply `result` by `base` if the exponent is odd, halve the exponent with integer division, and square `base` if another iteration remains. For each multiplication, transpose the right operand once, then take each row-column dot product and reduce its sum modulo `p`; write into a fresh matrix.\n4. For every `i,j` from `0` through `N-1`, set `extra = (loop[i] + loop[j]) * A[i][j]`. If `p == 3`, `i != j`, and `A[i][j] == 0`, add `A[j][i]` to `extra`. Output `sign * (result[i][j] + extra) % p`, with spaces between entries and one line per row. The same formula handles `N = 1` and `K = 0`.\n\n## Check\nIn sample 1, \\(A^3\\bmod 3\\) has rows `0 1` and `0 2`. The loop adds 1 at `(0,1)` and the nonloop adds 1 at `(1,0)`, yielding `0 2` and `1 2`. The target is \\(O(N^3\\log p)\\) time and \\(O(N^2)\\) space; the \\(p=2\\) branch takes \\(O(N^2)\\) time.",
+  "text_sha256": "8cca8b0a28cfe6ce742670c07b433d6af82e9e3fc5cdbf88021df62e6cfc67ec",
+  "word_count": 352,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1309,
+    "completion_tokens": 901,
+    "total_tokens": 2210,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1306,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 256,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 22.2,
+  "cost_usd": 0.011628,
+  "request_id": "req_4cc64865d2aa424dbf94fe96d1b6d5d5",
+  "ledger_index": 24,
+  "created_utc": "2026-12-02T16:51:22Z"
+}

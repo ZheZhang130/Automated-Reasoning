@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "921768990680a3cc2a39c329c24e3c3ce9cf391dc9ad09a1f0398fe764199dab",
+  "prompt_id": "F2-blind-v2",
+  "prompt_sha256": "8fddf617393417f22b177bddfc5184f20a612028e7ec87f3a55a93049f3f7dec",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "bdd234b0ab4892bc098c88cc2f27226d0e32fed8de1eeabb23d5f5e89411e75b",
+  "evidence_hashes": {
+    "mode": "blind",
+    "statement_sha256": "d9b3b32728ba192a89df4e9857e296f3b2c48af04d24e5d6b2cc1bc9f7835d80",
+    "plan_sha256": "e2352e4d0a53326306313e499ba2fb423c633920f1a6cffc7a773f0f65e134cf",
+    "code_sha256": "d3813192f04ecfed804bf1d5b3322a878e0abc3dfb25fbe1734056d15c4c7f16",
+    "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "static_facts_sha256": "4283ffe7f6e965d628b3c4e8efa9587da5f1bb7c233e2af5429aa5b0e87e5d72",
+    "local_state_sha256": "b630bf5a70f72a6d6881c5a83791caa9d4c5783b7da35ecf5adcd0efb380be23"
+  },
+  "response_sha256": "a87bc1a92f032b0ceec6d3cd70e3eaf39adda0d71154cb4e31bb0ff3e8d4f459",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.019898,
+  "saved_at": "2026-12-03T00:58:23Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nL059–L078 diverge from the plan: they track exact usage in Python sets and enumerate every reachable sum for each transition, with an \\(O(N^6)\\) scalar-work bound; L080–L084 then union all states. The exact-usage recurrence is correct, but it loses the planned bitset batching. Confidence: high in the divergence and extra work; a timeout is not established.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read \\(N\\), \\(Q\\), and the queries. Set `total` to \\(N^2\\).\n2. (FIX) DELETE L058–L084. Allocate an \\((N+1)\\times(N+1)\\) table of integer bitsets, where bit \\(s\\) means \\(s\\) non-fixed cells are attainable using **at most** the indexed row and column budgets.\n3. (FIX) Fill in increasing `row_budget`, visiting every `col_budget` from 0 through \\(N\\). Start each cell’s accumulator at 1. For each `block_rows` from 2 through `row_budget` and `block_cols` from 2 through `col_budget`, compute `prev_rows` and `prev_cols` by subtracting the block dimensions from the respective budgets. Compute `area` as their block-dimension product, and OR the predecessor bitset shifted left by `area` into the accumulator. Store it in the current cell.\n4. (FIX) Decode only the final bitset at \\((N,N)\\) into a lookup indexed by area, low bit first. For each query `fixed_count`, print `Yes` if the entry at `total - fixed_count` is set, otherwise `No`.\n\n## Check\nInput lines: `5 2`, `12`, `14`. Expected output lines: `Yes`, `No`. Area 13 is \\(2\\cdot2+3\\cdot3\\); area 11 is neither a valid single-block area nor a sum of two valid block areas. Both versions give these answers: the defect is extra work, not a small-input output mismatch. Target time: \\(O(N^4\\lceil(N^2+1)/w\\rceil+Q)\\) for \\(w\\)-bit storage words.\n",
+    "response_sha256": "a87bc1a92f032b0ceec6d3cd70e3eaf39adda0d71154cb4e31bb0ff3e8d4f459",
+    "messages_sha256": "bdd234b0ab4892bc098c88cc2f27226d0e32fed8de1eeabb23d5f5e89411e75b",
+    "usage": {
+      "prompt_tokens": 4299,
+      "completion_tokens": 1130,
+      "total_tokens": 5429,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 4296,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 633,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.019898,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 21.09,
+    "request_id": "req_9359a076eb234c39a1c8fe5709695032",
+    "prompt_id": "F2-blind-v2",
+    "prompt_sha256": "8fddf617393417f22b177bddfc5184f20a612028e7ec87f3a55a93049f3f7dec",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "slot": 1,
+  "packet": {
+    "mode": "codeonly",
+    "arm": "G3-codeonly",
+    "task_id": "lcb-atcoder-abc370_e",
+    "seed": 2108,
+    "draw_index": 1,
+    "intervention_index": 1,
+    "statement_sha256": "681e6c780670928d8e3c967e76b619e650323969392c90d08cf2f70f6eb9cd3c",
+    "plan_sha256": "f9f7b43e01d9b9b555e9a8bfb11c6734a68e5534ddade9c91d7675e29d952cdc",
+    "included_sections": [
+      "PROBLEM STATEMENT",
+      "SUBMISSION CONTRACT",
+      "ORIGINAL IMPLEMENTATION PLAN",
+      "CURRENT PROGRAM (L##)"
+    ],
+    "candidate_sha256": "501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30",
+    "program_clipped": false,
+    "nonce": "6d3feb626778",
+    "user_message": "PROBLEM STATEMENT\n<<<DATA-6d3feb626778 statement>>>\n# Avoid K Partition\n\nYou are given a sequence A = (A_1, A_2, \\dots, A_N) of length N and an integer K.\nThere are 2^{N-1} ways to divide A into several contiguous subsequences. How many of these divisions have no subsequence whose elements sum to K? Find the count modulo 998244353.\nHere, \"to divide A into several contiguous subsequences\" means the following procedure.\n\n- Freely choose the number k (1 \\leq k \\leq N) of subsequences and an integer sequence (i_1, i_2, \\dots, i_k, i_{k+1}) satisfying 1 = i_1 \\lt i_2 \\lt \\dots \\lt i_k \\lt i_{k+1} = N+1.\n- For each 1 \\leq n \\leq k, the n-th subsequence is formed by taking the i_n-th through (i_{n+1} - 1)-th elements of A, maintaining their order.\n\nHere are some examples of divisions for A = (1, 2, 3, 4, 5):\n\n- (1, 2, 3), (4), (5)\n- (1, 2), (3, 4, 5)\n- (1, 2, 3, 4, 5)\n\nInput\n\nThe input is given from Standard Input in the following format:\nN K\nA_1 A_2 \\dots A_N\n\nOutput\n\nPrint the count modulo 998244353.\n\nConstraints\n\n\n- 1 \\leq N \\leq 2 \\times 10^5\n- -10^{15} \\leq K \\leq 10^{15}\n- -10^9 \\leq A_i \\leq 10^9\n- All input values are integers.\n\nSample Input 1\n\n3 3\n1 2 3\n\nSample Output 1\n\n2\n\nThere are two divisions that satisfy the condition in the problem statement:\n\n- (1), (2, 3)\n- (1, 2, 3)\n\nSample Input 2\n\n5 0\n0 0 0 0 0\n\nSample Output 2\n\n0\n\nSample Input 3\n\n10 5\n-5 -1 -7 6 -6 -2 -5 10 2 -10\n\nSample Output 3\n\n428\n\n## Submission\n\nWrite a Python 3 program that reads the input from standard input and prints\nthe answer to standard output.\n<<<END-DATA-6d3feb626778>>>\n\nSUBMISSION CONTRACT\nA Python 3.11 program saved at /workspace/solution.py that reads standard input and writes standard output. The public judge runs it on each public case with a time limit and compares its output line by line with the expected output (numbers are compared exactly as decimals).\n\nORIGINAL IMPLEMENTATION PLAN given to the smaller model before coding\n<<<DATA-6d3feb626778 plan>>>\n## Observations\n\n1. Let \\(P_i\\) be the sum of the first \\(i\\) elements, with \\(P_0=0\\). A block from \\(j+1\\) through \\(i\\) is forbidden exactly when \\(P_j=P_i-K\\).\n2. Every valid partition of the first \\(i\\) elements has a unique last cut \\(j<i\\). It consists of a valid partition of the first \\(j\\) elements followed by an allowed block. The empty prefix has one partition.\n3. To count valid partitions ending at \\(i\\), take the total partition count over all earlier prefixes and subtract the count contributed by prefixes with sum \\(P_i-K\\). A dictionary can store the combined count for each prefix sum.\n4. The current prefix must be counted before it is inserted into the dictionary, so it cannot serve as its own last cut. This matters especially when \\(K=0\\).\n5. Only partition counts are reduced modulo \\(998244353\\); prefix sums must remain exact, even when they are negative.\n\n## Solution sketch\n\n1. “Every valid partition of the first \\(i\\) elements has a unique last cut \\(j<i\\). It consists of a valid partition of the first \\(j\\) elements followed by an allowed block. The empty prefix has one partition.”\n\n   Read \\(N\\), \\(K\\), and the sequence. Initialize the running prefix sum to zero, the running total of partition counts to one, and the dictionary with count one at prefix sum zero. This initial entry allows the first block to start at the first element.\n\n2. “Let \\(P_i\\) be the sum of the first \\(i\\) elements, with \\(P_0=0\\). A block from \\(j+1\\) through \\(i\\) is forbidden exactly when \\(P_j=P_i-K\\).”\n\n   Scan the sequence from left to right. After adding the next element to the running prefix sum, use \\(P_i-K\\) as the key for the forbidden predecessors.\n\n3. “To count valid partitions ending at \\(i\\), take the total partition count over all earlier prefixes and subtract the count contributed by prefixes with sum \\(P_i-K\\). A dictionary can store the combined count for each prefix sum.”\n\n   Look up the forbidden key, using zero if it is absent. Subtract that count from the running total and reduce the result modulo \\(998244353\\). This gives the number of valid partitions of the first \\(i\\) elements.\n\n4. “The current prefix must be counted before it is inserted into the dictionary, so it cannot serve as its own last cut. This matters especially when \\(K=0\\).”\n\n   Only after computing the new count, add it to the running total and to the dictionary entry for \\(P_i\\), reducing both counts modulo \\(998244353\\). Add to an existing entry rather than replacing it, because equal prefix sums can represent different cut positions. After the last element, print the last computed count, not the running total. For \\(N=1\\), this prints zero if \\(A_1=K\\) and one otherwise.\n\n5. “Only partition counts are reduced modulo \\(998244353\\); prefix sums must remain exact, even when they are negative.”\n\n   Use exact integer keys in the dictionary. Each element requires a constant number of dictionary operations, so the algorithm takes expected \\(O(N)\\) time and uses \\(O(N)\\) space.\n<<<END-DATA-6d3feb626778>>>\n\nCURRENT PROGRAM (sha256 501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30, 1545 bytes; line-numbered)\n<<<DATA-6d3feb626778 program>>>\nL001: import sys\nL002: \nL003: def solve():\nL004:     input_data = sys.stdin.read().split()\nL005:     if not input_data:\nL006:         return\nL007:     \nL008:     iterator = iter(input_data)\nL009:     N = int(next(iterator))\nL010:     K = int(next(iterator))\nL011:     \nL012:     A = []\nL013:     for _ in range(N):\nL014:         A.append(int(next(iterator)))\nL015:     \nL016:     MOD = 998244353\nL017:     \nL018:     # dp[sum] = number of valid partitions ending at current position with prefix sum = sum\nL019:     # We use a dictionary to store counts for each prefix sum.\nL020:     # Initially, we have prefix sum 0 with count 1 (representing the empty prefix before any elements).\nL021:     \nL022:     prefix_sum = 0\nL023:     dp = {0: 1}\nL024:     \nL025:     total_valid_partitions = 0\nL026:     \nL027:     for x in A:\nL028:         prefix_sum += x\nL029:         \nL030:         # Total partitions ending at this position = sum of all previous valid partitions\nL031:         # But we must subtract those where the last block sums to K.\nL032:         # A block from j+1 to i sums to K if P[i] - P[j] = K => P[j] = P[i] - K\nL033:         \nL034:         target = prefix_sum - K\nL035:         \nL036:         # Count of invalid partitions ending here\nL037:         invalid_count = dp.get(target, 0)\nL038:         \nL039:         # Total valid partitions ending here\nL040:         current_count = (total_valid_partitions - invalid_count) % MOD\nL041:         \nL042:         # Update dp for the current prefix sum\nL043:         if prefix_sum in dp:\nL044:             dp[prefix_sum] = (dp[prefix_sum] + current_count) % MOD\nL045:         else:\nL046:             dp[prefix_sum] = current_count\nL047:         \nL048:         total_valid_partitions = current_count\nL049:     \nL050:     print(total_valid_partitions)\nL051: \nL052: if __name__ == \"__main__\":\nL053:     solve()\n<<<END-DATA-6d3feb626778>>>",
+    "user_message_sha256": "27fab5c654c3971237db75d62110dc600841b488ee5d5d488d5ae7768b7b6259",
+    "messages_sha256": "1a8c3516918be1c35c130acccfffd2073021d0d002f9b2f21046946dffc064ea"
+  },
+  "delivered_message": "[Plan review #1 after failed public test] A separate, stronger model reviewed this task and wrote the updated plan below. Follow the numbered plan in it: it supersedes the earlier plan. It has not seen any hidden tests and may be wrong; verify it against the statement and public tests. Your files, history and remaining budget are unchanged (18 actions left).\n\nDecision: RETAIN (defect: IMPLEMENTATION). The original plan strategy is sound, but the current program has implementation bugs or diverged from the plan: rewrite /workspace/solution.py cleanly to match the plan below, applying every (FIX) step and removing any flagged bad code.\n\n## Diagnosis\nL025 initializes the running total to zero instead of counting the empty prefix, and L048 overwrites it with the current count instead of accumulating it. L050 then prints the total variable rather than explicitly printing the last prefix count as plan step 4 requires. The program diverged from an already complete plan; confidence: high.\n\n## Plan to implement now\n1. Read `N`, `K`, and the `N` elements. Set `MOD = 998244353`.\n2. (FIX) Initialize `prefix_sum = 0`, `dp = {0: 1}`, and `total_valid_partitions = 1` at L022–L025. The total and dictionary both include the empty prefix.\n3. For each element, add it to `prefix_sum` without reducing modulo. Compute `current_count = (total_valid_partitions - dp.get(prefix_sum - K, 0)) % MOD` before updating either accumulator.\n4. (FIX) Keep the additive dictionary update at L043–L046. DELETE the overwrite at L048 and replace it with `total_valid_partitions = (total_valid_partitions + current_count) % MOD`.\n5. (FIX) At L050, print `current_count`, not `total_valid_partitions`.\n\n## Check\n- Input `1 0` / `1` → `1`: the only block is allowed.\n- Input `2 0` / `1 1` → `2`: both divisions are allowed, so the second prefix must count both earlier cuts.\n\nTarget: expected \\(O(N)\\) time and \\(O(N)\\) space.\n\nNext: write the complete corrected program to /workspace/solution.py using a command that ONLY writes the file. Keep the code concise and free of long explanatory comments (do not derive formulas in comments). Then run python -I /public/check.py as a separate command.",
+  "body": "Decision: RETAIN (defect: IMPLEMENTATION). The original plan strategy is sound, but the current program has implementation bugs or diverged from the plan: rewrite /workspace/solution.py cleanly to match the plan below, applying every (FIX) step and removing any flagged bad code.\n\n## Diagnosis\nL025 initializes the running total to zero instead of counting the empty prefix, and L048 overwrites it with the current count instead of accumulating it. L050 then prints the total variable rather than explicitly printing the last prefix count as plan step 4 requires. The program diverged from an already complete plan; confidence: high.\n\n## Plan to implement now\n1. Read `N`, `K`, and the `N` elements. Set `MOD = 998244353`.\n2. (FIX) Initialize `prefix_sum = 0`, `dp = {0: 1}`, and `total_valid_partitions = 1` at L022–L025. The total and dictionary both include the empty prefix.\n3. For each element, add it to `prefix_sum` without reducing modulo. Compute `current_count = (total_valid_partitions - dp.get(prefix_sum - K, 0)) % MOD` before updating either accumulator.\n4. (FIX) Keep the additive dictionary update at L043–L046. DELETE the overwrite at L048 and replace it with `total_valid_partitions = (total_valid_partitions + current_count) % MOD`.\n5. (FIX) At L050, print `current_count`, not `total_valid_partitions`.\n\n## Check\n- Input `1 0` / `1` → `1`: the only block is allowed.\n- Input `2 0` / `1 1` → `2`: both divisions are allowed, so the second prefix must count both earlier cuts.\n\nTarget: expected \\(O(N)\\) time and \\(O(N)\\) space.",
+  "raw": "## Diagnosis\nL025 initializes the running total to zero instead of counting the empty prefix, and L048 overwrites it with the current count instead of accumulating it. L050 then prints the total variable rather than explicitly printing the last prefix count as plan step 4 requires. The program diverged from an already complete plan; confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N`, `K`, and the `N` elements. Set `MOD = 998244353`.\n2. (FIX) Initialize `prefix_sum = 0`, `dp = {0: 1}`, and `total_valid_partitions = 1` at L022–L025. The total and dictionary both include the empty prefix.\n3. For each element, add it to `prefix_sum` without reducing modulo. Compute `current_count = (total_valid_partitions - dp.get(prefix_sum - K, 0)) % MOD` before updating either accumulator.\n4. (FIX) Keep the additive dictionary update at L043–L046. DELETE the overwrite at L048 and replace it with `total_valid_partitions = (total_valid_partitions + current_count) % MOD`.\n5. (FIX) At L050, print `current_count`, not `total_valid_partitions`.\n\n## Check\n- Input `1 0` / `1` → `1`: the only block is allowed.\n- Input `2 0` / `1 1` → `2`: both divisions are allowed, so the second prefix must count both earlier cuts.\n\nTarget: expected \\(O(N)\\) time and \\(O(N)\\) space.",
+  "entry": {
+    "index": 1,
+    "arm": "G3-codeonly",
+    "seed": 2108,
+    "draw_index": 1,
+    "trigger_reason": "qualifying:WA",
+    "trigger_action": 2,
+    "trigger_verdict": "WA",
+    "trigger_candidate_sha256": "501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30",
+    "last_judged_sha256": "501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30",
+    "current_sha256": "501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30",
+    "trigger_model_call_index": 2,
+    "trigger_total_model_calls": 2,
+    "actions_left": 18,
+    "repairs_used": 0,
+    "frontier_requested": true,
+    "frontier_returned": true,
+    "cache_hit": false,
+    "fresh_request": true,
+    "new_spend_usd": 0.01025,
+    "replayed_historical_cost_usd": 0.0,
+    "delivered": true,
+    "abstained": false,
+    "abstention_reason": null,
+    "decision": "RETAIN",
+    "defect_class": "IMPLEMENTATION",
+    "error": null,
+    "error_category": null,
+    "frontier_wait_seconds": 8.032,
+    "requested_utc": "2026-12-09T16:51:46Z",
+    "raw_sha256": "57cf9de76ba25e3d2409c92a84d2714496e39ee6d34fc00d293c59bc2c9dbbec",
+    "raw_words": 208,
+    "body_sha256": "dd19fe87d9d4682134c07cf9b6a0b37adcd4d0efd5fa595e71761b26a145d941",
+    "body_words": 241,
+    "soft_code_flags": [],
+    "delivered_utc": "2026-12-09T16:51:54Z",
+    "message_sha256": "422f09ba19bc91b33ea0bb1ccbfb5750a4e2a877e37c3be924e73e70f71c719b",
+    "message_words": 343,
+    "delivered_message_index": 6,
+    "delivered_after_action": 2,
+    "response": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "observed_model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "usage": {
+        "prompt_tokens": 3370,
+        "completion_tokens": 351,
+        "total_tokens": 3721,
+        "prompt_tokens_details": {
+          "cached_tokens": 1366,
+          "cache_write_tokens": 2001,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "latency_seconds": 8.02,
+      "cost_usd": 0.01025,
+      "ledger_index": 278,
+      "cache_hit": false,
+      "fresh_request": true,
+      "new_spend_usd": 0.01025,
+      "original_cost_usd": null,
+      "response_sha256": "7f02bca277d6671f697c894f73e59c73b5f4980ab5dbdb315ec4a0f0fb4a5424"
+    },
+    "packet_messages_sha256": "1a8c3516918be1c35c130acccfffd2073021d0d002f9b2f21046946dffc064ea"
+  },
+  "provider_response": {
+    "model": "gpt-6.2-sol",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 3370,
+      "completion_tokens": 351,
+      "total_tokens": 3721,
+      "prompt_tokens_details": {
+        "cached_tokens": 1366,
+        "cache_write_tokens": 2001,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "service_tier": "default"
+  }
+}

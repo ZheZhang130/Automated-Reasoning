@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc385_e",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "069b2677155c73a8157b79df5bd9d493333edb075c8076611ffe2c606926b5ac",
+  "messages_sha256": "6d31413d985231058eeb9506547cd531f05e6fdaa6571609aca71c9bec0cade5",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_27ea00cadf6c4635a8278997e26bb3dd",
+  "usage": {
+    "prompt_tokens": 969,
+    "completion_tokens": 1163,
+    "total_tokens": 2132,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 80,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.013568,
+  "historical_cost_usd": 0.013568,
+  "seconds": 15.375,
+  "authored_at": "2026-12-03T00:41:02Z",
+  "contract_md": "POST-1: Print exactly one decimal integer, with no other output except whitespace.\nPOST-2: For deletion count \\(d\\), \\(0\\le d\\le N-3\\); at least \\(\\Delta+1\\) vertices can be retained, and no more than the size of the largest radius-two neighborhood can be retained, where \\(\\Delta\\) is the maximum degree.\nPOST-3: A star requires zero deletions; a path requires exactly \\(\\max(0,N-5)\\) deletions.\nPOST-4: The program must handle trees with 300,000 vertices; the statement supplies no explicit time limit or asymptotic complexity bound.",
+  "contract_sha256": "f6771d249c5cd418a71c0a6591726fb674143cc60ad78ff52b9add736d5befb6",
+  "module_code": "import random\nimport re\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if not tokens or any(re.fullmatch(r\"[+-]?[0-9]+\", t) is None for t in tokens):\n        return False\n    try:\n        values = [int(t) for t in tokens]\n    except ValueError:\n        return False\n    n = values[0]\n    if not 3 <= n <= 300000 or len(values) != 2 * n - 1:\n        return False\n    adj = [[] for _ in range(n)]\n    for i in range(1, len(values), 2):\n        u, v = values[i:i+2]\n        if not 1 <= u < v <= n:\n            return False\n        adj[u-1].append(v-1)\n        adj[v-1].append(u-1)\n    seen = {0}\n    stack = [0]\n    while stack:\n        for v in adj[stack.pop()]:\n            if v not in seen:\n                seen.add(v)\n                stack.append(v)\n    return len(seen) == n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        \"3\\n1 2\\n2 3\\n\",\n        \"8\\n\" + \"\".join(f\"1 {v}\\n\" for v in range(2, 9)),\n        \"8\\n\" + \"\".join(f\"{v-1} {v}\\n\" for v in range(2, 9)),\n        \"7\\n1 2\\n1 3\\n2 4\\n2 5\\n3 6\\n3 7\\n\",\n    ][:n]\n    while len(cases) < n:\n        k = rng.randint(3, 8)\n        labels = list(range(1, k + 1))\n        rng.shuffle(labels)\n        edges = [sorted((labels[i], labels[rng.randrange(i)]))\n                 for i in range(1, k)]\n        rng.shuffle(edges)\n        cases.append(f\"{k}\\n\" + \"\".join(f\"{u} {v}\\n\" for u, v in edges))\n    return cases\n\ndef gen_stress(seed: int) -> list[str]:\n    n = 300000\n    hub = random.Random(seed).randint(1, n)\n    return [\n        f\"{n}\\n\" + \"\".join(f\"{v-1} {v}\\n\" for v in range(2, n + 1)),\n        f\"{n}\\n\" + \"\".join(f\"{min(hub, v)} {max(hub, v)}\\n\"\n                           for v in range(1, n + 1) if v != hub),\n    ]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    text = out.strip()\n    if re.fullmatch(r\"[+-]?[0-9]+\", text) is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    digits = text.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    if len(digits) > 6:\n        return [(\"POST-2\", \"deletion count out of range\")]\n    d = int(digits) * (-1 if text.startswith(\"-\") else 1)\n    values = list(map(int, inp.split()))\n    n = values[0]\n    deg = [0] * (n + 1)\n    for v in values[1:]:\n        deg[v] += 1\n    delta = max(deg)\n    ball = [1] * (n + 1)\n    for i in range(1, len(values), 2):\n        u, v = values[i:i+2]\n        ball[u] += deg[v]\n        ball[v] += deg[u]\n    if not 0 <= d <= n - 3 or not delta + 1 <= n - d <= max(ball):\n        return [(\"POST-2\", \"deletion count violates size bounds\")]\n    if delta == n - 1 and d != 0:\n        return [(\"POST-3\", \"a star needs no deletions\")]\n    if delta == 2 and d != max(0, n - 5):\n        return [(\"POST-3\", \"incorrect deletion count for a path\")]\n    return []\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "2246d27051a5d3c96b5b751f855c30e11e6ca95b6e3cf4e3c6aed3385cb73655",
+  "raw_response_sha256": "1076816892f0fc247bc2c74c3943fc4328fd04ed557ba00e1f9bf6ad60e08fb0"
+}

@@ -1,0 +1,197 @@
+{
+  "run_id": "lsmoke-api-s2108-abc387_a-B-s2108",
+  "task_id": "lcb-atcoder-abc387_a",
+  "arm": "B",
+  "condition": "B",
+  "state_id": "LS:abc387_a@2108",
+  "cohort": "fg3-launch-smoke",
+  "seed": 2108,
+  "batch": "lsmoke-api-s2108",
+  "exit_status": "submitted",
+  "raw_exit_status": "Submitted",
+  "submission_sha256": "49baf21285f6b15a2a3b5f30407f7e9b7062a2f04c34e480eda461d09421c790",
+  "n_actions": 3,
+  "n_repairs": 0,
+  "public_attempts": 1,
+  "format_errors": 0,
+  "model_calls": 3,
+  "model_digest": null,
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": null,
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T19:50:10Z",
+  "finished_utc": "2026-12-09T19:50:22Z",
+  "wall_seconds": 11.73,
+  "elapsed_seconds": 10.172000000005937,
+  "local_coding_seconds": 10.41,
+  "local_coding_seconds_net": 10.41,
+  "coder_api_latency_seconds": 6.07,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "pass",
+      "verdict": null,
+      "passed": 4,
+      "total": 4,
+      "sha": "49baf21285f6"
+    }
+  ],
+  "guidance": {
+    "kind": null,
+    "triggered": false,
+    "delivered": false,
+    "error": null
+  },
+  "plan_provenance": {
+    "arm": "B",
+    "guidance": null
+  },
+  "source": {
+    "commit": "cd7a4411361e3aaffbfabe662b93659b8043ef7b",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "cdfe033efec16b5a1b3b1811009969ccae10989dca8d3959f83c057d1cca715b",
+    "fg_sha256_files": 65
+  },
+  "bench": {
+    "label": "B",
+    "role": "primary",
+    "lane": "api",
+    "config_sha256": "ffb78c5c9c64ba11980ec4507b012b4fe369d2e2a6bfeaedcd35d16ee66def21",
+    "order_index": 0
+  },
+  "provider_fault": false,
+  "inference": {
+    "calls_captured": 0,
+    "prompt_eval_count": 0,
+    "eval_count": 0,
+    "prompt_eval_duration": 0,
+    "eval_duration": 0,
+    "load_duration": 0
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 3,
+      "prompt_tokens": 1420,
+      "completion_tokens": 96,
+      "cost_usd": 0.0038,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "coder": {
+    "provider": "api-fg-ledger",
+    "model": "gpt-6.2-sol",
+    "max_requests": 28,
+    "effort": "medium",
+    "max_completion_tokens": 8000,
+    "requests": 3,
+    "fresh_requests": 3,
+    "cache_hits": 0,
+    "failed_requests": 0,
+    "ledger_profile": "fg3",
+    "calls": [
+      {
+        "turn": 1,
+        "utc": "2026-12-09T19:50:15Z",
+        "cache_hit": false,
+        "messages_sha256": "f605f58dd756bf79b4eab1f6470f0cd5113886426d9bda1f50671b8729706093",
+        "ledger_index": 369,
+        "finish_reason": "stop",
+        "usage": {
+          "prompt_tokens": 416,
+          "completion_tokens": 54,
+          "total_tokens": 470,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "latency_seconds": 2.8,
+        "cost_usd": 0.001372
+      },
+      {
+        "turn": 2,
+        "utc": "2026-12-09T19:50:19Z",
+        "cache_hit": false,
+        "messages_sha256": "25e9d6624ff43a6b5da9e3f7bfad509d6dc8be23186c91de042e69db8cc835a1",
+        "ledger_index": 370,
+        "finish_reason": "stop",
+        "usage": {
+          "prompt_tokens": 479,
+          "completion_tokens": 21,
+          "total_tokens": 500,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "latency_seconds": 1.86,
+        "cost_usd": 0.001168
+      },
+      {
+        "turn": 3,
+        "utc": "2026-12-09T19:50:21Z",
+        "cache_hit": false,
+        "messages_sha256": "b26f7e20c9f08dcf21ff19904dfb09b5656334b2aa7cdc4948ae29b9ce37ba4f",
+        "ledger_index": 371,
+        "finish_reason": "stop",
+        "usage": {
+          "prompt_tokens": 525,
+          "completion_tokens": 21,
+          "total_tokens": 546,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "latency_seconds": 1.41,
+        "cost_usd": 0.00126
+      }
+    ]
+  },
+  "hidden": {
+    "status": "pass",
+    "passed": 40,
+    "total": 40,
+    "verdict_counts": {
+      "AC": 40
+    },
+    "submission_sha256": "49baf21285f6b15a2a3b5f30407f7e9b7062a2f04c34e480eda461d09421c790",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T19:50:27Z"
+  }
+}

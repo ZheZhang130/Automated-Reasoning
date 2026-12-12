@@ -1,0 +1,62 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-replan",
+    "mode": "replan",
+    "prompt_id": "G3-replan-v1",
+    "prompt_sha256": "d518ca92d277da3c393c0ddf3074bf3789fd913264685dd919529d519c23d300",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "1f19d14a60a622cc03bb9c68ea031f9bbaa5d6f60f7f646bd8f20ceb8fac6130",
+    "user_message_sha256": "899a8888d7e5d1de90310ac9ecb34f8869a2b2469c31351691e7f923be509202",
+    "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+    "plan_sha256": "0f06f893ca7c28a7bf60bdd9c4a0c6b7a89929d2dc0529d3fcb9348060b63082",
+    "seed": 2109,
+    "draw_index": 1,
+    "candidate_sha256": "025d2935433a956745d32609024eb6749f689b102486e373e47a2a8e47fd81ad",
+    "report_sha256": "40953479d8b5ecacdd7ba72cdf2e18975bd61793f0c928d5a6559e9c93b825b8",
+    "budget_actions": "2/20/0/3",
+    "attempt_history_sha256": "bdb68d895096c00d0c159db774ceeb5f537ffd5e92b5e0647e2d024ab47475fd",
+    "intervention_index": 1
+  },
+  "task_id": "lcb-atcoder-abc399_b",
+  "arm": "G3-replan",
+  "seed": 2109,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T06:56:55Z",
+  "messages_sha256": "1f19d14a60a622cc03bb9c68ea031f9bbaa5d6f60f7f646bd8f20ceb8fac6130",
+  "packet_user_message_sha256": "899a8888d7e5d1de90310ac9ecb34f8869a2b2469c31351691e7f923be509202",
+  "text_sha256": "af4da983619700fd15b17fc5b67c174150732bbe3290078c9818a207ca422e73",
+  "response_sha256": "1ead8ca429d94c0988a76e710c39a01415607cb1d03d58463e098c9792a1de35",
+  "response": {
+    "text": "## Diagnosis\nPublic case 01 (`4` then `3 12 9 9`) expected four lines `4, 1, 2, 2` but got `1, 2, 2, 4` (WA). The program diverged from the original plan: L016 sorts the distinct scores and L020–L026 prints ranks in descending score order rather than in participant input order. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N` and store the `N` scores in input order.\n2. (FIX) DELETE the `Counter` import at L002 and the entire score-grouping and printing logic at L012–L026. Visit each `person_score` in input order. For each one, initialize `rank = 1` and scan all `N` scores as `other_score`, adding 1 only when `other_score > person_score`.\n3. (FIX) Print `rank` on its own line after the inner scan finishes and before moving to the next person.\n\n## Check\nCase 01 (`4` then `3 12 9 9`) must print `4`, `1`, `2`, `2`, one per line. Target: \\(O(N^2)\\) time and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3323,
+      "completion_tokens": 286,
+      "total_tokens": 3609,
+      "prompt_tokens_details": {
+        "cached_tokens": 1392,
+        "cache_write_tokens": 1928,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 4.77,
+    "cost_usd": 0.009506,
+    "ledger_index": 166
+  }
+}

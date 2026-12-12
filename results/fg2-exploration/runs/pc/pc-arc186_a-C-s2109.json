@@ -1,0 +1,111 @@
+{
+  "run_id": "pc-arc186_a-C-s2109",
+  "task_id": "lcb-atcoder-arc186_a",
+  "arm": "C",
+  "condition": "C",
+  "state_id": "P:arc186_a@2109",
+  "cohort": "fg2-pilot-v1",
+  "seed": 2109,
+  "batch": "pc",
+  "exit_status": "submitted",
+  "raw_exit_status": "Submitted",
+  "setup_error": null,
+  "submission_sha256": "0099a3899f710bdf88e72832438f3d9713a8bbfc63cd8d946553278f3ae56de3",
+  "n_actions": 4,
+  "n_repairs": 0,
+  "wall_seconds": 107.33,
+  "local_coding_seconds": 106.8,
+  "local_coding_seconds_net": 106.8,
+  "frontier_wait_seconds": null,
+  "verification_seconds": null,
+  "spec_author_seconds": null,
+  "format_errors": 2,
+  "model_calls": 6,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "public_trace": [
+    {
+      "action": 3,
+      "status": "pass",
+      "verdict": null,
+      "passed": 2,
+      "total": 2,
+      "sha": "0099a3899f71"
+    }
+  ],
+  "guidance": null,
+  "interface": null,
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "fg2-pilot-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "d9b3b32728ba192a89df4e9857e296f3b2c48af04d24e5d6b2cc1bc9f7835d80",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 50.36,
+    "cost_usd": 0.015664,
+    "word_count": 746,
+    "created_utc": "2026-12-02T16:23:33Z",
+    "artifact": "<STUDY>\\guidance\\pilot-plans\\lcb-atcoder-arc186_a.plan-v1.api.json",
+    "artifact_sha256": "f7dd68fc16c5c301185b2d8dc5eba850506ec920fac785311711f947f4433591",
+    "usage": {
+      "prompt_tokens": 752,
+      "completion_tokens": 1416,
+      "total_tokens": 2168,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 323,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "1fdbf1f043264c61152f1bb5f5c713c8e8b4e511",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256": {
+      "__init__.py": "3fd0c5daa79512850d664c5765f1cb477c5954930430eb808c11a28a2c6dfe00",
+      "__main__.py": "6589ab7ddef3b26599b63c5b56a07acff0da58ba9c19a5b42bf75374b0011c79",
+      "analyze_fg.py": "f3c0228fff6ef5221f5d83a00a9a28e2bf41f6f6281ef6a3d3748543350430c0",
+      "author_banks.py": "75ee1b03fccf940ebde53b3fe76506d519cda29de51d76e9757c58a35a4acf6a",
+      "author_plans.py": "9917a1f2262172f0486743fca2920a33a044c242410c229e4b98d25f6ffe811a",
+      "cohort.py": "be873d09faf821472c768174f91406b3ef3d8c7be91a37588dcc5e5f6ed754a7",
+      "compile_bank.py": "3cdd0c94d8cd644fe6fd119fe50caa68acdf544054bd2491079a23614596ed27",
+      "economics.py": "9fe5de594accc6b304a9bc973419a23ea836d6259a8dec6b7c94ee690b67fd47",
+      "export_sanitized.py": "c2cc31ecb10de0cd8ae4a67832265e21a8bd059ab61907ca9c11a0d19bc7e184",
+      "f_lean.py": "80beebddd1ea7478b707ee75b5dfe621a30dad1259f50ae46f1be87da104cecc",
+      "f_offline.py": "e0e087254e093dcccf766e4e7f0a37fdfaddb34bdb406f7a21be3a6340774a70",
+      "f_verify.py": "6e21d27347288271194988ef52310d8377b275528e9a6cce599f8b9c5189b2eb",
+      "g_replan.py": "f794f1bc142882ea27cd0fff1de6e7b5c5314d9c5778370465499b4e88455d9b",
+      "host_states.py": "ac9a309d0c8ca8e7e88ef86e5523e682097d3985a30891e4578ada70288fa753",
+      "interface_lb.py": "f3c4154117b45e3e9a057143995553221cf00d5cb4c087d8e07bd13cb83e439c",
+      "ledger_fg.py": "a6fd07b047921b951045f87f65b6c780881e33f9db5cec2ed8c311dd40d0e2a5",
+      "pilot_fg2.py": "87a84cc9b6b567ed8d324c3baba332ea568b1911d4e9f85199b8781edb6761b6",
+      "plan_fext.py": "96713f2bf814d51078989d58b62a56275fa1c568c3edd6f377cda5bd969cc2e8",
+      "plan_r0.py": "f8567792817a71de94a139c04d167192de54b55df7587044de411e99ef6f8153",
+      "plan_runs.py": "506678dae5e7072f34d3de3b4ffc2a61fded5ee217352c1c612382f7a9f3fdcb",
+      "report_fg.py": "7657f5cd82360193998df57432aee656165b791b6a86a593a4dcee5d1e33cd53",
+      "runner_fg.py": "af7c9f9fb8dc24570fd8af0c2951df08ac064963876088371be14c774fd10101",
+      "test_f_verify.py": "50615f9afc01578bb9a34808abf986708654218a69b5e23a181c9337472acb2f",
+      "test_g_and_ledger.py": "38774c8fd987a8f549cf0c5c32cb342e3a26439fc41736869254682aced5d8f7",
+      "test_integration_runner.py": "75324355faf579116b5fe1f32ada793758b666cc49eee4f795ebe993c2fdea7d",
+      "test_interface_lb.py": "dba56af8c1cda2433e7d30aa53cc369da14d3975983e5bdad480f8d084a12132"
+    }
+  },
+  "hidden": {
+    "status": "pass",
+    "passed": 40,
+    "total": 40,
+    "verdict_counts": {
+      "AC": 40
+    },
+    "submission_sha256": "0099a3899f710bdf88e72832438f3d9713a8bbfc63cd8d946553278f3ae56de3"
+  }
+}

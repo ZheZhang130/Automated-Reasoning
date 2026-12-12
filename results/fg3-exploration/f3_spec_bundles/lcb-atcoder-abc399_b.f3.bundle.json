@@ -1,0 +1,53 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc399_b",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+  "messages_sha256": "b9070581cb5c5f0e0f0b7d51350b1dee5ed599286f6404c5e39e4a7437f7a7be",
+  "properties_md": "POST-1: The output contains exactly N lines, each containing one integer.\nPOST-2: Every printed rank lies in [1, N].\nPOST-3: Equal scores have equal ranks, and a higher score always has a strictly smaller rank.\nPOST-4: The minimum printed rank is 1.\nPOST-5: The gap between consecutive distinct printed ranks equals the multiplicity of the smaller rank.",
+  "properties": {
+    "POST-1": "The output contains exactly N lines, each containing one integer.",
+    "POST-2": "Every printed rank lies in [1, N].",
+    "POST-3": "Equal scores have equal ranks, and a higher score always has a strictly smaller rank.",
+    "POST-4": "The minimum printed rank is 1.",
+    "POST-5": "The gap between consecutive distinct printed ranks equals the multiplicity of the smaller rank."
+  },
+  "properties_sha256": "215a366779379f9778bae61fe4c08c54904fe89769c60d8fa0361d3cc71486d0",
+  "module_code": "import random\nimport re\nimport itertools\nimport collections\n\nINTEGER = r\"[+-]?[0-9]+\"\n\ndef _rows(text):\n    return [line.split() for line in text.strip().splitlines()]\n\ndef _integer(token):\n    if re.fullmatch(INTEGER, token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 3:\n        return -1000 if token.startswith(\"-\") else 1000\n    value = int(digits or \"0\")\n    return -value if token.startswith(\"-\") else value\n\ndef validate_input(inp: str) -> bool:\n    rows = _rows(inp)\n    if len(rows) != 2 or len(rows[0]) != 1:\n        return False\n    size = _integer(rows[0][0])\n    if size is None or not 1 <= size <= 100 or len(rows[1]) != size:\n        return False\n    return all(p is not None and 1 <= p <= 100\n               for p in map(_integer, rows[1]))\n\ndef _input(scores):\n    return f\"{len(scores)}\\n\" + \" \".join(map(str, scores)) + \"\\n\"\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [[1], [100], [100, 100, 100], [1, 100, 1, 99, 100, 99]]\n    while len(cases) < n:\n        size = rng.randint(1, 6)\n        if rng.randrange(2):\n            cases.append([rng.randint(1, 100) for _ in range(size)])\n        else:\n            pool = [rng.randint(1, 100) for _ in range(rng.randint(1, 3))]\n            cases.append([rng.choice(pool) for _ in range(size)])\n    return [_input(scores) for scores in cases[:max(0, n)]]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    distinct = list(range(1, 101))\n    rng.shuffle(distinct)\n    return [_input(distinct), _input([100] * 100)]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    scores = list(map(_integer, _rows(inp)[1]))\n    rows = _rows(out)\n    if len(rows) != len(scores) or any(len(row) != 1 for row in rows):\n        return [(\"POST-1\", \"Expected one integer on each of N lines\")]\n    ranks = [_integer(row[0]) for row in rows]\n    if any(r is None for r in ranks):\n        return [(\"POST-1\", \"Noninteger rank\")]\n    errors = []\n    if any(not 1 <= r <= len(scores) for r in ranks):\n        errors.append((\"POST-2\", \"Rank outside [1, N]\"))\n        return errors\n    pairs = list(zip(scores, ranks))\n    if any((p == q and r != s) or (p > q and r >= s)\n           for p, r in pairs for q, s in pairs):\n        errors.append((\"POST-3\", \"Ranks disagree with score order or ties\"))\n    if min(ranks) != 1:\n        errors.append((\"POST-4\", \"Minimum rank is not 1\"))\n    counts = collections.Counter(ranks)\n    used = sorted(counts)\n    if any(b - a != counts[a] for a, b in zip(used, used[1:])):\n        errors.append((\"POST-5\", \"Rank gap disagrees with multiplicity\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    scores = list(map(_integer, _rows(inp)[1]))\n    if len(scores) > 6:\n        return None\n    for order in itertools.permutations(range(len(scores))):\n        if any(scores[a] < scores[b] for a, b in zip(order, order[1:])):\n            continue\n        ranks = [0] * len(scores)\n        rank = 1\n        for position, person in enumerate(order):\n            if position and scores[person] != scores[order[position - 1]]:\n                rank = position + 1\n            ranks[person] = rank\n        return \"\".join(f\"{rank}\\n\" for rank in ranks)\n",
+  "module_sha256": "2aea2bbb3ed8644aad91d6e177c24039131dd43fad13494e413afa6ca1650ce4",
+  "raw_response_sha256": "53b0df374ca80922b946c8fd26c3b772e8737ea38bac66b948c7fe90f51e43c7",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1307,
+    "completion_tokens": 1053,
+    "total_tokens": 2360,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1304,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.013144,
+  "historical_cost_usd": 0.013144,
+  "seconds": 12.672,
+  "authored_at": "2026-12-09T04:50:13Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly N lines, each containing one integer.\nPOST-2: Every printed rank lies in [1, N].\nPOST-3: Equal scores have equal ranks, and a higher score always has a strictly smaller rank.\nPOST-4: The minimum printed rank is 1.\nPOST-5: The gap between consecutive distinct printed ranks equals the multiplicity of the smaller rank.\n\n## Module\n```python\nimport random\nimport re\nimport itertools\nimport collections\n\nINTEGER = r\"[+-]?[0-9]+\"\n\ndef _rows(text):\n    return [line.split() for line in text.strip().splitlines()]\n\ndef _integer(token):\n    if re.fullmatch(INTEGER, token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 3:\n        return -1000 if token.startswith(\"-\") else 1000\n    value = int(digits or \"0\")\n    return -value if token.startswith(\"-\") else value\n\ndef validate_input(inp: str) -> bool:\n    rows = _rows(inp)\n    if len(rows) != 2 or len(rows[0]) != 1:\n        return False\n    size = _integer(rows[0][0])\n    if size is None or not 1 <= size <= 100 or len(rows[1]) != size:\n        return False\n    return all(p is not None and 1 <= p <= 100\n               for p in map(_integer, rows[1]))\n\ndef _input(scores):\n    return f\"{len(scores)}\\n\" + \" \".join(map(str, scores)) + \"\\n\"\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [[1], [100], [100, 100, 100], [1, 100, 1, 99, 100, 99]]\n    while len(cases) < n:\n        size = rng.randint(1, 6)\n        if rng.randrange(2):\n            cases.append([rng.randint(1, 100) for _ in range(size)])\n        else:\n            pool = [rng.randint(1, 100) for _ in range(rng.randint(1, 3))]\n            cases.append([rng.choice(pool) for _ in range(size)])\n    return [_input(scores) for scores in cases[:max(0, n)]]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    distinct = list(range(1, 101))\n    rng.shuffle(distinct)\n    return [_input(distinct), _input([100] * 100)]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    scores = list(map(_integer, _rows(inp)[1]))\n    rows = _rows(out)\n    if len(rows) != len(scores) or any(len(row) != 1 for row in rows):\n        return [(\"POST-1\", \"Expected one integer on each of N lines\")]\n    ranks = [_integer(row[0]) for row in rows]\n    if any(r is None for r in ranks):\n        return [(\"POST-1\", \"Noninteger rank\")]\n    errors = []\n    if any(not 1 <= r <= len(scores) for r in ranks):\n        errors.append((\"POST-2\", \"Rank outside [1, N]\"))\n        return errors\n    pairs = list(zip(scores, ranks))\n    if any((p == q and r != s) or (p > q and r >= s)\n           for p, r in pairs for q, s in pairs):\n        errors.append((\"POST-3\", \"Ranks disagree with score order or ties\"))\n    if min(ranks) != 1:\n        errors.append((\"POST-4\", \"Minimum rank is not 1\"))\n    counts = collections.Counter(ranks)\n    used = sorted(counts)\n    if any(b - a != counts[a] for a, b in zip(used, used[1:])):\n        errors.append((\"POST-5\", \"Rank gap disagrees with multiplicity\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    scores = list(map(_integer, _rows(inp)[1]))\n    if len(scores) > 6:\n        return None\n    for order in itertools.permutations(range(len(scores))):\n        if any(scores[a] < scores[b] for a, b in zip(order, order[1:])):\n            continue\n        ranks = [0] * len(scores)\n        rank = 1\n        for position, person in enumerate(order):\n            if position and scores[person] != scores[order[position - 1]]:\n                rank = position + 1\n            ranks[person] = rank\n        return \"\".join(f\"{rank}\\n\" for rank in ranks)\n```\n"
+}

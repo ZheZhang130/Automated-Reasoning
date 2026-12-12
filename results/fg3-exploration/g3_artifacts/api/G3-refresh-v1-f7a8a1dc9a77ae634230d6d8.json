@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "9aa0c3316b026309aab84e450dd86675840cabe8e775773b55fe702ae56eed5b",
+    "user_message_sha256": "44a023bcba31bb59cd5b79fa61d474529b325dddd1b1cfc82303b9d1f52d92ea",
+    "statement_sha256": "d9b3b32728ba192a89df4e9857e296f3b2c48af04d24e5d6b2cc1bc9f7835d80",
+    "plan_sha256": "e2352e4d0a53326306313e499ba2fb423c633920f1a6cffc7a773f0f65e134cf",
+    "seed": 2110,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-arc186_a",
+  "arm": "G3-refresh",
+  "seed": 2110,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T08:22:08Z",
+  "messages_sha256": "9aa0c3316b026309aab84e450dd86675840cabe8e775773b55fe702ae56eed5b",
+  "packet_user_message_sha256": "44a023bcba31bb59cd5b79fa61d474529b325dddd1b1cfc82303b9d1f52d92ea",
+  "text_sha256": "824793c6bd30111f6884cf350f66908486716bf263361dea2eae7ed4e1f079c6",
+  "response_sha256": "e24d5c745f7ee70cc32bb5bc12648b6985b0cee3082ad2261734b1eb18e2d3ec",
+  "response": {
+    "text": "## Diagnosis\nHigh confidence: Step 4 specifies the bitset state, initialization, transition bounds, fill order, and query conversion. Steps 1–3 justify both directions of the characterization, and the DP is practical for \\(N \\le 30\\).\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\nInput lines `5 2`, `12`, `24` should produce `Yes`, then `No`. Disjoint \\(2\\times2\\) and \\(3\\times3\\) blocks give 13 non-fixed cells, hence 12 fixed cells; exactly one non-fixed cell is impossible because the smallest block has area 4.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 3122,
+      "completion_tokens": 256,
+      "total_tokens": 3378,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1849,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 91,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 7.2,
+    "cost_usd": 0.008804,
+    "ledger_index": 222
+  }
+}

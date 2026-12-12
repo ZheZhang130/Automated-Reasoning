@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-arc196_a",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "776b2a0f14430ed74596722dd94e7b43bc534c7bb80d34730bb55541d8bb1e22",
+  "messages_sha256": "7265c88e0a56d4019ed9596b806d84e1689e6c3434bb198041922dcaae04a185",
+  "properties_md": "POST-1: The output contains exactly one integer token.\nPOST-2: The printed score is between 0 and \\(\\lfloor N/2\\rfloor(\\max A-\\min A)\\), inclusive.\nPOST-3: The printed score is at least \\(\\sum_{i=1}^{\\lfloor N/2\\rfloor}|A_{2i-1}-A_{2i}|\\), the score from deleting the original consecutive pairs from left to right.\nPOST-4: If \\(N\\) is even, the printed score has the same parity as \\(\\sum_i A_i\\); if \\(N\\) is odd, it has the same parity as \\(\\sum_i A_i-A_j\\) for at least one odd index \\(j\\) (using 1-based indexing).",
+  "properties": {
+    "POST-1": "The output contains exactly one integer token.",
+    "POST-2": "The printed score is between 0 and \\(\\lfloor N/2\\rfloor(\\max A-\\min A)\\), inclusive.",
+    "POST-3": "The printed score is at least \\(\\sum_{i=1}^{\\lfloor N/2\\rfloor}|A_{2i-1}-A_{2i}|\\), the score from deleting the original consecutive pairs from left to right.",
+    "POST-4": "If \\(N\\) is even, the printed score has the same parity as \\(\\sum_i A_i\\); if \\(N\\) is odd, it has the same parity as \\(\\sum_i A_i-A_j\\) for at least one odd index \\(j\\) (using 1-based indexing)."
+  },
+  "properties_sha256": "bc0496f34e31587c65fa51492eb73a25e991a4a9946f1600182deda85c4fde56",
+  "module_code": "import random\nimport re\n\n\ndef _integer(token):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    # Saturate outside the range of all valid inputs and scores.\n    value = int(digits) if len(digits) <= 15 else 10**15\n    return -value if token.startswith(\"-\") else value\n\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.splitlines()\n    if len(lines) != 2:\n        return False\n    header = lines[0].split()\n    if len(header) != 1:\n        return False\n    size = _integer(header[0])\n    if size is None or not 2 <= size <= 300000:\n        return False\n    tokens = lines[1].split()\n    if len(tokens) != size:\n        return False\n    for token in tokens:\n        value = _integer(token)\n        if value is None or not 1 <= value <= 10**9:\n            return False\n    return True\n\n\ndef _format(a):\n    return str(len(a)) + \"\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [(1, 1), (1, 10**9), (7, 7, 7), (2, 9, 9, 2),\n             (1, 2, 1, 2, 1), (10**9, 1, 1, 10**9, 1, 10**9)]\n    result = []\n    for i in range(n):\n        if i < len(fixed):\n            a = fixed[i]\n        else:\n            size = rng.randint(2, 6)\n            limit = rng.choice((2, 5, 10**9))\n            a = [rng.randint(1, limit) for _ in range(size)]\n        result.append(_format(a))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    return [\n        _format([1] * 150000 + [10**9] * 150000),\n        _format([rng.randint(1, 10**9) for _ in range(300000)]),\n    ]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    score = _integer(tokens[0]) if len(tokens) == 1 else None\n    if score is None:\n        return [(\"POST-1\", \"Expected exactly one integer token\")]\n    if not validate_input(inp):\n        return []\n    a = [_integer(t) for t in inp.splitlines()[1].split()]\n    errors = []\n    if not 0 <= score <= (len(a) // 2) * (max(a) - min(a)):\n        errors.append((\"POST-2\", \"Score outside the allowed bounds\"))\n    if score < sum(abs(x - y) for x, y in zip(a[::2], a[1::2])):\n        errors.append((\"POST-3\", \"Score below the consecutive-pair score\"))\n    parity = (sum(a) - score) % 2\n    if len(a) % 2 == 0:\n        ok = parity == 0\n    else:\n        ok = any(x % 2 == parity for x in a[::2])\n    if not ok:\n        errors.append((\"POST-4\", \"Score has impossible parity\"))\n    return errors\n\n\ndef _scores(a):\n    if len(a) <= 1:\n        yield 0\n    else:\n        for i in range(len(a) - 1):\n            for rest in _scores(a[:i] + a[i + 2:]):\n                yield abs(a[i] - a[i + 1]) + rest\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    size, values = inp.splitlines()\n    if _integer(size.strip()) > 8:\n        return None\n    a = tuple(_integer(t) for t in values.split())\n    return str(max(_scores(a))) + \"\\n\"\n",
+  "module_sha256": "05d04be78cf851d11c034faf367694bc1100a3a2cc01ccdd9e5ff49f6d38ff2d",
+  "raw_response_sha256": "18e524ab4a4c3b13ebe6006b579873352fcca0792011d5e639fc2079bcf68ee5",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1024,
+    "completion_tokens": 1102,
+    "total_tokens": 2126,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.013068,
+  "historical_cost_usd": 0.013068,
+  "seconds": 13.344,
+  "authored_at": "2026-12-09T04:51:22Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one integer token.\nPOST-2: The printed score is between 0 and \\(\\lfloor N/2\\rfloor(\\max A-\\min A)\\), inclusive.\nPOST-3: The printed score is at least \\(\\sum_{i=1}^{\\lfloor N/2\\rfloor}|A_{2i-1}-A_{2i}|\\), the score from deleting the original consecutive pairs from left to right.\nPOST-4: If \\(N\\) is even, the printed score has the same parity as \\(\\sum_i A_i\\); if \\(N\\) is odd, it has the same parity as \\(\\sum_i A_i-A_j\\) for at least one odd index \\(j\\) (using 1-based indexing).\n\n## Module\n```python\nimport random\nimport re\n\n\ndef _integer(token):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    # Saturate outside the range of all valid inputs and scores.\n    value = int(digits) if len(digits) <= 15 else 10**15\n    return -value if token.startswith(\"-\") else value\n\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.splitlines()\n    if len(lines) != 2:\n        return False\n    header = lines[0].split()\n    if len(header) != 1:\n        return False\n    size = _integer(header[0])\n    if size is None or not 2 <= size <= 300000:\n        return False\n    tokens = lines[1].split()\n    if len(tokens) != size:\n        return False\n    for token in tokens:\n        value = _integer(token)\n        if value is None or not 1 <= value <= 10**9:\n            return False\n    return True\n\n\ndef _format(a):\n    return str(len(a)) + \"\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [(1, 1), (1, 10**9), (7, 7, 7), (2, 9, 9, 2),\n             (1, 2, 1, 2, 1), (10**9, 1, 1, 10**9, 1, 10**9)]\n    result = []\n    for i in range(n):\n        if i < len(fixed):\n            a = fixed[i]\n        else:\n            size = rng.randint(2, 6)\n            limit = rng.choice((2, 5, 10**9))\n            a = [rng.randint(1, limit) for _ in range(size)]\n        result.append(_format(a))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    return [\n        _format([1] * 150000 + [10**9] * 150000),\n        _format([rng.randint(1, 10**9) for _ in range(300000)]),\n    ]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    score = _integer(tokens[0]) if len(tokens) == 1 else None\n    if score is None:\n        return [(\"POST-1\", \"Expected exactly one integer token\")]\n    if not validate_input(inp):\n        return []\n    a = [_integer(t) for t in inp.splitlines()[1].split()]\n    errors = []\n    if not 0 <= score <= (len(a) // 2) * (max(a) - min(a)):\n        errors.append((\"POST-2\", \"Score outside the allowed bounds\"))\n    if score < sum(abs(x - y) for x, y in zip(a[::2], a[1::2])):\n        errors.append((\"POST-3\", \"Score below the consecutive-pair score\"))\n    parity = (sum(a) - score) % 2\n    if len(a) % 2 == 0:\n        ok = parity == 0\n    else:\n        ok = any(x % 2 == parity for x in a[::2])\n    if not ok:\n        errors.append((\"POST-4\", \"Score has impossible parity\"))\n    return errors\n\n\ndef _scores(a):\n    if len(a) <= 1:\n        yield 0\n    else:\n        for i in range(len(a) - 1):\n            for rest in _scores(a[:i] + a[i + 2:]):\n                yield abs(a[i] - a[i + 1]) + rest\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    size, values = inp.splitlines()\n    if _integer(size.strip()) > 8:\n        return None\n    a = tuple(_integer(t) for t in values.split())\n    return str(max(_scores(a))) + \"\\n\"\n```\n"
+}

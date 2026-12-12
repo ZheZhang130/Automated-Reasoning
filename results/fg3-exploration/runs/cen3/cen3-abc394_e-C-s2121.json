@@ -1,0 +1,107 @@
+{
+  "run_id": "cen3-abc394_e-C-s2121",
+  "task_id": "lcb-atcoder-abc394_e",
+  "arm": "C",
+  "condition": "C",
+  "state_id": "cen3:abc394_e@2121",
+  "cohort": "fg3-census-v1",
+  "seed": 2121,
+  "batch": "cen3",
+  "exit_status": "agent_error",
+  "raw_exit_status": "RepeatedFormatError",
+  "submission_sha256": null,
+  "n_actions": 0,
+  "n_repairs": 0,
+  "public_attempts": 0,
+  "format_errors": 3,
+  "model_calls": 3,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": "inject-v1",
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T05:17:20Z",
+  "finished_utc": "2026-12-09T05:19:28Z",
+  "wall_seconds": 128.06,
+  "elapsed_seconds": 127.03099999995902,
+  "local_coding_seconds": 127.39,
+  "local_coding_seconds_net": 127.39,
+  "public_trace": [],
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "final-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 18.25,
+    "cost_usd": 0.013156,
+    "word_count": 635,
+    "created_utc": "2026-11-25T05:45:51Z",
+    "artifact": "<STUDY>\\guidance\\final-plans\\lcb-atcoder-abc394_e.plan-v1.api.json",
+    "artifact_sha256": "6284d11b8201f57e308559a3360b88b2e1a9bfcbf6faf259fae8f72f3e497839",
+    "usage": {
+      "prompt_tokens": 843,
+      "completion_tokens": 1147,
+      "total_tokens": 1990,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 257,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "7ed64f1e5a7734a859df668888ecc1fe5c492d2b3938354009ed3800fe095abf",
+    "fg_sha256_files": 58
+  },
+  "inference": {
+    "calls_captured": 3,
+    "prompt_eval_count": 6081,
+    "eval_count": 12288,
+    "prompt_eval_duration": 1106427000,
+    "eval_duration": 115597277000,
+    "load_duration": 3210298100
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 3,
+      "prompt_tokens": 6081,
+      "completion_tokens": 12288,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "hidden": {
+    "status": "missing_submission",
+    "passed": 0,
+    "total": 0,
+    "verdict_counts": null,
+    "submission_sha256": null,
+    "judge_version": null,
+    "evaluated_utc": "2026-12-09T06:02:11Z"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc382_f",
+  "text": "## Observations\n\n1. Each successful move increases one bar’s row by one, so there are at most \\(N(H-1)\\) successful moves. A full sweep with no moves leaves the grid unchanged forever.\n2. Bars that share a column cannot pass each other, because each move advances just one row and cannot enter an occupied cell. Bars with the same initial row have disjoint column intervals.\n3. In the settled grid, a bar is exactly one row above the nearest bar below it that shares any of its columns, or one row above a virtual floor at row \\(H+1\\) if there is no such bar.\n4. Processing bars in decreasing initial row order makes every possible support available before the bar that may rest on it. In each column, only the smallest settled row among already processed bars is needed.\n5. Finding the nearest support is a range-minimum query, and recording the new bar is a range assignment. The answers must be printed in original input order.\n\n## Solution sketch\n\n1. **Use the settled state instead of simulating sweeps.**  \n   > Each successful move increases one bar’s row by one, so there are at most \\(N(H-1)\\) successful moves. A full sweep with no moves leaves the grid unchanged forever.\n\n   Every sweep before the first empty one has at least one successful move. Thus an empty sweep occurs within \\(N(H-1)+1\\) sweeps, well before time \\(10^{100}\\).\n\n2. **Identify which bars can provide support.**  \n   > Bars that share a column cannot pass each other, because each move advances just one row and cannot enter an occupied cell. Bars with the same initial row have disjoint column intervals.\n\n   Sort the bars by decreasing \\(R_i\\), retaining their original indices. Any bar that can end up below the current bar must start below it and share a column with it. Ties can be processed in any order because tied bars do not share columns.\n\n3. **Derive the final row from the supports.**  \n   > In the settled grid, a bar is exactly one row above the nearest bar below it that shares any of its columns, or one row above a virtual floor at row \\(H+1\\) if there is no such bar.\n\n   Let \\(m\\) be the smallest final row among those possible supports, using \\(H+1\\) if none exist. The current bar must finish strictly above \\(m\\). If it finished at row \\(m-2\\) or higher, all cells immediately below it would be free, contradicting stability. Its final row is therefore \\(m-1\\). Since every support precedes the current bar in the sorted order, this recurrence uniquely determines the settled rows regardless of the order of moves within each sweep.\n\n4. **Maintain the nearest settled row in each column.**  \n   > Processing bars in decreasing initial row order makes every possible support available before the bar that may rest on it. In each column, only the smallest settled row among already processed bars is needed.\n\n   Initialize all \\(W\\) column values to \\(H+1\\). For each bar, query the minimum \\(m\\) over its inclusive interval \\([C_i,C_i+L_i-1]\\), save \\(m-1\\) at its original index, and assign \\(m-1\\) to the entire interval. The assignment is valid because the new row is smaller than every previous value in that interval. The same rule handles single-column bars and bars with no support: a query returning \\(H+1\\) places the bar on row \\(H\\), including when \\(H=1\\).\n\n5. **Implement the interval operations and print the answers.**  \n   > Finding the nearest support is a range-minimum query, and recording the new bar is a range assignment. The answers must be printed in original input order.\n\n   Use a lazy segment tree over the columns. Each node stores its interval minimum and an optional pending assignment. A full-cover assignment replaces both the minimum and the pending assignment; before descending into a partially covered node, propagate any pending assignment to its children. After processing all bars, print the saved rows in original input order. Sorting and tree operations take \\(O(N\\log N+W+N\\log(W+1))\\) time in total, and the tree and bar records use \\(O(W+N)\\) space.\n",
+  "statement_sha256": "2f40e345f9f1f329fb0cb8b4dd21767ce3821d21ea3ead3e65066139d4e7a56b",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "2f40e345f9f1f329fb0cb8b4dd21767ce3821d21ea3ead3e65066139d4e7a56b",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg2-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-02T16:24:08Z",
+    "finish_reason": "stop",
+    "request_id": "req_7535d48765d4493e866ffab60cd1fcc5",
+    "retries": 0,
+    "ledger_index": 9
+  },
+  "usage": {
+    "prompt_tokens": 1414,
+    "completion_tokens": 974,
+    "total_tokens": 2388,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1411,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 56,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 30.66,
+  "cost_usd": 0.012568,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 665,
+  "created_utc": "2026-12-02T16:24:38Z"
+}

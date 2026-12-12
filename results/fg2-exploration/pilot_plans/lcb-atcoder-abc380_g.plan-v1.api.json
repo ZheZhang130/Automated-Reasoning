@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc380_g",
+  "text": "## Observations\n\n1. For a fixed window, all inversions with at least one endpoint outside the window contribute the same total before and after shuffling: each outside element stays on the same side of every window element, and the window’s set of values does not change.\n2. Each pair of distinct values inside a uniformly shuffled window forms an inversion with probability \\(1/2\\), so the expected number of inversions inside the window is \\(\\binom K2/2=K(K-1)/4\\).\n3. Let \\(T\\) be the original inversion count, \\(W=N-K+1\\) the number of windows, and \\(S\\) the sum of the original inversion counts inside all windows. The requested expectation is \\(T-S/W+K(K-1)/4\\).\n4. When values are inserted from left to right, the new inversions are exactly the previously inserted values greater than the new value. A Fenwick tree indexed by value can count them using prefix frequencies.\n5. When the window slides, removing its leftmost value destroys one inversion for each smaller value still in the window; appending the new rightmost value creates one inversion for each larger value already in the window.\n6. The divisors \\(W\\) and \\(4\\) are nonzero modulo \\(998244353\\), so both have modular inverses.\n\n## Solution sketch\n\n1. “When values are inserted from left to right, the new inversions are exactly the previously inserted values greater than the new value. A Fenwick tree indexed by value can count them using prefix frequencies.”\n\n   Scan the entire permutation with an initially empty Fenwick tree to compute \\(T\\). For each value \\(x\\), subtract the prefix count through \\(x\\) from the number of values already inserted, add the result to \\(T\\), and then insert \\(x\\). Reset the tree and repeat the scan over just the first \\(K\\) elements to obtain the first window’s inversion count. Initialize \\(S\\) to that count.\n\n2. “When the window slides, removing its leftmost value destroys one inversion for each smaller value still in the window; appending the new rightmost value creates one inversion for each larger value already in the window.”\n\n   For each shift, subtract the prefix count strictly below the outgoing value from the current inversion count, then remove that value from the tree. For the incoming value, subtract the prefix count through that value from the remaining size \\(K-1\\), add the result to the current inversion count, and insert the value. Add the updated count to \\(S\\). If \\(K=N\\), there are no shifts. If \\(K=1\\), both updates contribute zero, as every window has no internal inversions.\n\n3. “Let \\(T\\) be the original inversion count, \\(W=N-K+1\\) the number of windows, and \\(S\\) the sum of the original inversion counts inside all windows. The requested expectation is \\(T-S/W+K(K-1)/4\\).”\n\n   For each window, subtract its old internal inversion count from \\(T\\) and replace it with the expected internal count \\(K(K-1)/4\\). Averaging over the \\(W\\) windows gives the stated formula. In particular, shuffling a single element leaves \\(T\\) unchanged, and shuffling the whole permutation gives \\(N(N-1)/4\\).\n\n4. “The divisors \\(W\\) and \\(4\\) are nonzero modulo \\(998244353\\), so both have modular inverses.”\n\n   Compute the inverses by modular exponentiation, evaluate the formula using multiplication by those inverses instead of division, and print the result reduced to the range from \\(0\\) to \\(998244352\\). The scans and slides use \\(O(N)\\) Fenwick tree operations, each taking \\(O(\\log(N+1))\\) time. Including modular exponentiation, the total time is \\(O(N\\log(N+1)+\\log 998244353)\\), and the space usage is \\(O(N)\\).\n",
+  "statement_sha256": "590a1a72572905b7f55f45d218352e701a417a0bba2e5a550a727045a2e72ac6",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "590a1a72572905b7f55f45d218352e701a417a0bba2e5a550a727045a2e72ac6",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg2-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-02T16:21:48Z",
+    "finish_reason": "stop",
+    "request_id": "req_c18b1ffddfe94be79c300ffc757c0a2d",
+    "retries": 0,
+    "ledger_index": 5
+  },
+  "usage": {
+    "prompt_tokens": 735,
+    "completion_tokens": 914,
+    "total_tokens": 1649,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 59,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 29.19,
+  "cost_usd": 0.01061,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 553,
+  "created_utc": "2026-12-02T16:22:17Z"
+}

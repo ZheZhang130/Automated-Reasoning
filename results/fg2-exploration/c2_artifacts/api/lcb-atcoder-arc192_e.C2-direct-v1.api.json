@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-arc192_e",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "a254fd8c3ef15c4ec804f7c61afd54a304fe0beeab33c9c65875d467cb08038c",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "binding": {
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "a254fd8c3ef15c4ec804f7c61afd54a304fe0beeab33c9c65875d467cb08038c"
+  },
+  "text": "## Key observations\n- Count paths in the full rectangle, then subtract each invalid path according to its unique first blocked point.\n- An invalid path either starts in the hole or enters it from immediately below or left; every prefix before such an entry is automatically outside the hole.\n- Summing binomial counts over possible endpoints gives a constant-time suffix count, and summing again gives a constant-time rectangular prefix sum.\n\n## Plan to implement now\n1. Read `W H L R D U` from standard input. Set `mod = 998244353` and `limit = W+H+4`. Build factorials through `limit` starting with `fact[0]=1`. Set `invfact[limit]=pow(fact[limit], mod-2, mod)` and fill downward using `invfact[i-1]=i*invfact[i]%mod`. Evaluate `C(n,k)` as `fact[n]*invfact[k]*invfact[n-k]%mod`.\n2. Use `F(a,b) = (C(a+b+2,a+1)-1)%mod` for the number of unrestricted paths from a point with `a` columns and `b` rows remaining to its right and above. This includes staying put. By reflection, `F(x,y)` also counts unrestricted prefixes ending at `(x,y)`.\n3. Use `P(a,b)=0` if either argument is negative; otherwise use `P(a,b) = (C(a+b+4,a+2)-(a+2)*(b+2)-1)%mod`. This is the sum of `F` over remaining distances `0..a` and `0..b`. Initialize `answer=P(W,H)`. Set `lo=W-R`, `hi=W-L`, `bot=H-U`, `top=H-D`; subtract `P(hi,top)-P(lo-1,top)-P(hi,bot-1)+P(lo-1,bot-1)` for paths starting in the hole.\n4. If `D>0`, loop over `x=L..R` inclusive and subtract `F(x,D-1)*F(W-x,H-D)`. If `L>0`, loop over `y=D..U` inclusive and subtract `F(L-1,y)*F(W-L,H-y)`. Each product counts a prefix, one fixed entry step, and an unrestricted suffix. Skip the corresponding loop when the entry side is outside the town.\n5. Print `answer%mod`. Time and space are both `O(W+H+1)`.\n\n## Check\nSample 1 has 431 unrestricted paths; subtract 30 starting in the hole, 151 entering from below, and 58 entering from the left to get `192`. The solution must avoid scanning the grid and runs in `O(W+H+1)` time.",
+  "text_sha256": "2ab0f625f11544c4025392e0423e0d377c01b19e5610fb789adf7f9e397695c7",
+  "word_count": 287,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1009,
+    "completion_tokens": 1224,
+    "total_tokens": 2233,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 626,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 27.73,
+  "cost_usd": 0.014258,
+  "request_id": "req_7594f19efcba49e6bb88978de74d5cba",
+  "ledger_index": 25,
+  "created_utc": "2026-12-02T16:51:50Z"
+}

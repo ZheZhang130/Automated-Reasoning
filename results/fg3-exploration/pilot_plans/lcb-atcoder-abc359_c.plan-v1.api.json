@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc359_c",
+  "text": "## Observations\n\n1. The square indexed by \\((x,y)\\) belongs to the tile whose left square is indexed by \\((x-((x+y)\\bmod 2),y)\\). Moving between the two square centers within a tile is free.\n2. In left-square coordinates, one paid crossing changes the tile position by \\((\\pm2,0)\\) or \\((\\pm1,\\pm1)\\), with independent signs in the second case. Every such crossing is available after a free move within the current tile if needed.\n3. If \\(d_x\\) and \\(d_y\\) are the absolute differences between the normalized coordinates, any route costs at least \\(d_y\\) and at least \\((d_x+d_y)/2\\). These differences have the same parity because both normalized coordinate pairs have even coordinate sum.\n4. Taking exactly \\(d_y\\) vertical crossings toward the target can produce any signed horizontal displacement from \\(-d_y\\) to \\(d_y\\) in increments of two. Any remaining even horizontal displacement can be covered by paid horizontal crossings of two units each.\n\n## Solution sketch\n\n1. > The square indexed by \\((x,y)\\) belongs to the tile whose left square is indexed by \\((x-((x+y)\\bmod 2),y)\\). Moving between the two square centers within a tile is free.\n\n   Read the start and target coordinates and normalize both to their tiles’ left-square coordinates. Compute the absolute differences \\(d_x\\) and \\(d_y\\). If both are zero, the endpoints lie in the same tile, so the answer is zero.\n\n2. > In left-square coordinates, one paid crossing changes the tile position by \\((\\pm2,0)\\) or \\((\\pm1,\\pm1)\\), with independent signs in the second case. Every such crossing is available after a free move within the current tile if needed.\n\n   Treat each paid crossing as one step between normalized tile positions. A long move can be split into unit moves without changing the toll, and a route that reaches the target tile can finish at the exact target point for free.\n\n3. > If \\(d_x\\) and \\(d_y\\) are the absolute differences between the normalized coordinates, any route costs at least \\(d_y\\) and at least \\((d_x+d_y)/2\\). These differences have the same parity because both normalized coordinate pairs have even coordinate sum.\n\n   Compute the larger of the two lower bounds. The first follows because a crossing changes the row by at most one. The second follows because a crossing changes the two coordinates by a total of two in absolute value. Use integer arithmetic: \\(d_x+d_y\\) is even.\n\n4. > Taking exactly \\(d_y\\) vertical crossings toward the target can produce any signed horizontal displacement from \\(-d_y\\) to \\(d_y\\) in increments of two. Any remaining even horizontal displacement can be covered by paid horizontal crossings of two units each.\n\n   If \\(d_x\\le d_y\\), choose the horizontal shifts of the vertical crossings to match the target’s signed horizontal displacement exactly; parity guarantees this is possible. If \\(d_x>d_y\\), choose all those shifts toward the target horizontally, then make \\((d_x-d_y)/2\\) horizontal crossings. This also covers targets in the same row, where there are no vertical crossings. In both cases the construction attains the larger lower bound, so print \\(\\max(d_y,(d_x+d_y)/2)\\). There is no need to construct the route: the calculation takes \\(O(1)\\) time and \\(O(1)\\) extra space under the stated constraints.\n",
+  "statement_sha256": "54794664b1d045176f9c536956e32c4eef24ca38262fa5c36dc24837a3444259",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "54794664b1d045176f9c536956e32c4eef24ca38262fa5c36dc24837a3444259",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg3-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-09T04:46:29Z",
+    "finish_reason": "stop",
+    "retries": 0,
+    "ledger_index": 10
+  },
+  "usage": {
+    "prompt_tokens": 750,
+    "completion_tokens": 841,
+    "total_tokens": 1591,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 70,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 10.83,
+  "cost_usd": 0.00991,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 505,
+  "created_utc": "2026-12-09T04:46:40Z"
+}

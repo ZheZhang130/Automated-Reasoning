@@ -1,0 +1,59 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-abc384_b",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "b7337b63e0d70ca9df67011bc9c78f1d9a2ac54d1f6c3e176cf01d73bd9f9a51",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "messages_sha256": "846291bc3ca74673ccca63f7d42a123fb4abf8b13c77b5a08326fb0a8a341b2b",
+  "user_message_sha256": "540b9bde2b918de9b2d41261287144c4d62459b5d5a126f675cc48826bea8abb",
+  "binding": {
+    "schema": "c2-binding-v2",
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "b7337b63e0d70ca9df67011bc9c78f1d9a2ac54d1f6c3e176cf01d73bd9f9a51",
+    "messages_sha256": "846291bc3ca74673ccca63f7d42a123fb4abf8b13c77b5a08326fb0a8a341b2b",
+    "user_message_sha256": "540b9bde2b918de9b2d41261287144c4d62459b5d5a126f675cc48826bea8abb"
+  },
+  "text": "## Key observations\n- Only the current rating and the contest division determine whether an update applies.\n- Processing contests in input order ensures each eligibility check uses the rating left by the previous contest.\n\n## Plan to implement now\n1. Read the first line from standard input as two integers: `contest_count` and `rating`.\n2. Repeat exactly `contest_count` times, reading the next line as two integers: `division` and `change`. For division 1, set `lower = 1600` and `upper = 2799`; for division 2, set `lower = 1200` and `upper = 2399`.\n3. If `lower <= rating <= upper`, add `change` to `rating`; otherwise, leave `rating` unchanged. Check eligibility before adding and do not clamp the result.\n4. After the loop, print `rating` as a single integer on its own line. Reading one contest at a time takes O(N) time and O(1) auxiliary space.\n\n## Check\nSample 1 gives `1255 → 2155 → 2676 → 2676 → 2728`. In sample 2, `3031` is outside both ranges, so it remains unchanged. Sample 3 ends at `1226`. The solution meets the O(N) time target with one pass.",
+  "text_sha256": "8855c126083632dc713f19f4c3d032294a5cc065330833a8b763c18946f907f7",
+  "response_sha256": "6be4895085c376fc88c2ab516944fb5cc267ff16fbd59caa89fc088bddf7f5ea",
+  "word_count": 184,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1281,
+    "completion_tokens": 278,
+    "total_tokens": 1559,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1278,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 7.56,
+  "cost_usd": 0.005342,
+  "request_id": "req_4f1ce4a3b6a542e4ace20ccd9181bbcb",
+  "ledger_index": 85,
+  "created_utc": "2026-12-02T21:06:22Z"
+}

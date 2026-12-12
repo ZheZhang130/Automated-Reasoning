@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-arc192_e",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "a254fd8c3ef15c4ec804f7c61afd54a304fe0beeab33c9c65875d467cb08038c",
+  "messages_sha256": "3c736f100e5b04cf276e77dc70f7bf434cc4edf5c7687c15c6fb67d275f55985",
+  "properties_md": "POST-1: The output contains exactly one whitespace-delimited decimal integer token.\nPOST-2: The printed integer \\(a\\) satisfies \\(0\\le a<998244353\\).\nPOST-3: Let \\(B=(W+1)(H+1)-(R-L+1)(U-D+1)\\) and \\(T=B(2^{W+H+1}-1)\\); if \\(T<998244353\\), then \\(B\\le a\\le T\\).",
+  "properties": {
+    "POST-1": "The output contains exactly one whitespace-delimited decimal integer token.",
+    "POST-2": "The printed integer \\(a\\) satisfies \\(0\\le a<998244353\\).",
+    "POST-3": "Let \\(B=(W+1)(H+1)-(R-L+1)(U-D+1)\\) and \\(T=B(2^{W+H+1}-1)\\); if \\(T<998244353\\), then \\(B\\le a\\le T\\)."
+  },
+  "properties_sha256": "b5d7c927aaf4c0c46498e078b93fbb04c38c586228fdd27d003f4f035303b746",
+  "module_code": "import random\nimport re\nimport itertools\n\nMOD = 998244353\n\n\ndef _bounded(token):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 9:\n        return -1 if token.startswith(\"-\") else MOD\n    value = int(digits or \"0\")\n    return -value if token.startswith(\"-\") else value\n\n\ndef _blocks(w, h, l, r, d, u):\n    return (w + 1) * (h + 1) - (r - l + 1) * (u - d + 1)\n\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if len(tokens) != 6:\n        return False\n    values = [_bounded(t) for t in tokens]\n    if None in values:\n        return False\n    w, h, l, r, d, u = values\n    return (0 <= l <= r <= w <= 10**6\n            and 0 <= d <= u <= h <= 10**6\n            and _blocks(*values) > 0)\n\n\ndef _line(values):\n    return \" \".join(map(str, values)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [(0, 1, 0, 0, 0, 0), (1, 0, 1, 1, 0, 0),\n             (2, 2, 1, 1, 1, 1), (3, 3, 0, 3, 1, 2),\n             (3, 3, 0, 1, 0, 1), (0, 4, 0, 0, 2, 2),\n             (4, 4, 4, 4, 4, 4)]\n    result = [_line(v) for v in fixed[:max(0, n)]]\n    while len(result) < n:\n        w, h = rng.randrange(5), rng.randrange(5)\n        l, r = sorted((rng.randrange(w + 1), rng.randrange(w + 1)))\n        d, u = sorted((rng.randrange(h + 1), rng.randrange(h + 1)))\n        values = (w, h, l, r, d, u)\n        if _blocks(*values):\n            result.append(_line(values))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    m = 10**6\n    return [_line((m, m, rng.randrange(m + 1),) * 0 + (m, m, 0, 0, 0, 0)),\n            _line((m, m, rng.randrange(1, m // 3), rng.randrange(2 * m // 3, m),\n                   rng.randrange(1, m // 3), rng.randrange(2 * m // 3, m)))]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    a = _bounded(tokens[0]) if len(tokens) == 1 else None\n    if a is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    failures = []\n    if not 0 <= a < MOD:\n        failures.append((\"POST-2\", \"not a canonical residue\"))\n    if validate_input(inp):\n        values = [_bounded(t) for t in inp.split()]\n        w, h = values[:2]\n        if w + h < MOD.bit_length():\n            b = _blocks(*values)\n            t = b * ((1 << (w + h + 1)) - 1)\n            if t < MOD and not b <= a <= t:\n                failures.append((\"POST-3\", \"outside the unwrapped path bounds\"))\n    return failures\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    w, h, l, r, d, u = [_bounded(t) for t in inp.split()]\n    if w + h > 8:\n        return None\n    blocks = {(x, y) for x in range(w + 1) for y in range(h + 1)\n              if not (l <= x <= r and d <= y <= u)}\n    count = 0\n    for start in blocks:\n        for length in range(w + h + 1):\n            for steps in itertools.product((0, 1), repeat=length):\n                x, y = start\n                for step in steps:\n                    x += step\n                    y += 1 - step\n                    if (x, y) not in blocks:\n                        break\n                else:\n                    count += 1\n    return str(count % MOD) + \"\\n\"\n",
+  "module_sha256": "9ba136f682cc1e571f0d318d94f904f6c1d261972127997fd99c70fdda8e0921",
+  "raw_response_sha256": "ebb761f350f50766ec007345577f404cca4246d9cdf77a4de8376a2238e96f47",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1156,
+    "completion_tokens": 1230,
+    "total_tokens": 2386,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1153,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 45,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.014612,
+  "historical_cost_usd": 0.014612,
+  "seconds": 14.656,
+  "authored_at": "2026-12-09T04:51:09Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one whitespace-delimited decimal integer token.\nPOST-2: The printed integer \\(a\\) satisfies \\(0\\le a<998244353\\).\nPOST-3: Let \\(B=(W+1)(H+1)-(R-L+1)(U-D+1)\\) and \\(T=B(2^{W+H+1}-1)\\); if \\(T<998244353\\), then \\(B\\le a\\le T\\).\n\n## Module\n```python\nimport random\nimport re\nimport itertools\n\nMOD = 998244353\n\n\ndef _bounded(token):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 9:\n        return -1 if token.startswith(\"-\") else MOD\n    value = int(digits or \"0\")\n    return -value if token.startswith(\"-\") else value\n\n\ndef _blocks(w, h, l, r, d, u):\n    return (w + 1) * (h + 1) - (r - l + 1) * (u - d + 1)\n\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if len(tokens) != 6:\n        return False\n    values = [_bounded(t) for t in tokens]\n    if None in values:\n        return False\n    w, h, l, r, d, u = values\n    return (0 <= l <= r <= w <= 10**6\n            and 0 <= d <= u <= h <= 10**6\n            and _blocks(*values) > 0)\n\n\ndef _line(values):\n    return \" \".join(map(str, values)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [(0, 1, 0, 0, 0, 0), (1, 0, 1, 1, 0, 0),\n             (2, 2, 1, 1, 1, 1), (3, 3, 0, 3, 1, 2),\n             (3, 3, 0, 1, 0, 1), (0, 4, 0, 0, 2, 2),\n             (4, 4, 4, 4, 4, 4)]\n    result = [_line(v) for v in fixed[:max(0, n)]]\n    while len(result) < n:\n        w, h = rng.randrange(5), rng.randrange(5)\n        l, r = sorted((rng.randrange(w + 1), rng.randrange(w + 1)))\n        d, u = sorted((rng.randrange(h + 1), rng.randrange(h + 1)))\n        values = (w, h, l, r, d, u)\n        if _blocks(*values):\n            result.append(_line(values))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    m = 10**6\n    return [_line((m, m, rng.randrange(m + 1),) * 0 + (m, m, 0, 0, 0, 0)),\n            _line((m, m, rng.randrange(1, m // 3), rng.randrange(2 * m // 3, m),\n                   rng.randrange(1, m // 3), rng.randrange(2 * m // 3, m)))]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    a = _bounded(tokens[0]) if len(tokens) == 1 else None\n    if a is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    failures = []\n    if not 0 <= a < MOD:\n        failures.append((\"POST-2\", \"not a canonical residue\"))\n    if validate_input(inp):\n        values = [_bounded(t) for t in inp.split()]\n        w, h = values[:2]\n        if w + h < MOD.bit_length():\n            b = _blocks(*values)\n            t = b * ((1 << (w + h + 1)) - 1)\n            if t < MOD and not b <= a <= t:\n                failures.append((\"POST-3\", \"outside the unwrapped path bounds\"))\n    return failures\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    w, h, l, r, d, u = [_bounded(t) for t in inp.split()]\n    if w + h > 8:\n        return None\n    blocks = {(x, y) for x in range(w + 1) for y in range(h + 1)\n              if not (l <= x <= r and d <= y <= u)}\n    count = 0\n    for start in blocks:\n        for length in range(w + h + 1):\n            for steps in itertools.product((0, 1), repeat=length):\n                x, y = start\n                for step in steps:\n                    x += step\n                    y += 1 - step\n                    if (x, y) not in blocks:\n                        break\n                else:\n                    count += 1\n    return str(count % MOD) + \"\\n\"\n```\n"
+}

@@ -1,0 +1,170 @@
+{
+  "run_id": "g1-abc398_g-G-sham-s2108",
+  "task_id": "lcb-atcoder-abc398_g",
+  "arm": "G-sham",
+  "condition": "G",
+  "state_id": "G:abc398_g@2108",
+  "seed": 2108,
+  "batch": "g1",
+  "exit_status": "submitted",
+  "raw_exit_status": "Submitted",
+  "submission_sha256": "8838c5ac4681455a20a6c750ee3ff5e76a42bb35f6601d95daad39fae323fb8e",
+  "n_actions": 9,
+  "n_repairs": 2,
+  "wall_seconds": 99.34,
+  "local_coding_seconds": 98.75,
+  "local_coding_seconds_net": 98.75,
+  "frontier_wait_seconds": 0.0,
+  "verification_seconds": null,
+  "format_errors": 1,
+  "model_calls": 10,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 2,
+      "total": 3,
+      "sha": "ce183cdef851"
+    },
+    {
+      "action": 4,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 2,
+      "total": 3,
+      "sha": "ce183cdef851"
+    },
+    {
+      "action": 6,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 2,
+      "total": 3,
+      "sha": "e00a1b00e16b"
+    },
+    {
+      "action": 8,
+      "status": "pass",
+      "verdict": null,
+      "passed": 3,
+      "total": 3,
+      "sha": "8838c5ac4681"
+    }
+  ],
+  "guidance": {
+    "kind": "g:sham",
+    "triggered": true,
+    "requested": false,
+    "delivered": true,
+    "error": null
+  },
+  "interface": null,
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "final-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "b4e39114549ea8dd9fa5f713fa1ef55cbc52b5c5f98157a6a35b079f502f2f09",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 55.7,
+    "cost_usd": 0.03418,
+    "word_count": 931,
+    "created_utc": "2026-11-25T05:48:25Z",
+    "artifact": "E:\\CSC2108Local\\fg-study\\guidance\\final-plans\\lcb-atcoder-abc398_g.plan-v1.api.json",
+    "artifact_sha256": "d8efd7b9067781542def845b2dd1279cecee055b5fbb32b4d84999155ead0d06",
+    "usage": {
+      "prompt_tokens": 700,
+      "completion_tokens": 3278,
+      "total_tokens": 3978,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 1816,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "437ca2983a6a42139b8d555b3c7efb152053234b",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256": {
+      "__init__.py": "3fd0c5daa79512850d664c5765f1cb477c5954930430eb808c11a28a2c6dfe00",
+      "__main__.py": "c38a6c5992d992646f6a9dc50aa3fee3ee3d3f6bb7190df7ab7f60403d982b3e",
+      "analyze_fg.py": "5f43b4cddb6608d271fa35246e0fad5224700e05fbcc34994cd1415986794215",
+      "author_banks.py": "c7231468656281302ae7accc0f2246b80526928315aa352bf96a291d05255409",
+      "cohort.py": "4838ef4792b8b230f826e35ec67818e13704a1f7e63a40e5ed65ca4ffd419dae",
+      "compile_bank.py": "eb3a1937da51a1c71728a190e03469b91ae06883c5e666f21d0241c181d56db3",
+      "economics.py": "bf32375976a7207016aca870eea15277ddda4bcf8505e8b2dc83a2367b713309",
+      "f_lean.py": "80beebddd1ea7478b707ee75b5dfe621a30dad1259f50ae46f1be87da104cecc",
+      "f_offline.py": "e0e087254e093dcccf766e4e7f0a37fdfaddb34bdb406f7a21be3a6340774a70",
+      "f_verify.py": "61cce977246ac3bf3d3761f8daea5d1a7981c34fb61dea18e517e577586bdf48",
+      "g_replan.py": "f794f1bc142882ea27cd0fff1de6e7b5c5314d9c5778370465499b4e88455d9b",
+      "host_states.py": "098f8724e0ce0d797889937ac04d399503378e3c31c0b8a8a4df4db3a9c2eee3",
+      "interface_lb.py": "f3c4154117b45e3e9a057143995553221cf00d5cb4c087d8e07bd13cb83e439c",
+      "ledger_fg.py": "11381a9355dc22aebd558aa1bada3a28b54d016f5e57c9df491f21ea842b9b73",
+      "plan_runs.py": "506678dae5e7072f34d3de3b4ffc2a61fded5ee217352c1c612382f7a9f3fdcb",
+      "report_fg.py": "2bd635401a30facf3db9567ddd39f48e39858e7e3acadc57475b7e94daa2f99d",
+      "runner_fg.py": "2458c3797afa8bf3feeb21225872adbfdfb58b31752d1853b8ddf0ab7ca59310",
+      "test_f_verify.py": "89f68c563db1a59a36bfecf45b28bdf4c12a8d9df281a9851e81d9203d0d29bb",
+      "test_g_and_ledger.py": "05db0ce8d2259db5d524d6083c4e7711ae75addd62a8b8e22613d9094237a77c",
+      "test_integration_runner.py": "3e80e573856ea4a194c527a8ecaab7ba45a8ef7871a55c3657793a61eff53db0",
+      "test_interface_lb.py": "dba56af8c1cda2433e7d30aa53cc369da14d3975983e5bdad480f8d084a12132"
+    }
+  },
+  "g": {
+    "assigned": true,
+    "mode": "sham",
+    "prompt_id": null,
+    "prompt_sha256": null,
+    "delivery_sha256": "7eec20b1218330156d9f8c8aecb48a7fcf2cd2c98cfff4cc721109224f0249b2",
+    "provider": null,
+    "trigger_observed": true,
+    "trigger_reason": "qualifying:WA",
+    "frontier_requested": false,
+    "frontier_returned": false,
+    "delivered": true,
+    "error": null,
+    "error_category": null,
+    "frontier_wait_seconds": 0.0,
+    "later_public_failures": 2,
+    "decision": null,
+    "trigger_action": 2,
+    "trigger_utc": "2026-12-02T06:17:41Z",
+    "local_seconds_left_at_trigger": 542.27,
+    "actions_left_at_trigger": 18,
+    "repairs_used_at_trigger": 0,
+    "trigger_candidate_sha256": "ce183cdef851bf38e58cc0bea914e0bee417b1bca965d32081dd533ee5352fc7",
+    "trigger_verdict": "WA",
+    "delivered_utc": "2026-12-02T06:17:41Z",
+    "message_sha256": "e832f0fa327ecec925469bfa5d1df209e731d5256f42341f57242d755526645d",
+    "message_words": 72,
+    "delivered_message_index": 7,
+    "delivered_after_action": 2,
+    "assistant_messages_after": 7,
+    "local_actions_after": 7,
+    "public_tests_after": 3,
+    "candidate_changed_after": true,
+    "distinct_candidates_after": 2,
+    "public_pass_after": true
+  },
+  "hidden": {
+    "status": "candidate_failure",
+    "passed": 23,
+    "total": 40,
+    "verdict_counts": {
+      "AC": 23,
+      "WA": 17
+    },
+    "submission_sha256": "8838c5ac4681455a20a6c750ee3ff5e76a42bb35f6601d95daad39fae323fb8e"
+  }
+}

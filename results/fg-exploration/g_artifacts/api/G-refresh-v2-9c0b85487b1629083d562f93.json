@@ -1,0 +1,45 @@
+{
+  "binding": {
+    "prompt_id": "G-refresh-v2",
+    "prompt_sha256": "d8bc39e17c6362e2804c5ac9f7e9b1ac02a618849b23a4f71c807b24e9b474d4",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": null
+    },
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "plan_sha256": "b936c9320fbc047d470c2d5ada5b3d69296c230bf56df2e342a0b13b893541e4"
+  },
+  "task_id": "lcb-atcoder-abc394_e",
+  "created_utc": "2026-12-02T06:45:58Z",
+  "packet_user_message_sha256": "fadf043764b5b7258f62cbb1632e345b50690911f5364abdadd086780b742a9d",
+  "text_sha256": "fe8d7b230ac64b52fd215bb2e723c900f6c19d77b1e3588cb906f542d7ed7abe",
+  "response": {
+    "text": "## Diagnosis\nThe plan is correct with high confidence. Step 4 is the easiest to implement incorrectly: enqueue all distance-0 seeds before any distance-1 seeds, and finish both seeding passes before processing the queue.\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N` and the next `N` row strings from standard input. Use vertices `0` through `N-1`. For each non-`-` entry at row `a`, column `b`, convert its letter to `c` in `0..25`, append `(a,c)` to `incoming[b]`, and append `b` to `outgoing[a][c]`.\n2. Use a completed distance table `D[u][v]` and a pending distance table `P[a][v][c]`, both initialized to `-1`. Use one FIFO deque containing triples: `(u,v,-1)` for a completed state and `(a,v,c)` for a pending state.\n3. **(FIX)** Seed in two passes before popping anything. First, for every vertex `u`, set `D[u][u]=0` and enqueue `(u,u,-1)`. Then scan the matrix for edges `a → b`; only if `D[a][b] == -1`, set it to `1` and enqueue `(a,b,-1)`. Self-loops must not overwrite zero.\n4. **(FIX)** Pop from the left until the deque is empty. For completed `(u,v,-1)`, scan `incoming[u]`; for each `(a,c)`, if `P[a][v][c] == -1`, set it to `D[u][v]+1` and append `(a,v,c)`. For pending `(a,v,c)`, scan only `outgoing[v][c]`; for each `b`, if `D[a][b] == -1`, set it to `P[a][v][c]+1` and append `(a,b,-1)`. Mark on enqueue, not on pop. Each half of an extension adds exactly one.\n5. Print only `D`, one row per line with space-separated decimal integers. Leave unreachable entries as `-1`.\n\n## Check\nInput lines: `5`, `-a---`, `--a--`, `---b-`, `----a`, `-----`.\n\nExpected output lines: `0 1 2 -1 -1`; `-1 0 1 -1 3`; `-1 -1 0 1 -1`; `-1 -1 -1 0 1`; `-1 -1 -1 -1 0`. The chain gives `aa` from 1 to 3 and `aba` from 2 to 5, but `aaba` from 1 to 5 is not a palindrome.\n\nMeet \\(O(N^2+NM)\\) time and \\(O(N^2)\\) space for \\(M\\) edges and a fixed alphabet.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2213,
+      "completion_tokens": 880,
+      "total_tokens": 3093,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2210,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 249,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 16.69,
+    "cost_usd": 0.013226,
+    "request_id": "req_14db72cc4d70467f85472b7858bb3a6e",
+    "ledger_index": 28
+  }
+}

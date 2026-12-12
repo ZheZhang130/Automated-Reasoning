@@ -1,0 +1,3422 @@
+{
+  "schema": "csc2108-f3-offline-v1",
+  "created_utc": "2026-12-09T05:03:47Z",
+  "tasks": [
+    "lcb-atcoder-abc376_a",
+    "lcb-atcoder-abc376_c",
+    "lcb-atcoder-abc379_c",
+    "lcb-atcoder-abc380_f",
+    "lcb-atcoder-abc380_g",
+    "lcb-atcoder-abc382_f",
+    "lcb-atcoder-abc383_d",
+    "lcb-atcoder-abc384_b",
+    "lcb-atcoder-abc385_e",
+    "lcb-atcoder-abc387_f",
+    "lcb-atcoder-abc389_g",
+    "lcb-atcoder-abc391_d",
+    "lcb-atcoder-abc393_f",
+    "lcb-atcoder-abc394_e",
+    "lcb-atcoder-abc394_f",
+    "lcb-atcoder-abc397_b",
+    "lcb-atcoder-abc398_g",
+    "lcb-atcoder-abc399_b",
+    "lcb-atcoder-arc186_a",
+    "lcb-atcoder-arc191_a",
+    "lcb-atcoder-arc191_d",
+    "lcb-atcoder-arc192_e",
+    "lcb-atcoder-arc196_a"
+  ],
+  "sources": [
+    "F3-spec-v1"
+  ],
+  "stress_policy": "record",
+  "rows": [
+    {
+      "task_id": "lcb-atcoder-abc376_a",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 2,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.01407
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 4,
+        "admitted": 4,
+        "quarantined": 0,
+        "generated_raw": 24,
+        "dropped_invalid": 0,
+        "small_cases": 24,
+        "labelled_small": 24,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 6.937,
+      "gate_seconds": 5.08,
+      "states": [
+        {
+          "sha12": "59d8ad9aa80b",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc376_a-C-s2108",
+          "hidden_pass": true,
+          "hidden": "14/14",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "0ca04303be85",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc376_a-C-s2110",
+          "hidden_pass": true,
+          "hidden": "14/14",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 2,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 2
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc376_c",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 3,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.014232
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 4,
+        "admitted": 4,
+        "quarantined": 0,
+        "generated_raw": 28,
+        "dropped_invalid": 0,
+        "small_cases": 28,
+        "labelled_small": 28,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 8.75,
+      "gate_seconds": 17.33,
+      "states": [
+        {
+          "sha12": "cd1c77a39aec",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc376_c-C-s2110",
+          "hidden_pass": false,
+          "hidden": "22/27",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-4",
+              "too few boxes at a size threshold"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "87b8f1a3387c",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc376_c-C-s2108",
+          "hidden_pass": true,
+          "hidden": "27/27",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "ad0b9d693ab4",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc376_c-C-s2109",
+          "hidden_pass": true,
+          "hidden": "27/27",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 2,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 2
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc379_c",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 3,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.01654
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 2,
+        "declared": 5,
+        "admitted": 5,
+        "quarantined": 0,
+        "generated_raw": 20,
+        "dropped_invalid": 0,
+        "small_cases": 20,
+        "labelled_small": 20,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4",
+        "POST-5"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 6.907,
+      "gate_seconds": 9.53,
+      "states": [
+        {
+          "sha12": "481920bb8ab0",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc379_c-C-s2108",
+          "hidden_pass": false,
+          "hidden": "34/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "fab769e8ccb4",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc379_c-C-s2109",
+          "hidden_pass": false,
+          "hidden": "34/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "deecbe9c2124",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc379_c-C-s2110",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 1,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 1
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc380_f",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 3,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.01278
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 3,
+        "admitted": 3,
+        "quarantined": 0,
+        "generated_raw": 27,
+        "dropped_invalid": 0,
+        "small_cases": 27,
+        "labelled_small": 27,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 7.578,
+      "gate_seconds": 9.02,
+      "states": [
+        {
+          "sha12": "32e2c317e191",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc380_f-C-s2108",
+          "hidden_pass": false,
+          "hidden": "30/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "8dbc1699e7eb",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc380_f-C-s2109",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "2e26243ab4e9",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc380_f-C-s2110",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 2,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 2
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc380_g",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 3,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.01198
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 3,
+        "admitted": 3,
+        "quarantined": 0,
+        "generated_raw": 20,
+        "dropped_invalid": 0,
+        "small_cases": 20,
+        "labelled_small": 20,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 6.672,
+      "gate_seconds": 9.17,
+      "states": [
+        {
+          "sha12": "acb27a4bb05a",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc380_g-C-s2110",
+          "hidden_pass": false,
+          "hidden": "0/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "8a200af2d1c1",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc380_g-C-s2108",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "ff26f88e42f7",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc380_g-C-s2109",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 2,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 2
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc382_f",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 3,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.018578
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 4,
+        "admitted": 4,
+        "quarantined": 0,
+        "generated_raw": 30,
+        "dropped_invalid": 0,
+        "small_cases": 30,
+        "labelled_small": 30,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 9.11,
+      "gate_seconds": 14.09,
+      "states": [
+        {
+          "sha12": "aa3aa7d1bccd",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc382_f-C-s2108",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "120ad18149d7",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc382_f-C-s2109",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "83dbf491410b",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc382_f-C-s2110",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 3,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 3
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc383_d",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 3,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.008432
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 2,
+        "declared": 3,
+        "admitted": 3,
+        "quarantined": 0,
+        "generated_raw": 12,
+        "dropped_invalid": 0,
+        "small_cases": 12,
+        "labelled_small": 12,
+        "stress_inputs": 1,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 4.343,
+      "gate_seconds": 4.34,
+      "states": [
+        {
+          "sha12": "f86ec2575467",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc383_d-C-s2108",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "1b6d88053264",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc383_d-C-s2109",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "2d797a792770",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc383_d-C-s2110",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 3,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 3
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc384_b",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 2,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.016554
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 5,
+        "admitted": 5,
+        "quarantined": 0,
+        "generated_raw": 18,
+        "dropped_invalid": 0,
+        "small_cases": 18,
+        "labelled_small": 18,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4",
+        "POST-5"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 5.734,
+      "gate_seconds": 4.02,
+      "states": [
+        {
+          "sha12": "4f97827f8cc5",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc384_b-C-s2108",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "9b730f225319",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc384_b-C-s2109",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 2,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 2
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc385_e",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 3,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.016544
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 3,
+        "admitted": 3,
+        "quarantined": 0,
+        "generated_raw": 28,
+        "dropped_invalid": 0,
+        "small_cases": 28,
+        "labelled_small": 28,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 9.453,
+      "gate_seconds": 14.75,
+      "states": [
+        {
+          "sha12": "275b5e063e3a",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc385_e-C-s2108",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "f99550dbd89f",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc385_e-C-s2109",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "bc7c4bca5047",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-abc385_e-C-s2110",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 3,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 3
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc387_f",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 8,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.012482
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 3,
+        "admitted": 3,
+        "quarantined": 0,
+        "generated_raw": 22,
+        "dropped_invalid": 0,
+        "small_cases": 22,
+        "labelled_small": 22,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 6.532,
+      "gate_seconds": 35.02,
+      "states": [
+        {
+          "sha12": "98bcd3ee565f",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc387_f-C-s2108-ca25c8fd",
+          "hidden_pass": false,
+          "hidden": "13/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "3d81c350f774",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc387_f-C-s2109-58d0a9db",
+          "hidden_pass": false,
+          "hidden": "13/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "72ae2544ddb1",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc387_f-C-s2110-3b247d65",
+          "hidden_pass": false,
+          "hidden": "33/40",
+          "public_pass": true,
+          "label": "STRESS_FAILURE",
+          "triggering": false,
+          "reason": "timeout",
+          "violations": [],
+          "stress": "timeout"
+        },
+        {
+          "sha12": "38140b37faa9",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census-abc387_f-C-s2108",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "1012763f79fc",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census-abc387_f-C-s2110",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "a09c7230e66d",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc387_f-B-s2108-24ed852c",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "b50445643773",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc387_f-B-s2109-3c9afbff",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "800c723cfd07",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc387_f-B-s2110-0c200e6e",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 5,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 1,
+      "detected": 0,
+      "pphf_stress": 1,
+      "labels": {
+        "STRESS_FAILURE": 1,
+        "PASS": 5
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc389_g",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 6,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.015348
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 4,
+        "admitted": 4,
+        "quarantined": 0,
+        "generated_raw": 30,
+        "dropped_invalid": 0,
+        "small_cases": 30,
+        "labelled_small": 30,
+        "stress_inputs": 1,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 8.532,
+      "gate_seconds": 38.83,
+      "states": [
+        {
+          "sha12": "20897e5d2c97",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc389_g-C-s2108-3edee645",
+          "hidden_pass": false,
+          "hidden": "0/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-1",
+              "expected one line of space-separated integers"
+            ]
+          ],
+          "stress": "timeout"
+        },
+        {
+          "sha12": "a1ab04c734aa",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc389_g-C-s2109-34d6d687",
+          "hidden_pass": false,
+          "hidden": "0/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "runtime_error",
+          "violations": [
+            [
+              "POST-EXIT",
+              "program runtime error on this input"
+            ]
+          ],
+          "stress": "runtime_error"
+        },
+        {
+          "sha12": "cb6aef61685f",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc389_g-C-s2110-89a3c3ae",
+          "hidden_pass": false,
+          "hidden": "0/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "runtime_error",
+          "violations": [
+            [
+              "POST-EXIT",
+              "program runtime error on this input"
+            ]
+          ],
+          "stress": "timeout"
+        },
+        {
+          "sha12": "8921fb48cd19",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc389_g-B-s2108-4865fe61",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "3d69e2849157",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc389_g-B-s2109-53d69093",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "13c7ba651cf8",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc389_g-B-s2110-cadcf65f",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 3,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 3
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc391_d",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 12,
+      "author": {
+        "calls": 2,
+        "failed": 1,
+        "cost_usd": 0.037862
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 2,
+        "declared": 5,
+        "admitted": 5,
+        "quarantined": 0,
+        "generated_raw": 28,
+        "dropped_invalid": 0,
+        "small_cases": 28,
+        "labelled_small": 27,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4",
+        "POST-5"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 9.656,
+      "gate_seconds": 39.95,
+      "states": [
+        {
+          "sha12": "b1dba2761002",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census2-abc391_d-C-s2109",
+          "hidden_pass": false,
+          "hidden": "30/40",
+          "public_pass": true,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-4",
+              "too few blocks in a column"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "8702314163f7",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census2-abc391_d-C-s2110",
+          "hidden_pass": false,
+          "hidden": "6/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "8fe9528588e6",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc391_d-C-s2111",
+          "hidden_pass": false,
+          "hidden": "30/40",
+          "public_pass": true,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-4",
+              "too few blocks in a column"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "13d45723f7db",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc391_d-C-s2112",
+          "hidden_pass": false,
+          "hidden": "7/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-5",
+              "block removed before reaching bottom"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "ed180f583a62",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc391_d-C-s2108-dfe2d93b",
+          "hidden_pass": false,
+          "hidden": "30/40",
+          "public_pass": true,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-4",
+              "too few blocks in a column"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "0151d3d2292d",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc391_d-C-s2109-1cce4ac3",
+          "hidden_pass": false,
+          "hidden": "30/40",
+          "public_pass": true,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-3",
+              "a lower block survives a higher block"
+            ],
+            [
+              "POST-4",
+              "too few blocks in a column"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "04fd5b7fd5bb",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc391_d-C-s2113",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "4301f20f5d95",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "det3-abc391_d-C-s2108",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "6363ffaa3f23",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc391_d-C-s2110-29aca561",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "ca82ffef8eda",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc391_d-B-s2108-d99f6317",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "ac4d5d68495e",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc391_d-B-s2109-4f4327e1",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "1c4b83f43ff6",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc391_d-B-s2110-b3c4a283",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 6,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 4,
+      "detected": 4,
+      "pphf_stress": 0,
+      "labels": {
+        "VERIFIED_PROPERTY_VIOLATION": 4,
+        "PASS": 6
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc393_f",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 6,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.0151
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 2,
+        "declared": 4,
+        "admitted": 4,
+        "quarantined": 0,
+        "generated_raw": 32,
+        "dropped_invalid": 0,
+        "small_cases": 32,
+        "labelled_small": 32,
+        "stress_inputs": 1,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 8.828,
+      "gate_seconds": 18.91,
+      "states": [
+        {
+          "sha12": "89f9fbb200d0",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census2-abc393_f-C-s2109",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "5508ac2574a9",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc393_f-C-s2108-57fbd0e0",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "a3d74b89e912",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc393_f-C-s2109-2b4e92bc",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "6994f62caeae",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc393_f-C-s2110-980fad77",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "57f7ec0f465d",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc393_f-B-s2108-a511869d",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "802f33d58c0f",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc393_f-B-s2109-5527e26e",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 6,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 6
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc394_e",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 7,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.016426
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 2,
+        "declared": 4,
+        "admitted": 4,
+        "quarantined": 0,
+        "generated_raw": 15,
+        "dropped_invalid": 0,
+        "small_cases": 15,
+        "labelled_small": 0,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "unverified",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 2.375,
+      "gate_seconds": 64.03,
+      "states": [
+        {
+          "sha12": "51cfa8ef3511",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census-abc394_e-C-s2109",
+          "hidden_pass": false,
+          "hidden": "14/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-4",
+              "matching edges violate the upper bound"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "013279fbbe26",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_e-C-s2109-3544438e",
+          "hidden_pass": false,
+          "hidden": "3/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-3",
+              "unit distance disagrees with edge"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "2e66ff4bc4a1",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_e-C-s2110-5c4279ea",
+          "hidden_pass": false,
+          "hidden": "6/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-3",
+              "unit distance disagrees with edge"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "5781d5fe3572",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_e-C-s2108-54dff6b1",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "2cf4ff3ad90b",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_e-B-s2108-942903b0",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "bfda7064ca43",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_e-B-s2109-2f0528ac",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "da69cd54bd9e",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_e-B-s2110-0325644d",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 4,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 4
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc394_f",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 12,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.014446
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 4,
+        "admitted": 4,
+        "quarantined": 0,
+        "generated_raw": 23,
+        "dropped_invalid": 0,
+        "small_cases": 23,
+        "labelled_small": 23,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 7.609,
+      "gate_seconds": 39.58,
+      "states": [
+        {
+          "sha12": "0e2197770cfb",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census-abc394_f-C-s2108",
+          "hidden_pass": false,
+          "hidden": "34/40",
+          "public_pass": true,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-2",
+              "inconsistent with degree-four availability"
+            ],
+            [
+              "POST-3",
+              "invalid vertex count"
+            ],
+            [
+              "POST-4",
+              "invalid implied degree-four count"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "79a06e8e3e91",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census2-abc394_f-C-s2110",
+          "hidden_pass": false,
+          "hidden": "36/40",
+          "public_pass": true,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-2",
+              "inconsistent with degree-four availability"
+            ],
+            [
+              "POST-3",
+              "invalid vertex count"
+            ],
+            [
+              "POST-4",
+              "invalid implied degree-four count"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "7f3746294060",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc394_f-C-s2111",
+          "hidden_pass": false,
+          "hidden": "34/40",
+          "public_pass": true,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-2",
+              "inconsistent with degree-four availability"
+            ],
+            [
+              "POST-3",
+              "invalid vertex count"
+            ],
+            [
+              "POST-4",
+              "invalid implied degree-four count"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "0fae8f4639cd",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc394_f-C-s2112",
+          "hidden_pass": false,
+          "hidden": "20/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-3",
+              "invalid vertex count"
+            ],
+            [
+              "POST-4",
+              "invalid implied degree-four count"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "53053fbe5b3c",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc394_f-C-s2113",
+          "hidden_pass": false,
+          "hidden": "38/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "deada1c770c4",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_f-C-s2108-a84f438f",
+          "hidden_pass": false,
+          "hidden": "38/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "b8007e4eba37",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_f-C-s2109-ff97fa91",
+          "hidden_pass": false,
+          "hidden": "14/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-2",
+              "inconsistent with degree-four availability"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "c2a1a74e2697",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_f-C-s2110-60c9d9b1",
+          "hidden_pass": false,
+          "hidden": "38/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "4dc22d609292",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census-abc394_f-C-s2109",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "7db97094e41d",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_f-B-s2108-57cfdc9c",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "2577965c071c",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_f-B-s2109-e648c87a",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "b560cb9ce01e",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc394_f-B-s2110-de0a3dfd",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 4,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 6,
+      "detected": 3,
+      "pphf_stress": 0,
+      "labels": {
+        "VERIFIED_PROPERTY_VIOLATION": 3,
+        "PASS": 7
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc397_b",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 10,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.008928
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 4,
+        "admitted": 4,
+        "quarantined": 0,
+        "generated_raw": 15,
+        "dropped_invalid": 0,
+        "small_cases": 15,
+        "labelled_small": 15,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 5.172,
+      "gate_seconds": 15.22,
+      "states": [
+        {
+          "sha12": "8efffac15e45",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census-abc397_b-C-s2109",
+          "hidden_pass": false,
+          "hidden": "8/40",
+          "public_pass": true,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-2",
+              "insertion count outside the permitted range"
+            ],
+            [
+              "POST-3",
+              "resulting length is odd"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "047c2f0b2ed0",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc397_b-C-s2111",
+          "hidden_pass": false,
+          "hidden": "8/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-3",
+              "resulting length is odd"
+            ],
+            [
+              "POST-4",
+              "too few insertions to balance character counts"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "c572ae73d8f0",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc397_b-C-s2113",
+          "hidden_pass": false,
+          "hidden": "8/40",
+          "public_pass": true,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-2",
+              "insertion count outside the permitted range"
+            ],
+            [
+              "POST-3",
+              "resulting length is odd"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "b5e66bb9c56c",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc397_b-C-s2109-50372e8b",
+          "hidden_pass": false,
+          "hidden": "8/40",
+          "public_pass": true,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-2",
+              "insertion count outside the permitted range"
+            ],
+            [
+              "POST-3",
+              "resulting length is odd"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "172206623a49",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census2-abc397_b-C-s2108",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "a3b7bdb2538f",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc397_b-C-s2112",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "39fb53df4537",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc397_b-C-s2108-0da5cac7",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "bb900913d555",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc397_b-C-s2110-3d0d5961",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "f78e331e3f13",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc397_b-B-s2108-4a45fb9c",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "478a26ca85ff",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc397_b-B-s2109-fa21c985",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 6,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 3,
+      "detected": 3,
+      "pphf_stress": 0,
+      "labels": {
+        "VERIFIED_PROPERTY_VIOLATION": 3,
+        "PASS": 6
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc398_g",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 11,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.01532
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 3,
+        "admitted": 3,
+        "quarantined": 0,
+        "generated_raw": 16,
+        "dropped_invalid": 0,
+        "small_cases": 16,
+        "labelled_small": 16,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 6.281,
+      "gate_seconds": 42.38,
+      "states": [
+        {
+          "sha12": "2791848a59b9",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census2-abc398_g-C-s2109",
+          "hidden_pass": false,
+          "hidden": "32/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "342020981fc1",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census2-abc398_g-C-s2110",
+          "hidden_pass": false,
+          "hidden": "30/40",
+          "public_pass": true,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "f5f6aeb26bf4",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc398_g-C-s2111",
+          "hidden_pass": false,
+          "hidden": "30/40",
+          "public_pass": true,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "b461ddba2ec3",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc398_g-C-s2112",
+          "hidden_pass": false,
+          "hidden": "34/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "122799d7c0f3",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-abc398_g-C-s2113",
+          "hidden_pass": false,
+          "hidden": "25/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": "timeout"
+        },
+        {
+          "sha12": "d440a94d5446",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc398_g-C-s2108-c02d390e",
+          "hidden_pass": false,
+          "hidden": "28/40",
+          "public_pass": true,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": "timeout"
+        },
+        {
+          "sha12": "8a7b65c9ad02",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc398_g-C-s2109-377ddaf8",
+          "hidden_pass": false,
+          "hidden": "39/40",
+          "public_pass": true,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "2a5464feccef",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc398_g-C-s2110-217b6939",
+          "hidden_pass": false,
+          "hidden": "38/40",
+          "public_pass": true,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "7b1b45bfc362",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc398_g-B-s2108-d476d483",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "6c7af5b2cb41",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc398_g-B-s2109-a1b2e255",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "9f25f39fb17d",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc398_g-B-s2110-5bdf5ca7",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 3,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 5,
+      "detected": 5,
+      "pphf_stress": 0,
+      "labels": {
+        "BOUNDED_ORACLE_MISMATCH": 5,
+        "PASS": 3
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-abc399_b",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 7,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.013144
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 4,
+        "declared": 5,
+        "admitted": 5,
+        "quarantined": 0,
+        "generated_raw": 28,
+        "dropped_invalid": 0,
+        "small_cases": 28,
+        "labelled_small": 28,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4",
+        "POST-5"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 7.89,
+      "gate_seconds": 19.11,
+      "states": [
+        {
+          "sha12": "938125342cd1",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "det3-abc399_b-C-s2108",
+          "hidden_pass": false,
+          "hidden": "5/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-3",
+              "Ranks disagree with score order or ties"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "d9668e90d5bf",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census2-abc399_b-C-s2109",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "bd5f8b85d72b",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc399_b-C-s2108-f06cd7e6",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "fb4eeb864f19",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc399_b-C-s2109-1000bc1e",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "0af264b30d8a",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc399_b-C-s2110-dbd254d1",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "5d724f2bf8e4",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc399_b-B-s2108-8609aa42",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "803de9c2db93",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-abc399_b-B-s2109-e9ed98de",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 6,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 6
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-arc186_a",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 3,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.012694
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 2,
+        "declared": 3,
+        "admitted": 3,
+        "quarantined": 0,
+        "generated_raw": 28,
+        "dropped_invalid": 0,
+        "small_cases": 28,
+        "labelled_small": 28,
+        "stress_inputs": 1,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 7.468,
+      "gate_seconds": 8.92,
+      "states": [
+        {
+          "sha12": "90a6a5415eb7",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-arc186_a-C-s2108",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "0099a3899f71",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-arc186_a-C-s2109",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "d3813192f04e",
+          "arm": "C",
+          "study": "fg2",
+          "run_id": "pc-arc186_a-C-s2110",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 3,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 3
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-arc191_a",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 6,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.013062
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 5,
+        "admitted": 5,
+        "quarantined": 0,
+        "generated_raw": 22,
+        "dropped_invalid": 0,
+        "small_cases": 22,
+        "labelled_small": 22,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4",
+        "POST-5"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 6.813,
+      "gate_seconds": 15.01,
+      "states": [
+        {
+          "sha12": "be0b22b8db58",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_a-C-s2108-1884ebf1",
+          "hidden_pass": false,
+          "hidden": "3/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-5",
+              "below a single-position replacement result"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "ea9eed0e6276",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_a-C-s2110-acad0cd3",
+          "hidden_pass": false,
+          "hidden": "12/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-5",
+              "below a single-position replacement result"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "26eaf75c236a",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_a-C-s2109-6e5f3a46",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "a9af195ce269",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_a-B-s2108-aaf22d5a",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "1011e59657e8",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_a-B-s2109-0c87f3b7",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "8e8cf7a5052b",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_a-B-s2110-8bd3a341",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 4,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 4
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-arc191_d",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 10,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.015656
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 4,
+        "admitted": 4,
+        "quarantined": 0,
+        "generated_raw": 28,
+        "dropped_invalid": 0,
+        "small_cases": 28,
+        "labelled_small": 28,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 8.735,
+      "gate_seconds": 43.78,
+      "states": [
+        {
+          "sha12": "31904ac3623c",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census-arc191_d-C-s2109",
+          "hidden_pass": false,
+          "hidden": "37/40",
+          "public_pass": true,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "d8175147fa51",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-arc191_d-C-s2111",
+          "hidden_pass": false,
+          "hidden": "22/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-2",
+              "outside move-count range"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "0345dd39f835",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-arc191_d-C-s2112",
+          "hidden_pass": false,
+          "hidden": "22/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-2",
+              "outside move-count range"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "9d687945a878",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census3-arc191_d-C-s2113",
+          "hidden_pass": false,
+          "hidden": "22/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "2c99512179af",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_d-C-s2108-41ae5feb",
+          "hidden_pass": false,
+          "hidden": "38/40",
+          "public_pass": true,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "dbabacc7ea63",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_d-C-s2109-d137bb2a",
+          "hidden_pass": false,
+          "hidden": "18/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-2",
+              "outside move-count range"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "49482ccb09c5",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_d-C-s2110-c8f3339a",
+          "hidden_pass": false,
+          "hidden": "21/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-2",
+              "outside move-count range"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "4b4d10a5cc1e",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_d-B-s2108-db79d334",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "0148d088f547",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_d-B-s2109-88271445",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "5d8cfe4877b7",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc191_d-B-s2110-d971982f",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 3,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 2,
+      "detected": 2,
+      "pphf_stress": 0,
+      "labels": {
+        "BOUNDED_ORACLE_MISMATCH": 2,
+        "PASS": 3
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-arc192_e",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 9,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.014612
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 3,
+        "admitted": 3,
+        "quarantined": 0,
+        "generated_raw": 21,
+        "dropped_invalid": 0,
+        "small_cases": 21,
+        "labelled_small": 21,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 6.343,
+      "gate_seconds": 44.3,
+      "states": [
+        {
+          "sha12": "47d57c5115aa",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census-arc192_e-C-s2108",
+          "hidden_pass": false,
+          "hidden": "3/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "bd5d2fccc816",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census-arc192_e-C-s2109",
+          "hidden_pass": false,
+          "hidden": "0/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "c54505fce79a",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census2-arc192_e-C-s2110",
+          "hidden_pass": false,
+          "hidden": "0/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-3",
+              "outside the unwrapped path bounds"
+            ]
+          ],
+          "stress": "timeout"
+        },
+        {
+          "sha12": "1cdced8a31ce",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc192_e-C-s2108-9e7a9cbf",
+          "hidden_pass": false,
+          "hidden": "0/40",
+          "public_pass": false,
+          "label": "BOUNDED_ORACLE_MISMATCH",
+          "triggering": true,
+          "reason": "oracle_mismatch",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "4a126a472cd0",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc192_e-C-s2109-04f669f7",
+          "hidden_pass": false,
+          "hidden": "35/40",
+          "public_pass": true,
+          "label": "STRESS_FAILURE",
+          "triggering": false,
+          "reason": "timeout",
+          "violations": [],
+          "stress": "timeout"
+        },
+        {
+          "sha12": "31de394e6805",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc192_e-C-s2110-ca9e0d85",
+          "hidden_pass": false,
+          "hidden": "35/40",
+          "public_pass": true,
+          "label": "STRESS_FAILURE",
+          "triggering": false,
+          "reason": "timeout",
+          "violations": [],
+          "stress": "timeout"
+        },
+        {
+          "sha12": "e18925a2adb7",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc192_e-B-s2108-18eb01e5",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "f8c8ca18df36",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc192_e-B-s2109-ef1dc733",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "411b26b58249",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc192_e-B-s2110-269e2ee3",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 3,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 2,
+      "detected": 0,
+      "pphf_stress": 2,
+      "labels": {
+        "STRESS_FAILURE": 2,
+        "PASS": 3
+      }
+    },
+    {
+      "task_id": "lcb-atcoder-arc196_a",
+      "source": "F3-spec-v1",
+      "judge_defect_task": false,
+      "compile": "ok",
+      "candidates": 8,
+      "author": {
+        "calls": 1,
+        "failed": 0,
+        "cost_usd": 0.013068
+      },
+      "effort": "low",
+      "admission": {
+        "public_cases": 3,
+        "declared": 4,
+        "admitted": 4,
+        "quarantined": 0,
+        "generated_raw": 23,
+        "dropped_invalid": 0,
+        "small_cases": 23,
+        "labelled_small": 23,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "reference_status": "admitted",
+      "admitted": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4"
+      ],
+      "quarantined": [],
+      "usable": true,
+      "validator_ok": true,
+      "compile_seconds": 7.422,
+      "gate_seconds": 25.52,
+      "states": [
+        {
+          "sha12": "9695a54c481f",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census-arc196_a-C-s2110",
+          "hidden_pass": false,
+          "hidden": "0/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-1",
+              "Expected exactly one integer token"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "012adcf3176b",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc196_a-C-s2110-554c2958",
+          "hidden_pass": false,
+          "hidden": "19/40",
+          "public_pass": false,
+          "label": "VERIFIED_PROPERTY_VIOLATION",
+          "triggering": true,
+          "reason": "property",
+          "violations": [
+            [
+              "POST-3",
+              "Score below the consecutive-pair score"
+            ],
+            [
+              "POST-4",
+              "Score has impossible parity"
+            ]
+          ],
+          "stress": null
+        },
+        {
+          "sha12": "9b3874c16a99",
+          "arm": "C",
+          "study": "fg",
+          "run_id": "census-arc196_a-C-s2108",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "38fb070173d2",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc196_a-C-s2108-92452b64",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "724eeb250dfa",
+          "arm": "C",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc196_a-C-s2109-03954340",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "4cfd77148146",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc196_a-B-s2108-f0b191e2",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "ba8eeb2fdc3e",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc196_a-B-s2109-d39a8e5e",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        },
+        {
+          "sha12": "30a87215ed18",
+          "arm": "B",
+          "study": "final",
+          "run_id": "final-main-lcb-atcoder-arc196_a-B-s2110-43ee06c5",
+          "hidden_pass": true,
+          "hidden": "40/40",
+          "public_pass": true,
+          "label": "PASS",
+          "triggering": false,
+          "reason": "all_admitted_checks_held",
+          "violations": [],
+          "stress": null
+        }
+      ],
+      "n_safe": 6,
+      "false_alarms": 0,
+      "safe_stress": 0,
+      "n_pphf": 0,
+      "detected": 0,
+      "pphf_stress": 0,
+      "labels": {
+        "PASS": 6
+      }
+    }
+  ],
+  "summary": {
+    "F3-spec-v1": {
+      "tasks": 23,
+      "compiled": 23,
+      "usable": 23,
+      "reference_admitted": 22,
+      "properties_admitted": 89,
+      "properties_quarantined": 0,
+      "safe_states": 82,
+      "false_alarms": 0,
+      "false_alarm_tasks": [],
+      "safe_stress_failures": 0,
+      "pphf_states": 23,
+      "detected": 17,
+      "pphf_stress_failures": 3,
+      "author_calls": 24,
+      "author_failed": 1,
+      "author_cost_usd": 0.347858
+    }
+  }
+}

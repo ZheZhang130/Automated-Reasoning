@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "154baa4a89a9ebba7a279fbb00fa586a386d885722dd9ce7e778daf3523c82c4",
+  "prompt_id": "F2-oracle-replan-v2",
+  "prompt_sha256": "bbfe4a2f884eb3066b482463b6de6e52d27af72e7fecbe46cefba74a4f527b52",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "a7014b57ed8ea534b816caba190468664f647487117e0fa2c8f5567d5d76f20b",
+  "evidence_hashes": {
+    "mode": "oracle-replan",
+    "statement_sha256": "b1691506c10afa00a25b7022b40d0571d17817babba8cbf6e87aa9c17dfc9906",
+    "plan_sha256": "0f34783bc22acda7bf1657f1bf9bb24b6600be5b91a46033188cf5761adbda5c",
+    "code_sha256": "0e2197770cfb5c6b5a01436384d3df127ad8ce4146cb9ca8fc53993fd7a7aaa0",
+    "evidence_sha256": "a1f76f91527d9c57e6f0d270ab982bb0f207ec96a487785fcc2b9deecd8acc08",
+    "static_facts_sha256": "886f4b9cf61974e17876e770fb7d6f31f819ff8fb6423560f90e451645f6b416",
+    "local_state_sha256": "c9adec43fc4043ce71ddec25d8e1dd1e1e951e00b39c13068ddef67ea9336f32"
+  },
+  "response_sha256": "1b7d63b615b367efff395f82d3a219dbce4535d6aa28b3397734d4c40b1974de",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.013672,
+  "saved_at": "2026-12-02T18:48:20Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nOn input `4; 1 2; 1 3; 1 4` (semicolons separate lines), the oracle expects `-1` because the tree has no degree-4 vertex, but the program prints `5`: L049–L052 accept the root’s three children as sufficient without checking for a parent edge. The program also diverged from the original plan at L045–L048 by storing the four-child candidate as a branch value, even though that state already uses the parent edge. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Build adjacency lists and iteratively root the tree at vertex `1`. Record a parent-before-child order and give the root parent `0`.\n2. Initialize all branch values and `best_internal` to zero. Visit vertices in reverse order. For each `vertex`, scan neighbors other than its parent, count them as `child_count`, and track the four largest branch values in descending order. Start with four zeros and insert each child value into its sorted position if it belongs in the top four, discarding the smallest.\n3. (FIX) DELETE L042–L054. For each nonroot vertex with at least three children, set `three_score` to one plus the sum of its three largest child values. Store `three_score` as its branch value and use it to update `best_internal` with the parent acting as a leaf. Otherwise leave the branch value at zero.\n4. (FIX) Independently, if `child_count` is at least four, update `best_internal` with one plus the sum of the four largest child values. This candidate uses no parent edge; never store it as a branch value.\n5. Print `-1` if `best_internal` is zero; otherwise print `3 * best_internal + 2`.\n\n## Check\n`4; 1 2; 1 3; 1 4` → `-1`, not `5`. Target: \\(O(N)\\) time and \\(O(N)\\) space.\n",
+    "response_sha256": "1b7d63b615b367efff395f82d3a219dbce4535d6aa28b3397734d4c40b1974de",
+    "messages_sha256": "a7014b57ed8ea534b816caba190468664f647487117e0fa2c8f5567d5d76f20b",
+    "usage": {
+      "prompt_tokens": 3311,
+      "completion_tokens": 705,
+      "total_tokens": 4016,
+      "prompt_tokens_details": {
+        "cached_tokens": 1038,
+        "cache_write_tokens": 2270,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 260,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.013672,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 13.94,
+    "request_id": "req_2fce6a5e23a4495c9ac727cc72398d4c",
+    "prompt_id": "F2-oracle-replan-v2",
+    "prompt_sha256": "bbfe4a2f884eb3066b482463b6de6e52d27af72e7fecbe46cefba74a4f527b52",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

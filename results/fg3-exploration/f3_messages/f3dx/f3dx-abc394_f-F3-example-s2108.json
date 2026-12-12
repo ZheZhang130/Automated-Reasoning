@@ -1,0 +1,130 @@
+{
+  "gate_first_pass": {
+    "label": "VERIFIED_PROPERTY_VIOLATION",
+    "triggering": true,
+    "reason": "property",
+    "witness": {
+      "input": "4\n1 2\n1 3\n1 4\n",
+      "kind": "property",
+      "candidate_output": "5\n",
+      "expected_output": "-1\n",
+      "violations": [
+        [
+          "POST-2",
+          "inconsistent with degree-four availability"
+        ],
+        [
+          "POST-3",
+          "invalid vertex count"
+        ],
+        [
+          "POST-4",
+          "invalid implied degree-four count"
+        ]
+      ],
+      "properties": {
+        "POST-2": "The answer is -1 if and only if every input vertex has degree less than 4.",
+        "POST-3": "A positive answer is at least 5 and at most N.",
+        "POST-4": "For a positive answer S, S-2 is divisible by 3 and (S-2)/3 does not exceed the number of input vertices of degree at least 4."
+      }
+    },
+    "counts": {
+      "small_ran": 23,
+      "stress_ran": 2,
+      "post_fail": 4,
+      "oracle_mismatch": 3,
+      "oracle_checked": 23,
+      "exit_fail": 0,
+      "stress_tle": 0,
+      "stress_re": 0,
+      "check_error": 0,
+      "unadmitted_ids": 0
+    },
+    "stress_failure": null,
+    "stress_policy": "record",
+    "candidate_sha256": "0e2197770cfb5c6b5a01436384d3df127ad8ce4146cb9ca8fc53993fd7a7aaa0",
+    "seconds": 3.812,
+    "wall_seconds": 3.828
+  },
+  "packet_1": {
+    "mode": "example",
+    "prompt_id": "F3-review-example-v1",
+    "prompt_sha256": "a449428a934d69f389f9073804600e6f240b51a23cac8cd00934ebffaed343e8",
+    "task_id": "lcb-atcoder-abc394_f",
+    "user_message": "### PROBLEM STATEMENT\n<<<DATA-3654a0a4772a9cf2\n# Alkane\n\nYou are given an undirected tree T with N vertices, numbered 1, 2, \\ldots, N. The i-th edge is an undirected edge connecting vertices A_i and B_i.\nA graph is defined to be an alkane if and only if it satisfies the following conditions:\n\n- The graph is an undirected tree.\n- Every vertex has degree 1 or 4, and there is at least one vertex of degree 4.\n\nDetermine whether there exists a subgraph of T that is an alkane, and if so, find the maximum number of vertices in such a subgraph.\n\nInput\n\nThe input is given from Standard Input in the following format:\nN\nA_1 B_1\nA_2 B_2\n\\vdots\nA_{N - 1} B_{N - 1}\n\nOutput\n\nIf there exists a subgraph of T that is an alkane, print the maximum number of vertices in such a subgraph. Otherwise, print -1.\n\nConstraints\n\n\n- 1 \\leq N \\leq 2 \\times 10^5\n- 1 \\leq A_i, B_i \\leq N\n- The given graph is an undirected tree.\n- All input values are integers.\n\nSample Input 1\n\n9\n1 2\n2 3\n3 4\n4 5\n2 6\n2 7\n3 8\n3 9\n\nSample Output 1\n\n8\n\nLet (u, v) denote an undirected edge between vertices u and v.\nA subgraph consisting of vertices 1,2,3,4,6,7,8,9 and edges (1,2),(2,3),(3,4),(2,6),(2,7),(3,8),(3,9) is an alkane.\n\nSample Input 2\n\n7\n1 2\n1 3\n2 4\n2 5\n3 6\n3 7\n\nSample Output 2\n\n-1\n\nSample Input 3\n\n15\n8 5\n2 9\n1 12\n6 11\n9 3\n15 1\n7 12\n7 13\n10 5\n6 9\n5 1\n1 9\n4 5\n6 14\n\nSample Output 3\n\n11\n\n## Submission\n\nWrite a Python 3 program that reads the input from standard input and prints\nthe answer to standard output.\nDATA-3654a0a4772a9cf2>>>\n\n### ORIGINAL IMPLEMENTATION PLAN\n<<<DATA-3654a0a4772a9cf2\n## Observations\n\n1. If an alkane has \\(I\\) degree-4 vertices and \\(L\\) leaves, the tree degree-sum formula gives \\(4I+L=2(I+L-1)\\), so it has \\(3I+2\\) vertices. Thus it suffices to maximize \\(I\\), subject to \\(I\\ge 1\\).\n2. After rooting the input tree, a selected vertex whose parent edge is used can be a leaf with no selected children, or a degree-4 vertex with exactly three selected children. Different child branches are disjoint, and any child can be used as a leaf.\n3. The degree-4 vertices of an alkane form a connected set: every intermediate vertex on a path between two of them has degree at least two and therefore has degree four. Hence there is a unique shallowest degree-4 vertex. It uses either four child edges, or three child edges and its parent edge, in which case its parent is a leaf.\n4. A parent-before-child traversal can be reversed to process every vertex after its children. Keeping only the four largest child values makes the work at each vertex linear in its number of children.\n\n## Solution sketch\n\n> After rooting the input tree, a selected vertex whose parent edge is used can be a leaf with no selected children, or a degree-4 vertex with exactly three selected children. Different child branches are disjoint, and any child can be used as a leaf.\n\n1. Root the tree at vertex \\(1\\). For each nonroot vertex, define its branch value as the maximum number of degree-4 vertices attainable in its rooted subtree when its parent edge is selected. The leaf option gives value zero. If it has at least three children, the degree-4 option gives one plus the sum of the three largest child branch values. Use the better feasible option.\n\n> The degree-4 vertices of an alkane form a connected set: every intermediate vertex on a path between two of them has degree at least two and therefore has degree four. Hence there is a unique shallowest degree-4 vertex. It uses either four child edges, or three child edges and its parent edge, in which case its parent is a leaf.\n\n2. Evaluate each vertex as the shallowest degree-4 vertex. If it has at least four children, try one plus the sum of its four largest child branch values. If it has a parent and at least three children, also try one plus the sum of its three largest child branch values, selecting its parent as a leaf and no other edge incident to that parent. Each candidate constructs a valid alkane, and every alkane is covered by one of these two cases. Keep the largest candidate.\n\n> A parent-before-child traversal can be reversed to process every vertex after its children. Keeping only the four largest child values makes the work at each vertex linear in its number of children.\n\n3. Build adjacency lists and use an iterative traversal to record parents and a parent-before-child order. Scan that order backward, computing branch values and evaluating candidates in the same pass. Track the four largest values while scanning each vertex’s children rather than sorting them. The algorithm takes \\(O(N)\\) time and \\(O(N)\\) space.\n\n> If an alkane has \\(I\\) degree-4 vertices and \\(L\\) leaves, the tree degree-sum formula gives \\(4I+L=2(I+L-1)\\), so it has \\(3I+2\\) vertices. Thus it suffices to maximize \\(I\\), subject to \\(I\\ge 1\\).\n\n4. If no candidate was found, print \\(-1\\). This covers a single-vertex tree and, more generally, any tree with no vertex of degree at least four. Otherwise, for the largest candidate \\(I\\), print \\(3I+2\\).\nDATA-3654a0a4772a9cf2>>>\n\n### CANDIDATE PROGRAM (/workspace/solution.py, passed the public tests; line-numbered)\n<<<DATA-3654a0a4772a9cf2\nL001: import sys\nL002: sys.setrecursionlimit(300000)\nL003: \nL004: def solve():\nL005:     input_data = sys.stdin.read().split()\nL006:     if not input_data:\nL007:         return\nL008:     iterator = iter(input_data)\nL009:     N = int(next(iterator))\nL010:     adj = [[] for _ in range(N + 1)]\nL011:     for _ in range(N - 1):\nL012:         u = int(next(iterator))\nL013:         v = int(next(iterator))\nL014:         adj[u].append(v)\nL015:         adj[v].append(u)\nL016: \nL017:     # Root at 1\nL018:     parent = [0] * (N + 1)\nL019:     order = []\nL020:     stack = [1]\nL021:     visited = [False] * (N + 1)\nL022:     visited[1] = True\nL023:     while stack:\nL024:         u = stack.pop()\nL025:         order.append(u)\nL026:         for v in adj[u]:\nL027:             if not visited[v]:\nL028:                 visited[v] = True\nL029:                 parent[v] = u\nL030:                 stack.append(v)\nL031: \nL032:     # Process in reverse order (bottom-up)\nL033:     branch = [0] * (N + 1)  # max degree-4 vertices in subtree when parent edge is used\nL034:     best_I = -1\nL035: \nL036:     for u in reversed(order):\nL037:         children = []\nL038:         for v in adj[u]:\nL039:             if v != parent[u]:\nL040:                 children.append(branch[v])\nL041:         children.sort(reverse=True)\nL042:         # Option 1: u is a leaf (no parent edge used for alkane)\nL043:         # Option 2: u is degree-4 with 3 children (parent edge used)\nL044:         # Option 3: u is degree-4 with 4 children (no parent edge used)\nL045:         if len(children) >= 4:\nL046:             val = 1 + sum(children[:4])\nL047:             branch[u] = val\nL048:             best_I = max(best_I, val)\nL049:         elif len(children) >= 3:\nL050:             val = 1 + sum(children[:3])\nL051:             branch[u] = val\nL052:             best_I = max(best_I, val)\nL053:         else:\nL054:             branch[u] = 0\nL055: \nL056:     if best_I == -1:\nL057:         print(-1)\nL058:     else:\nL059:         print(3 * best_I + 2)\nL060: \nL061: if __name__ == \"__main__\":\nL062:     solve()\nDATA-3654a0a4772a9cf2>>>\n\n### ADDITIONAL INPUT AND OBSERVED BEHAVIOUR\n<<<DATA-3654a0a4772a9cf2\nInput:\n4\n1 2\n1 3\n1 4\n\nProgram output:\n5\nDATA-3654a0a4772a9cf2>>>\n\n### LOCAL BUDGET\nactions_left=18; seconds_left=540.5",
+    "hashes": {
+      "mode": "example",
+      "statement_sha256": "b1691506c10afa00a25b7022b40d0571d17817babba8cbf6e87aa9c17dfc9906",
+      "plan_sha256": "0f34783bc22acda7bf1657f1bf9bb24b6600be5b91a46033188cf5761adbda5c",
+      "code_sha256": "0e2197770cfb5c6b5a01436384d3df127ad8ce4146cb9ca8fc53993fd7a7aaa0",
+      "evidence_sha256": "096401964500f4dbc09d239599ffc20393ff06f99a6260f3a688e8783d4787ea",
+      "local_state_sha256": "979b2ddf3d0989eaa3bc849c184d6105f4e7ea2087396a5f7c9b8474fad0bd84"
+    },
+    "program_clipped": false,
+    "evidence_chars": 40,
+    "messages_sha256": "acb7a78d57741941bb5d0513c1099775ae383c85b9e08e57890fd0a9da7db065"
+  },
+  "review_1": {
+    "prompt_id": "F3-review-example-v1",
+    "prompt_sha256": "a449428a934d69f389f9073804600e6f240b51a23cac8cd00934ebffaed343e8",
+    "messages_sha256": "acb7a78d57741941bb5d0513c1099775ae383c85b9e08e57890fd0a9da7db065",
+    "packet_hashes": {
+      "mode": "example",
+      "statement_sha256": "b1691506c10afa00a25b7022b40d0571d17817babba8cbf6e87aa9c17dfc9906",
+      "plan_sha256": "0f34783bc22acda7bf1657f1bf9bb24b6600be5b91a46033188cf5761adbda5c",
+      "code_sha256": "0e2197770cfb5c6b5a01436384d3df127ad8ce4146cb9ca8fc53993fd7a7aaa0",
+      "evidence_sha256": "096401964500f4dbc09d239599ffc20393ff06f99a6260f3a688e8783d4787ea",
+      "local_state_sha256": "979b2ddf3d0989eaa3bc849c184d6105f4e7ea2087396a5f7c9b8474fad0bd84"
+    },
+    "reply": {
+      "provider": "openai-api:gpt-6.2-sol",
+      "model": "gpt-6.2-sol",
+      "text": "## Verdict\nREPAIR\n\n## Diagnosis\nOn the four-vertex star with edges `1 2`, `1 3`, and `1 4`, no vertex can reach degree four, so the answer is `-1`; L049–L052 wrongly count the root as a degree-four vertex and print `5`. L045–L048 also store the four-child candidate as a branch value, even though a branch already uses its parent edge and can use only three child edges. Both errors depart from the original plan (high confidence).\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Keep the rooting, reverse traversal, and sorted child branch values in L017–L041.\n2. (FIX) DELETE L042–L054. Leave `branch[u]` at its initial zero unless `parent[u] != 0` and there are at least three children. In that case, set `branch[u]` to one plus the sum of the three largest child values and update `best_I` with it: the parent can serve as a leaf.\n3. (FIX) Independently, if there are at least four children, compute `four_candidate` as one plus the sum of the four largest child values. Update `best_I` with `four_candidate`, but do not write it to `branch[u]`.\n4. Keep the output rule in L056–L059.\n\n## Check\nMinimal input, with lines separated by semicolons: `4; 1 2; 1 3; 1 4`. Expected output: `-1`. Every vertex has degree at most three, and no smaller tree can trigger a three-child case. Target time with the retained sorting: \\(O(N\\log N)\\).\n",
+      "response_sha256": "2351d22e74e2ef41fa580e1827fb3a5f1c38188d17da12d4f1c5b94e1d367df0",
+      "messages_sha256": "acb7a78d57741941bb5d0513c1099775ae383c85b9e08e57890fd0a9da7db065",
+      "usage": {
+        "prompt_tokens": 3376,
+        "completion_tokens": 457,
+        "total_tokens": 3833,
+        "prompt_tokens_details": {
+          "cached_tokens": 1200,
+          "cache_write_tokens": 2173,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 79,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "cost_usd": 0.011322,
+      "historical_cost_usd": 0.0,
+      "cache_hit": false,
+      "seconds": 8.05,
+      "prompt_id": "F3-review-example-v1",
+      "provider_config": {
+        "kind": "openai-api",
+        "model": "gpt-6.2-sol",
+        "api_model": "gpt-6.2-sol",
+        "effort": "medium",
+        "max_completion_tokens": 6000
+      },
+      "cache_key": "37c16c70c401844043375a66b09bf24b798c1f8d33a987685f9471e771d352af"
+    },
+    "interpretation": {
+      "verdict": "REPAIR",
+      "abstained": false,
+      "defect_class": "IMPLEMENTATION",
+      "decision": "RETAIN",
+      "problems": [],
+      "flags": []
+    },
+    "delivered": true,
+    "delivered_message": "[Input review #1 after public pass] Your program passed the public tests, but an extra small valid input (saved as /workspace/.verify/f3_witness.in) raised doubt about its output. A separate, stronger model read the task, your original plan, your program, that input and your output, and wrote the review below. It has not seen any hidden tests and may be wrong; verify it against the statement and public tests. Your files, history and remaining budget are unchanged (18 actions left).\n\nDecision: RETAIN (defect: IMPLEMENTATION). The original plan strategy is sound, but the current program has implementation bugs or diverged from the plan: rewrite /workspace/solution.py cleanly to match the plan below, applying every (FIX) step and removing any flagged bad code.\n\n## Diagnosis\nOn the four-vertex star with edges `1 2`, `1 3`, and `1 4`, no vertex can reach degree four, so the answer is `-1`; L049–L052 wrongly count the root as a degree-four vertex and print `5`. L045–L048 also store the four-child candidate as a branch value, even though a branch already uses its parent edge and can use only three child edges. Both errors depart from the original plan (high confidence).\n\n## Plan to implement now\n1. Keep the rooting, reverse traversal, and sorted child branch values in L017–L041.\n2. (FIX) DELETE L042–L054. Leave `branch[u]` at its initial zero unless `parent[u] != 0` and there are at least three children. In that case, set `branch[u]` to one plus the sum of the three largest child values and update `best_I` with it: the parent can serve as a leaf.\n3. (FIX) Independently, if there are at least four children, compute `four_candidate` as one plus the sum of the four largest child values. Update `best_I` with `four_candidate`, but do not write it to `branch[u]`.\n4. Keep the output rule in L056–L059.\n\n## Check\nMinimal input, with lines separated by semicolons: `4; 1 2; 1 3; 1 4`. Expected output: `-1`. Every vertex has degree at most three, and no smaller tree can trigger a three-child case. Target time with the retained sorting: \\(O(N\\log N)\\).\n\nNext: write the complete corrected program to /workspace/solution.py using a command that ONLY writes the file. Keep the code concise and free of long explanatory comments (do not derive formulas in comments). Then run python -I /public/check.py as a separate command.",
+    "message_sha256": "2999a433266b726ecf0915aecabeeec61580dd81d07908fb106cb4cf2587999d",
+    "workspace_files": [
+      "f3_witness.in"
+    ]
+  }
+}

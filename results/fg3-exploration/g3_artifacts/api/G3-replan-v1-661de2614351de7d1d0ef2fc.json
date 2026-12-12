@@ -1,0 +1,62 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-replan",
+    "mode": "replan",
+    "prompt_id": "G3-replan-v1",
+    "prompt_sha256": "d518ca92d277da3c393c0ddf3074bf3789fd913264685dd919529d519c23d300",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "ff91c28935d5223191dbe10fdd3fc57d5fbf7c118d43aa7a32005c9e71573eec",
+    "user_message_sha256": "d1a7b7474f08887778fe8cf967e3989b3e5b5bf0bc8384eaed0e600091afe64f",
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "plan_sha256": "b936c9320fbc047d470c2d5ada5b3d69296c230bf56df2e342a0b13b893541e4",
+    "seed": 2109,
+    "draw_index": 1,
+    "candidate_sha256": "123a3f76f6f9b411bd9e629530f84e6f448600acfa030004b5be2d4e14306062",
+    "report_sha256": "5ee2b6e459f9880e73d2151ecbf82282c945fbbd5018cd9922e81053f971e8c4",
+    "budget_actions": "3/20/0/3",
+    "attempt_history_sha256": "f46a54afe7e493667b6bac2dfeb4b6ac7d0e4ab9691a55fba69a1ba0b3900140",
+    "intervention_index": 1
+  },
+  "task_id": "lcb-atcoder-abc394_e",
+  "arm": "G3-replan",
+  "seed": 2109,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T06:46:41Z",
+  "messages_sha256": "ff91c28935d5223191dbe10fdd3fc57d5fbf7c118d43aa7a32005c9e71573eec",
+  "packet_user_message_sha256": "d1a7b7474f08887778fe8cf967e3989b3e5b5bf0bc8384eaed0e600091afe64f",
+  "text_sha256": "fc82fff320574214939aabcc0b4d6517c2b7d5abc59918a343a71e06a94471cd",
+  "response_sha256": "c7fb27cf47a2ee7465b0943fd76cfcd81c79d24daaeefc9513b93dd513072470",
+  "response": {
+    "text": "## Diagnosis\nPublic case 01 (`4`, rows `ab--`, `--b-`, `---a`, `c---`) expected `0 1 2 4 / -1 0 1 -1 / 3 -1 0 1 / 1 -1 -1 0`, but produced no output: L057 raises `TypeError` because the completed state seeded at L031 supplies `None` as the label unpacked at L046. The program diverged from the original plan at L049–L069 by attempting a direct `+2` extension instead of enqueuing pending states. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. (FIX) Read the grid and build both adjacency structures at L009–L016. For each non-`-` entry at `(src, dst)`, compute `label = ord(ch) - ord('a')`, append `dst` to `adj[src][label]`, and append `(src, label)` to `incoming[dst]`.\n2. Keep `dist` initialized to `-1`, the FIFO deque, and the `visited` distance dictionary. Enqueue all `(0, i, i, None)` at distance 0 first, then each off-diagonal direct edge `(0, src, dst, None)` at distance 1. Record both `dist` and `visited` before enqueueing.\n3. (FIX) DELETE L049–L082 and rebuild the two BFS branches. Pop `(kind, left, right, needed)` and read its distance `d` from `visited`. For `kind == 0`, iterate `(prev, edge_label)` in `incoming[left]`; for each key `(1, prev, right, edge_label)` absent from `visited`, store `d + 1` and enqueue it without changing `dist`. Otherwise, iterate `nxt` in `adj[right][needed]`; if `dist[left][nxt] == -1`, set it to `d + 1`, record that distance under `(0, left, nxt, None)` in `visited`, and enqueue that key.\n4. Print `dist` in vertex order, one space-separated row per line.\n\n## Check\nRerun public case 01 and verify all four expected rows above, especially the distance `4` from vertex 1 to vertex 4. Target: \\(O(N^2+NM)\\) time for \\(M\\) edges and \\(O(N^2)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 4751,
+      "completion_tokens": 534,
+      "total_tokens": 5285,
+      "prompt_tokens_details": {
+        "cached_tokens": 1392,
+        "cache_write_tokens": 3356,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 8.3,
+    "cost_usd": 0.014842,
+    "ledger_index": 158
+  }
+}

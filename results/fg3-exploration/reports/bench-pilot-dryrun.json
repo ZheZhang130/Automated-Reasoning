@@ -1,0 +1,348 @@
+{
+  "labels": [
+    "B",
+    "C"
+  ],
+  "tasks": 13,
+  "baseline": "C",
+  "primary_family": [
+    "F-C",
+    "G-C"
+  ],
+  "completeness": {
+    "B": {
+      "cells": 39,
+      "evaluated": 0,
+      "infra": 0,
+      "tasks": 13
+    },
+    "C": {
+      "cells": 39,
+      "evaluated": 0,
+      "infra": 0,
+      "tasks": 13
+    }
+  },
+  "rates": {
+    "B": {
+      "attempt_pass_rate": null,
+      "task_mean_pass_rate": null
+    },
+    "C": {
+      "attempt_pass_rate": null,
+      "task_mean_pass_rate": null
+    }
+  },
+  "pass_at_k": {
+    "B": {
+      "pass@1": null,
+      "pass@2": null,
+      "pass@3": null
+    },
+    "C": {
+      "pass@1": null,
+      "pass@2": null,
+      "pass@3": null
+    }
+  },
+  "primary": {},
+  "secondary": {
+    "B-C": {
+      "x": "B",
+      "y": "C",
+      "tasks": 0,
+      "estimate": null
+    }
+  },
+  "sensitivity": {},
+  "discordance": {
+    "B-vs-C": {
+      "attempts": 0,
+      "rescues": 0,
+      "rescue_den_c_fail": 0,
+      "regressions": 0,
+      "regression_den_c_pass": 0,
+      "rescue_tasks": 0,
+      "regression_tasks": 0,
+      "reach_triggered": 0,
+      "reach_rate": null,
+      "delivered": 0,
+      "abstained": 0,
+      "conversion": "0/0",
+      "harm": "0/0",
+      "rescued_states": [],
+      "regressed_states": [],
+      "carried_forward": 0
+    }
+  },
+  "economics": {
+    "B": {
+      "attempts": 39,
+      "passes": 0,
+      "tasks": 13,
+      "requests_paid": 118,
+      "requests_failed": 0,
+      "requests_fresh_record": 118,
+      "cache_hits": 0,
+      "tokens_in": 108886,
+      "tokens_out": 14328,
+      "usd_own_actual": 0.361052,
+      "usd_plan_shared": 0.0,
+      "usd_spec_per_task": 0.0,
+      "usd_conservative_own": 2.166312,
+      "cold_usd_per_attempt": 0.009258,
+      "cold_usd_per_success": null,
+      "actual_amortized_usd_per_attempt": 0.009258,
+      "actual_amortized_usd_per_success": null,
+      "actual_excl_plan_usd_per_attempt": 0.009258,
+      "local_net_s_total": 467.4,
+      "local_decode_tokens": 0,
+      "gross_s_median": 10.03,
+      "gross_s_q1": 9.48,
+      "gross_s_q3": 14.485,
+      "gross_s_p95": 19.621,
+      "net_s_median": 10.03,
+      "frontier_wait_s_median": 0.0,
+      "cold_latency_s_median": 10.03,
+      "by_difficulty": {
+        "easy": {
+          "attempts": 6,
+          "passes": 0,
+          "gross_s_median": 8.645
+        },
+        "hard": {
+          "attempts": 18,
+          "passes": 0,
+          "gross_s_median": 14.885000000000002
+        },
+        "medium": {
+          "attempts": 15,
+          "passes": 0,
+          "gross_s_median": 9.58
+        }
+      }
+    },
+    "C": {
+      "attempts": 39,
+      "passes": 0,
+      "tasks": 13,
+      "requests_paid": 0,
+      "requests_failed": 0,
+      "requests_fresh_record": 0,
+      "cache_hits": 0,
+      "tokens_in": 0,
+      "tokens_out": 0,
+      "usd_own_actual": 0.0,
+      "usd_plan_shared": 0.12205,
+      "usd_spec_per_task": 0.0,
+      "usd_conservative_own": 0.0,
+      "cold_usd_per_attempt": 0.009388,
+      "cold_usd_per_success": null,
+      "actual_amortized_usd_per_attempt": 0.003129,
+      "actual_amortized_usd_per_success": null,
+      "actual_excl_plan_usd_per_attempt": 0.0,
+      "local_net_s_total": 2086.9,
+      "local_decode_tokens": 147221,
+      "gross_s_median": 15.48,
+      "gross_s_q1": 13.295,
+      "gross_s_q3": 86.68,
+      "gross_s_p95": 191.27400000000006,
+      "net_s_median": 15.48,
+      "frontier_wait_s_median": 0.0,
+      "cold_latency_s_median": 25.97,
+      "by_difficulty": {
+        "easy": {
+          "attempts": 6,
+          "passes": 0,
+          "gross_s_median": 12.375
+        },
+        "hard": {
+          "attempts": 18,
+          "passes": 0,
+          "gross_s_median": 43.815
+        },
+        "medium": {
+          "attempts": 15,
+          "passes": 0,
+          "gross_s_median": 14.08
+        }
+      }
+    }
+  },
+  "pareto": [
+    {
+      "x": "B",
+      "y": "C",
+      "axes": {
+        "accuracy": "unknown",
+        "cost_usd": "inconclusive",
+        "latency_s": "better"
+      },
+      "statement": "no dominance claim: B vs C supported only on latency_s better; inconclusive on accuracy, cost_usd",
+      "accuracy": {
+        "estimate": null,
+        "ci95": null,
+        "p_signflip": null
+      },
+      "cost_usd_per_attempt": {
+        "tasks": 13,
+        "estimate": -0.0001307179487179485,
+        "ci95": [
+          -0.0011294538461538459,
+          0.0010744961538461534
+        ]
+      },
+      "gross_latency_s": {
+        "tasks": 13,
+        "estimate": -41.52615384615384,
+        "ci95": [
+          -64.58601282051282,
+          -18.661794871794875
+        ]
+      }
+    },
+    {
+      "x": "C",
+      "y": "B",
+      "axes": {
+        "accuracy": "unknown",
+        "cost_usd": "inconclusive",
+        "latency_s": "worse"
+      },
+      "statement": "no dominance claim: C vs B supported only on latency_s worse; inconclusive on accuracy, cost_usd",
+      "accuracy": {
+        "estimate": null,
+        "ci95": null,
+        "p_signflip": null
+      },
+      "cost_usd_per_attempt": {
+        "tasks": 13,
+        "estimate": 0.0001307179487179485,
+        "ci95": [
+          -0.0010744961538461536,
+          0.0011294538461538459
+        ]
+      },
+      "gross_latency_s": {
+        "tasks": 13,
+        "estimate": 41.52615384615384,
+        "ci95": [
+          18.661794871794875,
+          64.5860128205128
+        ]
+      }
+    }
+  ],
+  "flagged_tasks": [],
+  "carried_forward_cells": 0,
+  "settings": {
+    "boot": 10000,
+    "flips": 100000,
+    "alpha": 0.05,
+    "rng_seed": 2108,
+    "exact_max_nonzero": 20,
+    "bootstrap": "stratified by difficulty, percentile"
+  },
+  "inventory": {
+    "pilot-c": {
+      "scheduled": 39,
+      "with_result": 39,
+      "evaluated": 0,
+      "pending": [],
+      "awaiting_eval": [
+        "pilot-c-abc356_a-C-s2108",
+        "pilot-c-abc356_a-C-s2109",
+        "pilot-c-abc356_a-C-s2110",
+        "pilot-c-abc357_d-C-s2108",
+        "pilot-c-abc357_d-C-s2109",
+        "pilot-c-abc357_d-C-s2110",
+        "pilot-c-abc359_c-C-s2108",
+        "pilot-c-abc359_c-C-s2109",
+        "pilot-c-abc359_c-C-s2110",
+        "pilot-c-abc360_c-C-s2108",
+        "pilot-c-abc360_c-C-s2109",
+        "pilot-c-abc360_c-C-s2110",
+        "pilot-c-abc360_d-C-s2108",
+        "pilot-c-abc360_d-C-s2109",
+        "pilot-c-abc360_d-C-s2110",
+        "pilot-c-abc361_a-C-s2108",
+        "pilot-c-abc361_a-C-s2109",
+        "pilot-c-abc361_a-C-s2110",
+        "pilot-c-abc363_d-C-s2108",
+        "pilot-c-abc363_d-C-s2109",
+        "pilot-c-abc363_d-C-s2110",
+        "pilot-c-abc366_f-C-s2108",
+        "pilot-c-abc366_f-C-s2109",
+        "pilot-c-abc366_f-C-s2110",
+        "pilot-c-abc370_e-C-s2108",
+        "pilot-c-abc370_e-C-s2109",
+        "pilot-c-abc370_e-C-s2110",
+        "pilot-c-abc372_f-C-s2108",
+        "pilot-c-abc372_f-C-s2109",
+        "pilot-c-abc372_f-C-s2110",
+        "pilot-c-arc181_b-C-s2108",
+        "pilot-c-arc181_b-C-s2109",
+        "pilot-c-arc181_b-C-s2110",
+        "pilot-c-arc182_d-C-s2108",
+        "pilot-c-arc182_d-C-s2109",
+        "pilot-c-arc182_d-C-s2110",
+        "pilot-c-arc182_e-C-s2108",
+        "pilot-c-arc182_e-C-s2109",
+        "pilot-c-arc182_e-C-s2110"
+      ],
+      "incomplete_dirs": []
+    },
+    "pilot-b": {
+      "scheduled": 39,
+      "with_result": 39,
+      "evaluated": 0,
+      "pending": [],
+      "awaiting_eval": [
+        "pilot-b-abc356_a-B-s2108",
+        "pilot-b-abc356_a-B-s2109",
+        "pilot-b-abc356_a-B-s2110",
+        "pilot-b-abc357_d-B-s2108",
+        "pilot-b-abc357_d-B-s2109",
+        "pilot-b-abc357_d-B-s2110",
+        "pilot-b-abc359_c-B-s2108",
+        "pilot-b-abc359_c-B-s2109",
+        "pilot-b-abc359_c-B-s2110",
+        "pilot-b-abc360_c-B-s2108",
+        "pilot-b-abc360_c-B-s2109",
+        "pilot-b-abc360_c-B-s2110",
+        "pilot-b-abc360_d-B-s2108",
+        "pilot-b-abc360_d-B-s2109",
+        "pilot-b-abc360_d-B-s2110",
+        "pilot-b-abc361_a-B-s2108",
+        "pilot-b-abc361_a-B-s2109",
+        "pilot-b-abc361_a-B-s2110",
+        "pilot-b-abc363_d-B-s2108",
+        "pilot-b-abc363_d-B-s2109",
+        "pilot-b-abc363_d-B-s2110",
+        "pilot-b-abc366_f-B-s2108",
+        "pilot-b-abc366_f-B-s2109",
+        "pilot-b-abc366_f-B-s2110",
+        "pilot-b-abc370_e-B-s2108",
+        "pilot-b-abc370_e-B-s2109",
+        "pilot-b-abc370_e-B-s2110",
+        "pilot-b-abc372_f-B-s2108",
+        "pilot-b-abc372_f-B-s2109",
+        "pilot-b-abc372_f-B-s2110",
+        "pilot-b-arc181_b-B-s2108",
+        "pilot-b-arc181_b-B-s2109",
+        "pilot-b-arc181_b-B-s2110",
+        "pilot-b-arc182_d-B-s2108",
+        "pilot-b-arc182_d-B-s2109",
+        "pilot-b-arc182_d-B-s2110",
+        "pilot-b-arc182_e-B-s2108",
+        "pilot-b-arc182_e-B-s2109",
+        "pilot-b-arc182_e-B-s2110"
+      ],
+      "incomplete_dirs": []
+    }
+  },
+  "batches": [
+    "pilot-c",
+    "pilot-b"
+  ]
+}

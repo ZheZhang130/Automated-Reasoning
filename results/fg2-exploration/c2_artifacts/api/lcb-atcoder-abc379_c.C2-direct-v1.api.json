@@ -1,0 +1,59 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-abc379_c",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "8fcce3a2fbaacc142b0a1ab1596f4ce85590a0a45a5e67a5f5270e5eccc67028",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "messages_sha256": "93c3160eb044b7ab09bf6a3b5b6f4c35d58623ef65ed3ccd3e635e72abc9680d",
+  "user_message_sha256": "e3e0f7f5241b76fda3bfddfee36bc36f12353b4f57111214902dddd81ccb1a7b",
+  "binding": {
+    "schema": "c2-binding-v2",
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "8fcce3a2fbaacc142b0a1ab1596f4ce85590a0a45a5e67a5f5270e5eccc67028",
+    "messages_sha256": "93c3160eb044b7ab09bf6a3b5b6f4c35d58623ef65ed3ccd3e635e72abc9680d",
+    "user_message_sha256": "e3e0f7f5241b76fda3bfddfee36bc36f12353b4f57111214902dddd81ccb1a7b"
+  },
+  "text": "## Key observations\n- A solution exists exactly when there are \\(N\\) stones in total and every prefix of \\(k\\) cells initially contains at least \\(k\\) stones: shortages cannot be filled from the right, while surpluses can be passed rightward in a left-to-right sweep.\n- Between occupied cells, the prefix stone count stays constant, so only the prefix ending just before each occupied cell needs checking, plus the total at \\(N\\).\n- Every move increases the sum of stone positions by exactly one, so all successful sequences use the same number of moves.\n\n## Plan to implement now\n1. Read all whitespace-separated integers from standard input. The first two are `N` and `M`, the next `M` are positions, and the final `M` are counts. Pair each position with its corresponding count and sort the pairs by position.\n2. Initialize `stones_seen = 0` and `initial_sum = 0`. Traverse the sorted pairs once. For each `(position, count)`, if `stones_seen < position - 1`, print `-1` and stop. Otherwise add `count` to `stones_seen` and `position * count` to `initial_sum`.\n3. After the loop, if `stones_seen != N`, print `-1` and stop. Otherwise compute `target_sum = N * (N + 1) // 2` and print `target_sum - initial_sum` as a single decimal integer.\n4. Use Python integers throughout. The algorithm takes \\(O(M\\log M)\\) time and \\(O(M)\\) space; it never iterates over all \\(N\\) cells.\n\n## Check\n- Sample 1: The prefix checks pass and the total is 5. The answer is \\(15-(1\\cdot3+4\\cdot2)=4\\).\n- Sample 2: Before cell 8, only 6 stones cover 7 cells, so the answer is `-1`.\n- The solution must avoid scanning up to \\(2\\times10^9\\) cells; \\(O(M\\log M)\\) time handles the sparse input.",
+  "text_sha256": "da345547b3999c1a0b98fae8386a9c95685fe87e524fb7cd48f3a07d147ef24b",
+  "response_sha256": "16dbc207e7b791d1fbacbbffdf77c7517329fe6d8921b5589f1c1854034e5d6f",
+  "word_count": 282,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1015,
+    "completion_tokens": 445,
+    "total_tokens": 1460,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 7.75,
+  "cost_usd": 0.00648,
+  "request_id": "req_5a8d449361e845b683db55bc85c3aa5e",
+  "ledger_index": 88,
+  "created_utc": "2026-12-02T21:06:46Z"
+}

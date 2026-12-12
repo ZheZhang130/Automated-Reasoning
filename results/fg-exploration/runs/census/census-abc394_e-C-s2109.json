@@ -1,0 +1,163 @@
+{
+  "run_id": "census-abc394_e-C-s2109",
+  "task_id": "lcb-atcoder-abc394_e",
+  "arm": "C",
+  "condition": "C",
+  "state_id": "G:abc394_e@2109",
+  "seed": 2109,
+  "batch": "census",
+  "exit_status": "action_limit",
+  "raw_exit_status": "ActionLimit",
+  "submission_sha256": "51cfa8ef3511ee565a616bc08b5db65c5b20b422a96eae41d3a57673e8f389b6",
+  "n_actions": 20,
+  "n_repairs": 2,
+  "wall_seconds": 190.39,
+  "local_coding_seconds": 189.78,
+  "local_coding_seconds_net": 189.78,
+  "frontier_wait_seconds": null,
+  "verification_seconds": null,
+  "format_errors": 1,
+  "model_calls": 21,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "public_trace": [
+    {
+      "action": 3,
+      "status": "candidate_failure",
+      "verdict": "RE",
+      "passed": 0,
+      "total": 2,
+      "sha": "123a3f76f6f9"
+    },
+    {
+      "action": 5,
+      "status": "candidate_failure",
+      "verdict": "RE",
+      "passed": 0,
+      "total": 2,
+      "sha": "123a3f76f6f9"
+    },
+    {
+      "action": 7,
+      "status": "candidate_failure",
+      "verdict": "RE",
+      "passed": 0,
+      "total": 2,
+      "sha": "123a3f76f6f9"
+    },
+    {
+      "action": 9,
+      "status": "candidate_failure",
+      "verdict": "RE",
+      "passed": 0,
+      "total": 2,
+      "sha": "123a3f76f6f9"
+    },
+    {
+      "action": 11,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 2,
+      "sha": "389a924de14e"
+    },
+    {
+      "action": 13,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 2,
+      "sha": "51cfa8ef3511"
+    },
+    {
+      "action": 15,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 2,
+      "sha": "51cfa8ef3511"
+    },
+    {
+      "action": 17,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 2,
+      "sha": "51cfa8ef3511"
+    },
+    {
+      "action": 19,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 2,
+      "sha": "51cfa8ef3511"
+    }
+  ],
+  "guidance": null,
+  "interface": null,
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "final-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 18.25,
+    "cost_usd": 0.013156,
+    "word_count": 635,
+    "created_utc": "2026-11-25T05:45:51Z",
+    "artifact": "E:\\CSC2108Local\\fg-study\\guidance\\final-plans\\lcb-atcoder-abc394_e.plan-v1.api.json",
+    "artifact_sha256": "6284d11b8201f57e308559a3360b88b2e1a9bfcbf6faf259fae8f72f3e497839",
+    "usage": {
+      "prompt_tokens": 843,
+      "completion_tokens": 1147,
+      "total_tokens": 1990,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 257,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "80b5bcf697e11ddf83679ff6df05186d58006e40",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256": {
+      "__init__.py": "4c98d4e7b41706b232d9210acf24794eb85b6c4c997cfd48a44190f6e2e90fc8",
+      "__main__.py": "c38a6c5992d992646f6a9dc50aa3fee3ee3d3f6bb7190df7ab7f60403d982b3e",
+      "analyze_fg.py": "747d99b19c99514fbe96d1c7eefc65a6efa6051cc13f30be8a0188987bbf6dc6",
+      "author_banks.py": "c7231468656281302ae7accc0f2246b80526928315aa352bf96a291d05255409",
+      "cohort.py": "4838ef4792b8b230f826e35ec67818e13704a1f7e63a40e5ed65ca4ffd419dae",
+      "f_lean.py": "80beebddd1ea7478b707ee75b5dfe621a30dad1259f50ae46f1be87da104cecc",
+      "f_offline.py": "dc053924443ba378e7c6dfd9a1b3b9fecf7208cff0ed69f6f1ed52793b0cd0c7",
+      "f_verify.py": "1095560301f59b0922cffe64ecd8648ea81e44013590e76f69c0d2f14f7bc20e",
+      "g_replan.py": "f794f1bc142882ea27cd0fff1de6e7b5c5314d9c5778370465499b4e88455d9b",
+      "ledger_fg.py": "11381a9355dc22aebd558aa1bada3a28b54d016f5e57c9df491f21ea842b9b73",
+      "plan_runs.py": "bd2b10a3904bcb95c630492e71a81d0f2a8fe219404a85599935df126ae00ac6",
+      "report_fg.py": "9b3a3a44d5a9f15edcdbd2eca5d288743cfa3db8d1c82b81ae1fe302238b975b",
+      "runner_fg.py": "71c8fc0dd46c7dce104c08f696ed054e494e2f03b6439a08b33548aec13df001",
+      "test_f_verify.py": "ca7b3e8e0534006ffb90d98b343b89562dc97b1ccfddc1d0af41d74012f5feda",
+      "test_g_and_ledger.py": "05db0ce8d2259db5d524d6083c4e7711ae75addd62a8b8e22613d9094237a77c",
+      "test_integration_runner.py": "426ac2c65209f39e198c42ab70cc3a1289b910b373f2d3f0acd035d69bac76b8"
+    }
+  },
+  "hidden": {
+    "status": "candidate_failure",
+    "passed": 14,
+    "total": 40,
+    "verdict_counts": {
+      "WA": 26,
+      "AC": 14
+    },
+    "submission_sha256": "51cfa8ef3511ee565a616bc08b5db65c5b20b422a96eae41d3a57673e8f389b6"
+  }
+}

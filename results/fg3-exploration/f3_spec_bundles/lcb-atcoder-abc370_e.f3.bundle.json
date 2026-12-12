@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc370_e",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "681e6c780670928d8e3c967e76b619e650323969392c90d08cf2f70f6eb9cd3c",
+  "messages_sha256": "07e3223faf4c89535db01361efab18ade32441b8c02f15e76aa64b4224f0fe47",
+  "properties_md": "POST-1: The output contains exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: The printed integer lies in [0, 998244352].\nPOST-3: The printed integer is at most 2^(N−1), the total number of divisions.",
+  "properties": {
+    "POST-1": "The output contains exactly one decimal integer token, with optional surrounding whitespace.",
+    "POST-2": "The printed integer lies in [0, 998244352].",
+    "POST-3": "The printed integer is at most 2^(N−1), the total number of divisions."
+  },
+  "properties_sha256": "90cecce73f6c7cccf1f3421d34eabd9f499bf8e92716ab68c9fc066994504737",
+  "module_code": "import random\nimport re\n\nMOD = 998244353\nINT = r\"[+-]?[0-9]+\"\n\ndef _integer(token):\n    if re.fullmatch(INT, token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 16:\n        return None\n    return (-1 if token.startswith(\"-\") else 1) * int(digits or \"0\")\n\ndef _read(inp):\n    lines = inp.splitlines()\n    if len(lines) != 2:\n        return None\n    header = lines[0].split()\n    if len(header) != 2:\n        return None\n    n, k = map(_integer, header)\n    if n is None or k is None or not (1 <= n <= 200000 and abs(k) <= 10**15):\n        return None\n    tokens = lines[1].split()\n    if len(tokens) != n:\n        return None\n    a = list(map(_integer, tokens))\n    if any(x is None or abs(x) > 10**9 for x in a):\n        return None\n    return k, a\n\ndef validate_input(inp: str) -> bool:\n    return _read(inp) is not None\n\ndef _text(k, a):\n    return f\"{len(a)} {k}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [\n        (0, [0]),\n        (10**15, [-10**9]),\n        (-10**15, [10**9, 10**9]),\n        (0, [0, 0, 0, 0, 0, 0]),\n        (0, [1, -1, 1, -1, 1, -1]),\n        (2, [1, 1, 1, 1]),\n    ]\n    cases = []\n    for i in range(n):\n        if i < len(fixed):\n            k, a = fixed[i]\n        else:\n            a = [rng.randint(-4, 4) for _ in range(rng.randint(1, 6))]\n            if rng.randrange(2):\n                left = rng.randrange(len(a))\n                right = rng.randrange(left + 1, len(a) + 1)\n                k = sum(a[left:right])\n            else:\n                k = rng.randint(-12, 12)\n        cases.append(_text(k, a))\n    return cases\n\ndef gen_stress(seed: int) -> list[str]:\n    return [_text(0, [0] * 200000), _text(10**15, [10**9] * 200000)]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    if len(tokens) != 1 or re.fullmatch(INT, tokens[0]) is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    token = tokens[0]\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    value = _integer(token)\n    errors = []\n    if value is None or not 0 <= value < MOD:\n        errors.append((\"POST-2\", \"not a canonical residue\"))\n    data = _read(inp)\n    if data is not None and not token.startswith(\"-\"):\n        bound = 1 << (len(data[1]) - 1)\n        magnitude = digits or \"0\"\n        if len(magnitude) <= 16:\n            too_large = int(magnitude) > bound\n        elif len(magnitude) > len(data[1]):\n            too_large = True\n        else:\n            acc = 0\n            for i in range(0, len(magnitude), 9):\n                chunk = magnitude[i:i + 9]\n                acc = acc * 10**len(chunk) + int(chunk)\n                if acc > bound:\n                    break\n            too_large = acc > bound\n        if too_large:\n            errors.append((\"POST-3\", \"exceeds the total number of divisions\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    data = _read(inp)\n    if data is None or len(data[1]) > 12:\n        return None\n    k, a = data\n    n = len(a)\n    count = 0\n    for mask in range(1 << (n - 1)):\n        cuts = [0] + [i for i in range(1, n) if mask & (1 << (i - 1))] + [n]\n        if all(sum(a[l:r]) != k for l, r in zip(cuts, cuts[1:])):\n            count += 1\n    return f\"{count % MOD}\\n\"\n",
+  "module_sha256": "2b748c78972170067e2b877730eb595302e822f061cec8ca2144de3a2f233405",
+  "raw_response_sha256": "0951784f7fd11d76856ab114bc4ac21b9779ab33e6113f9997c865d1f1eeb716",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1204,
+    "completion_tokens": 1099,
+    "total_tokens": 2303,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1201,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.013398,
+  "historical_cost_usd": 0.013398,
+  "seconds": 13.907,
+  "authored_at": "2026-12-09T16:34:01Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one decimal integer token, with optional surrounding whitespace.\nPOST-2: The printed integer lies in [0, 998244352].\nPOST-3: The printed integer is at most 2^(N−1), the total number of divisions.\n\n## Module\n```python\nimport random\nimport re\n\nMOD = 998244353\nINT = r\"[+-]?[0-9]+\"\n\ndef _integer(token):\n    if re.fullmatch(INT, token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    if len(digits) > 16:\n        return None\n    return (-1 if token.startswith(\"-\") else 1) * int(digits or \"0\")\n\ndef _read(inp):\n    lines = inp.splitlines()\n    if len(lines) != 2:\n        return None\n    header = lines[0].split()\n    if len(header) != 2:\n        return None\n    n, k = map(_integer, header)\n    if n is None or k is None or not (1 <= n <= 200000 and abs(k) <= 10**15):\n        return None\n    tokens = lines[1].split()\n    if len(tokens) != n:\n        return None\n    a = list(map(_integer, tokens))\n    if any(x is None or abs(x) > 10**9 for x in a):\n        return None\n    return k, a\n\ndef validate_input(inp: str) -> bool:\n    return _read(inp) is not None\n\ndef _text(k, a):\n    return f\"{len(a)} {k}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [\n        (0, [0]),\n        (10**15, [-10**9]),\n        (-10**15, [10**9, 10**9]),\n        (0, [0, 0, 0, 0, 0, 0]),\n        (0, [1, -1, 1, -1, 1, -1]),\n        (2, [1, 1, 1, 1]),\n    ]\n    cases = []\n    for i in range(n):\n        if i < len(fixed):\n            k, a = fixed[i]\n        else:\n            a = [rng.randint(-4, 4) for _ in range(rng.randint(1, 6))]\n            if rng.randrange(2):\n                left = rng.randrange(len(a))\n                right = rng.randrange(left + 1, len(a) + 1)\n                k = sum(a[left:right])\n            else:\n                k = rng.randint(-12, 12)\n        cases.append(_text(k, a))\n    return cases\n\ndef gen_stress(seed: int) -> list[str]:\n    return [_text(0, [0] * 200000), _text(10**15, [10**9] * 200000)]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    if len(tokens) != 1 or re.fullmatch(INT, tokens[0]) is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    token = tokens[0]\n    digits = token.lstrip(\"+-\").lstrip(\"0\")\n    value = _integer(token)\n    errors = []\n    if value is None or not 0 <= value < MOD:\n        errors.append((\"POST-2\", \"not a canonical residue\"))\n    data = _read(inp)\n    if data is not None and not token.startswith(\"-\"):\n        bound = 1 << (len(data[1]) - 1)\n        magnitude = digits or \"0\"\n        if len(magnitude) <= 16:\n            too_large = int(magnitude) > bound\n        elif len(magnitude) > len(data[1]):\n            too_large = True\n        else:\n            acc = 0\n            for i in range(0, len(magnitude), 9):\n                chunk = magnitude[i:i + 9]\n                acc = acc * 10**len(chunk) + int(chunk)\n                if acc > bound:\n                    break\n            too_large = acc > bound\n        if too_large:\n            errors.append((\"POST-3\", \"exceeds the total number of divisions\"))\n    return errors\n\ndef reference_small(inp: str) -> str | None:\n    data = _read(inp)\n    if data is None or len(data[1]) > 12:\n        return None\n    k, a = data\n    n = len(a)\n    count = 0\n    for mask in range(1 << (n - 1)):\n        cuts = [0] + [i for i in range(1, n) if mask & (1 << (i - 1))] + [n]\n        if all(sum(a[l:r]) != k for l, r in zip(cuts, cuts[1:])):\n            count += 1\n    return f\"{count % MOD}\\n\"\n```\n"
+}

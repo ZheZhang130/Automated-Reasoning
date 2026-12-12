@@ -1,0 +1,313 @@
+{
+  "run_id": "pilot-gv1-abc370_e-G2-replan-s2108",
+  "task_id": "lcb-atcoder-abc370_e",
+  "arm": "G2-replan",
+  "condition": "G2",
+  "state_id": "P3:abc370_e@2108",
+  "cohort": "fg3-pilot-v1",
+  "seed": 2108,
+  "batch": "pilot-gv1",
+  "exit_status": "repair_limit",
+  "raw_exit_status": "RepairLimit",
+  "submission_sha256": "e4c08d77fc05d197d0e8d2b570d6a1b89e9da8ed91878749bcef5afccbcd4071",
+  "n_actions": 9,
+  "n_repairs": 3,
+  "public_attempts": 4,
+  "format_errors": 0,
+  "model_calls": 9,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": "inject-v1",
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T18:07:23Z",
+  "finished_utc": "2026-12-09T18:08:16Z",
+  "wall_seconds": 52.77,
+  "elapsed_seconds": 51.9059999999954,
+  "local_coding_seconds": 52.09,
+  "local_coding_seconds_net": 46.37,
+  "frontier_wait_seconds": 5.719,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "501d094f4b84"
+    },
+    {
+      "action": 4,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "56ab58b78d4a"
+    },
+    {
+      "action": 6,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "f7483ea538b5"
+    },
+    {
+      "action": 8,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "e4c08d77fc05"
+    }
+  ],
+  "guidance": {
+    "kind": "g2:replan",
+    "trigger_policy": "strict",
+    "triggered": true,
+    "requested": true,
+    "delivered": true,
+    "delivered_count": 1,
+    "trigger_model_call_index": 2,
+    "trigger_model_call_indices": [
+      2
+    ],
+    "decision": "RETAIN",
+    "defect_class": "IMPLEMENTATION",
+    "error": null
+  },
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "fg3-pilot-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "681e6c780670928d8e3c967e76b619e650323969392c90d08cf2f70f6eb9cd3c",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 9.36,
+    "cost_usd": 0.008508,
+    "word_count": 493,
+    "created_utc": "2026-12-09T04:47:17Z",
+    "artifact": "<STUDY>\\guidance\\pilot-plans-fg3\\lcb-atcoder-abc370_e.plan-v1.api.json",
+    "artifact_sha256": "c890acd53ca06bbc86a739f94cb5e910568b4d0dadc25e88fcea8022ae4507dc",
+    "usage": {
+      "prompt_tokens": 649,
+      "completion_tokens": 721,
+      "total_tokens": 1370,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "36f1a69d7d33607cec18ff3b6e421cc294a2ae91",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "cc28b7b8bbed610715d2a9c8f589c197bfe6977993e5971858fdb7d1bc3f0bcb",
+    "fg_sha256_files": 65
+  },
+  "inference": {
+    "calls_captured": 9,
+    "prompt_eval_count": 29224,
+    "eval_count": 2800,
+    "prompt_eval_duration": 1947926000,
+    "eval_duration": 26279845000,
+    "load_duration": 3107698900
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 9,
+      "prompt_tokens": 29224,
+      "completion_tokens": 2800,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 1,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.010564,
+      "cache_hits": 0
+    }
+  },
+  "g": {
+    "assigned": true,
+    "version": "g2-v1",
+    "mode": "replan",
+    "trigger_policy": "strict",
+    "max_interventions": 1,
+    "prompt_id": "G2-replan-v1",
+    "prompt_sha256": "0a4bc7c3e8b6a7cf3d5021f414306e0014207f8c35b748db52c49ba1674d1cae",
+    "delivery_sha256": "1b4fb75d44fa4880a456fe5476718bc7ef86ff142e743731612158199d3e5b3b",
+    "provider": "cached:openai-api",
+    "trigger_observed": true,
+    "trigger_reason": "qualifying:WA",
+    "trigger_model_call_index": 2,
+    "trigger_model_call_indices": [
+      2
+    ],
+    "frontier_requested": true,
+    "frontier_returned": true,
+    "delivered": true,
+    "delivered_count": 1,
+    "cache_hits": 0,
+    "fresh_requests": 1,
+    "new_spend_usd": 0.010564,
+    "replayed_historical_cost_usd": 0.0,
+    "error": null,
+    "error_category": null,
+    "frontier_wait_seconds": 5.719,
+    "later_public_failures": 3,
+    "decision": "RETAIN",
+    "defect_class": "IMPLEMENTATION",
+    "deferred_stall_skips": [],
+    "interventions": [
+      {
+        "index": 1,
+        "trigger_reason": "qualifying:WA",
+        "trigger_action": 2,
+        "trigger_verdict": "WA",
+        "trigger_candidate_sha256": "501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30",
+        "last_judged_sha256": "501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30",
+        "current_sha256": "501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30",
+        "trigger_model_call_index": 2,
+        "actions_left": 18,
+        "frontier_requested": true,
+        "frontier_returned": true,
+        "cache_hit": false,
+        "fresh_request": true,
+        "new_spend_usd": 0.010564,
+        "replayed_historical_cost_usd": 0.0,
+        "delivered": true,
+        "decision": "RETAIN",
+        "defect_class": "IMPLEMENTATION",
+        "error": null,
+        "error_category": null,
+        "frontier_wait_seconds": 5.719,
+        "requested_utc": "2026-12-09T18:07:37Z",
+        "raw_sha256": "fa2ae7fef5bb4d0f7187737ec00af02a757862249794a4889e679e0c1657f9f1",
+        "raw_words": 217,
+        "body_sha256": "0bd6888cfd9938fc1f4f7aebb431c3a5aca6c1da9efc36c3b31c576fddda8c2c",
+        "body_words": 250,
+        "soft_code_flags": [],
+        "delivered_utc": "2026-12-09T18:07:43Z",
+        "message_sha256": "8f2a865eaa36808d9030e8b02e77c5f93bcb8c1da491e34ef6b94f1a24857c78",
+        "message_words": 366,
+        "delivered_message_index": 6,
+        "delivered_after_action": 2,
+        "response": {
+          "provider": "openai-api",
+          "model": "gpt-6.2-sol",
+          "observed_model": "gpt-6.2-sol",
+          "reasoning_effort": "medium",
+          "usage": {
+            "prompt_tokens": 3332,
+            "completion_tokens": 390,
+            "total_tokens": 3722,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 3329,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "latency_seconds": 5.69,
+          "cost_usd": 0.010564,
+          "ledger_index": 342,
+          "cache_hit": false,
+          "fresh_request": true,
+          "new_spend_usd": 0.010564,
+          "original_cost_usd": null,
+          "response_sha256": "7272c33b253834d6d1d879a35f8201799f593fa914820933129705c2d3c45886"
+        },
+        "packet_messages_sha256": "aeef7b6f38c809f190d78fd07380d4fa0020c3a31b518a806a4d53614fd53b39"
+      }
+    ],
+    "trigger_action": 2,
+    "trigger_utc": "2026-12-09T18:07:37Z",
+    "local_seconds_left_at_trigger": 586.56,
+    "actions_left_at_trigger": 18,
+    "repairs_used_at_trigger": 0,
+    "trigger_candidate_sha256": "501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30",
+    "trigger_verdict": "WA",
+    "requested_utc": "2026-12-09T18:07:37Z",
+    "raw_sha256": "fa2ae7fef5bb4d0f7187737ec00af02a757862249794a4889e679e0c1657f9f1",
+    "raw_words": 217,
+    "body_sha256": "0bd6888cfd9938fc1f4f7aebb431c3a5aca6c1da9efc36c3b31c576fddda8c2c",
+    "body_words": 250,
+    "soft_code_flags": [],
+    "delivered_utc": "2026-12-09T18:07:43Z",
+    "message_sha256": "8f2a865eaa36808d9030e8b02e77c5f93bcb8c1da491e34ef6b94f1a24857c78",
+    "message_words": 366,
+    "delivered_message_index": 6,
+    "delivered_after_action": 2,
+    "assistant_messages_after": 7,
+    "local_actions_after": 7,
+    "public_tests_after": 3,
+    "candidate_changed_after": true,
+    "distinct_candidates_after": 4,
+    "public_pass_after": false,
+    "response": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "observed_model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "usage": {
+        "prompt_tokens": 3332,
+        "completion_tokens": 390,
+        "total_tokens": 3722,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 3329,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "latency_seconds": 5.69,
+      "cost_usd": 0.010564,
+      "ledger_index": 342,
+      "cache_hit": false,
+      "fresh_request": true,
+      "new_spend_usd": 0.010564,
+      "original_cost_usd": null,
+      "response_sha256": "7272c33b253834d6d1d879a35f8201799f593fa914820933129705c2d3c45886"
+    },
+    "packet_messages_sha256": "aeef7b6f38c809f190d78fd07380d4fa0020c3a31b518a806a4d53614fd53b39",
+    "n_observations": 4
+  },
+  "hidden": {
+    "status": "candidate_failure",
+    "passed": 0,
+    "total": 25,
+    "verdict_counts": {
+      "WA": 25
+    },
+    "submission_sha256": "e4c08d77fc05d197d0e8d2b570d6a1b89e9da8ed91878749bcef5afccbcd4071",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T18:41:22Z"
+  }
+}

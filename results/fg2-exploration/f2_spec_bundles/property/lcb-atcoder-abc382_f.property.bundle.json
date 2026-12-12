@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc382_f",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "2f40e345f9f1f329fb0cb8b4dd21767ce3821d21ea3ead3e65066139d4e7a56b",
+  "messages_sha256": "8d279ecdd3fccc262873c9c1b43b86814671fd19fc3bf68821c6639245b9e67f",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_f8571d2beaff4debb0fd05662ef7f67e",
+  "usage": {
+    "prompt_tokens": 1771,
+    "completion_tokens": 1354,
+    "total_tokens": 3125,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1768,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.017082,
+  "historical_cost_usd": 0.017082,
+  "seconds": 16.469,
+  "authored_at": "2026-12-03T00:21:05Z",
+  "contract_md": "POST-1: Output exactly N lines, each containing one integer, in bar-number order.\nPOST-2: Each reported row lies in [R_i, H], and bars whose column intervals intersect retain their strict initial vertical order.\nPOST-3: Every bar above row H has a bar immediately below it with an intersecting column interval.\nPOST-4: A bar with no initially lower bar intersecting its column interval finishes at H; when W = 1, the bars occupy the bottom N rows in their initial vertical order.\nPOST-5: The submission must handle legal inputs up to H = W = N = 200000 within two seconds.",
+  "contract_sha256": "000939158bb379fdb0ce6fcfa323549af9a0c3425bb7c880e836e1c637dec417",
+  "module_code": "import random\nimport re\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if len(tokens) < 3 or any(not re.fullmatch(r\"[+-]?[0-9]+\", t) for t in tokens):\n        return False\n    values = [int(t.lstrip(\"+-\").lstrip(\"0\")[:7] or \"0\") *\n              (-1 if t.startswith(\"-\") else 1) for t in tokens]\n    h, w, n = values[:3]\n    if not (1 <= h <= 200000 and 1 <= w <= 200000 and\n            1 <= n <= 200000 and len(values) == 3 + 3 * n):\n        return False\n    bars = sorted(zip(values[3::3], values[4::3], values[5::3]))\n    prev, end = 0, 0\n    for r, c, l in bars:\n        if not (1 <= r <= h and 1 <= c <= w and 1 <= l <= w - c + 1):\n            return False\n        if r == prev and c <= end:\n            return False\n        prev, end = r, c + l - 1\n    return True\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\"1 1 1\\n1 1 1\\n\", \"200000 200000 1\\n1 1 200000\\n\",\n             \"1 200000 1\\n1 200000 1\\n\", \"8 1 3\\n4 1 1\\n1 1 1\\n8 1 1\\n\",\n             \"1 6 3\\n1 5 2\\n1 1 2\\n1 3 2\\n\",\n             \"5 4 4\\n1 1 4\\n3 1 2\\n3 3 2\\n5 2 2\\n\"]\n    while len(cases) < n:\n        h, w = rng.randint(1, 8), rng.randint(1, 8)\n        starts = [(r, c) for r in range(1, h + 1) for c in range(1, w + 1)]\n        bars = []\n        target = rng.randint(1, min(8, h * w))\n        while starts and len(bars) < target:\n            r, c = rng.choice(starts)\n            end = c\n            while (r, end + 1) in starts:\n                end += 1\n            l = rng.randint(1, end - c + 1)\n            bars.append((r, c, l))\n            starts = [(a, b) for a, b in starts if a != r or not c <= b < c + l]\n        cases.append(f\"{h} {w} {len(bars)}\\n\" +\n                     \"\".join(f\"{r} {c} {l}\\n\" for r, c, l in bars))\n    return cases[:n]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    indices = list(range(1, 200001))\n    rng.shuffle(indices)\n    header = \"200000 200000 200000\\n\"\n    return [header + \"\".join(f\"{i} 1 200000\\n\" for i in indices),\n            header + \"\".join(f\"1 {i} 1\\n\" for i in indices)]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return []\n    h, w, n, *data = [int(t.lstrip(\"+-\").lstrip(\"0\")) for t in inp.split()]\n    lines = out.splitlines()\n    if len(lines) != n or any(not re.fullmatch(r\"[+-]?[0-9]+\", s.strip()) for s in lines):\n        return [(\"POST-1\", \"Expected one integer on each of N lines\")]\n    y = [int(s.strip().lstrip(\"+-\").lstrip(\"0\")[:7] or \"0\") *\n         (-1 if s.strip().startswith(\"-\") else 1) for s in lines]\n    bars = list(zip(data[::3], data[1::3], data[2::3], y))\n    if any(not r <= f <= h for r, c, l, f in bars):\n        return [(\"POST-2\", \"Reported row outside its legal range\")]\n    errors = {}\n    if w == 1 and any(f != h - n + 1 + i\n                      for i, (r, c, l, f) in enumerate(sorted(bars))):\n        errors[\"POST-4\"] = \"Single-column stack is not packed in initial order\"\n    if n == 1 and y[0] != h:\n        errors[\"POST-4\"] = \"A lone bar must finish at the bottom\"\n    if n <= 512:\n        for r, c, l, f in bars:\n            lower = [g for s, d, m, g in bars\n                     if s > r and c < d + m and d < c + l]\n            if any(g <= f for g in lower):\n                errors[\"POST-2\"] = \"Intersecting bars violate initial vertical order\"\n            if f < h and f + 1 not in lower:\n                errors[\"POST-3\"] = \"Bar above the bottom has no support\"\n            if not lower and f != h:\n                errors[\"POST-4\"] = \"Bar with no initially lower overlap missed the bottom\"\n    return sorted(errors.items())\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "55678261e46a7faacf7d96d6104e7f287332817dd8113b9e493be286f21ecf33",
+  "raw_response_sha256": "6e39f6f4ed5292a40c70a996be0720a5b8feca0c0a2a33e6885c536573619db9"
+}

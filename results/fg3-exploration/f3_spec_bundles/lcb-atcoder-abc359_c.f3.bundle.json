@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc359_c",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "54794664b1d045176f9c536956e32c4eef24ca38262fa5c36dc24837a3444259",
+  "messages_sha256": "5c295517f6175d86e087f8739aa10224f63816e3bc75545ef942af9146c68dda",
+  "properties_md": "POST-1: The output contains exactly one decimal integer token, with only whitespace allowed around it.\nPOST-2: The printed toll is at least \\(|T_y-S_y|\\), since each unit of vertical displacement requires entering a tile.\nPOST-3: The printed toll is at most \\(|T_x-S_x|+|T_y-S_y|\\), the number of unit steps on a direct axis-aligned route.\nPOST-4: The printed toll is zero if and only if \\(S_y=T_y\\) and \\(S_x-((S_x+S_y)\\bmod 2)=T_x-((T_x+T_y)\\bmod 2)\\).",
+  "properties": {
+    "POST-1": "The output contains exactly one decimal integer token, with only whitespace allowed around it.",
+    "POST-2": "The printed toll is at least \\(|T_y-S_y|\\), since each unit of vertical displacement requires entering a tile.",
+    "POST-3": "The printed toll is at most \\(|T_x-S_x|+|T_y-S_y|\\), the number of unit steps on a direct axis-aligned route.",
+    "POST-4": "The printed toll is zero if and only if \\(S_y=T_y\\) and \\(S_x-((S_x+S_y)\\bmod 2)=T_x-((T_x+T_y)\\bmod 2)\\)."
+  },
+  "properties_sha256": "3707b89ce4699e33f09b8f4343f7fbb247a10342d56dbbe0f820ec21ed153df3",
+  "module_code": "import random\nimport re\n\nLIMIT = 20_000_000_000_000_000\n\n\ndef _integer(token, cap):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    value = int(digits) if len(digits) <= len(str(cap)) else cap + 1\n    return -value if token.startswith(\"-\") else value\n\n\ndef _read(inp):\n    rows = inp.splitlines()\n    if len(rows) != 2:\n        return None\n    values = []\n    for row in rows:\n        tokens = row.split()\n        if len(tokens) != 2:\n            return None\n        for token in tokens:\n            value = _integer(token, LIMIT)\n            if value is None or not 0 <= value <= LIMIT:\n                return None\n            values.append(value)\n    return tuple(values)\n\n\ndef validate_input(inp: str) -> bool:\n    return _read(inp) is not None\n\n\ndef _text(sx, sy, tx, ty):\n    return f\"{sx} {sy}\\n{tx} {ty}\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [(0, 0, 0, 0), (0, 0, 1, 0), (1, 0, 2, 0),\n             (0, 0, 0, 2), (1, 1, 0, 1), (2, 2, 0, 0),\n             (LIMIT, LIMIT, LIMIT - 1, LIMIT - 2)]\n    while len(cases) < n:\n        x = rng.choice((0, 1, rng.randrange(LIMIT - 1), LIMIT - 2))\n        y = rng.choice((0, 1, rng.randrange(LIMIT - 1), LIMIT - 2))\n        a, b, c, d = (rng.randrange(3) for _ in range(4))\n        cases.append((x + a, y + b, x + c, y + d))\n    return [_text(*case) for case in cases[:n]]\n\n\ndef gen_stress(seed: int) -> list[str]:\n    return [_text(0, 0, LIMIT, LIMIT), _text(LIMIT, 0, 0, 0)]\n\n\ndef _tile(x, y):\n    return x - ((x + y) % 2), y\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    toll = _integer(tokens[0], 2 * LIMIT) if len(tokens) == 1 else None\n    if toll is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    values = _read(inp)\n    if values is None:\n        return []\n    sx, sy, tx, ty = values\n    dx, dy = abs(tx - sx), abs(ty - sy)\n    failures = []\n    if toll < dy:\n        failures.append((\"POST-2\", \"below vertical displacement\"))\n    if toll > dx + dy:\n        failures.append((\"POST-3\", \"above direct-route bound\"))\n    if (toll == 0) != (_tile(sx, sy) == _tile(tx, ty)):\n        failures.append((\"POST-4\", \"zero toll disagrees with tile identity\"))\n    return failures\n\n\ndef _walks(tile, goal, remaining):\n    if remaining == 0:\n        return tile == goal\n    x, y = tile\n    for cell in (x, x + 1):\n        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            neighbor = _tile(cell + dx, y + dy)\n            if neighbor != tile and _walks(neighbor, goal, remaining - 1):\n                return True\n    return False\n\n\ndef reference_small(inp: str) -> str | None:\n    values = _read(inp)\n    if values is None:\n        return None\n    sx, sy, tx, ty = values\n    bound = abs(tx - sx) + abs(ty - sy)\n    if bound > 5:\n        return None\n    start, goal = _tile(sx, sy), _tile(tx, ty)\n    for toll in range(bound + 1):\n        if _walks(start, goal, toll):\n            return f\"{toll}\\n\"\n    return None\n",
+  "module_sha256": "7ff8bc6b36b7a3106e15c43940fbfe97c847fff37eeb582359a0504be9193790",
+  "raw_response_sha256": "784ba66b12b39ee9364393cc8bb8787cf3697bb5628cd8ee545ddc9f6bd84bf3",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1305,
+    "completion_tokens": 1227,
+    "total_tokens": 2532,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1302,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 92,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.01488,
+  "historical_cost_usd": 0.01488,
+  "seconds": 15.531,
+  "authored_at": "2026-12-09T16:26:34Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one decimal integer token, with only whitespace allowed around it.\nPOST-2: The printed toll is at least \\(|T_y-S_y|\\), since each unit of vertical displacement requires entering a tile.\nPOST-3: The printed toll is at most \\(|T_x-S_x|+|T_y-S_y|\\), the number of unit steps on a direct axis-aligned route.\nPOST-4: The printed toll is zero if and only if \\(S_y=T_y\\) and \\(S_x-((S_x+S_y)\\bmod 2)=T_x-((T_x+T_y)\\bmod 2)\\).\n\n## Module\n```python\nimport random\nimport re\n\nLIMIT = 20_000_000_000_000_000\n\n\ndef _integer(token, cap):\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return None\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    value = int(digits) if len(digits) <= len(str(cap)) else cap + 1\n    return -value if token.startswith(\"-\") else value\n\n\ndef _read(inp):\n    rows = inp.splitlines()\n    if len(rows) != 2:\n        return None\n    values = []\n    for row in rows:\n        tokens = row.split()\n        if len(tokens) != 2:\n            return None\n        for token in tokens:\n            value = _integer(token, LIMIT)\n            if value is None or not 0 <= value <= LIMIT:\n                return None\n            values.append(value)\n    return tuple(values)\n\n\ndef validate_input(inp: str) -> bool:\n    return _read(inp) is not None\n\n\ndef _text(sx, sy, tx, ty):\n    return f\"{sx} {sy}\\n{tx} {ty}\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [(0, 0, 0, 0), (0, 0, 1, 0), (1, 0, 2, 0),\n             (0, 0, 0, 2), (1, 1, 0, 1), (2, 2, 0, 0),\n             (LIMIT, LIMIT, LIMIT - 1, LIMIT - 2)]\n    while len(cases) < n:\n        x = rng.choice((0, 1, rng.randrange(LIMIT - 1), LIMIT - 2))\n        y = rng.choice((0, 1, rng.randrange(LIMIT - 1), LIMIT - 2))\n        a, b, c, d = (rng.randrange(3) for _ in range(4))\n        cases.append((x + a, y + b, x + c, y + d))\n    return [_text(*case) for case in cases[:n]]\n\n\ndef gen_stress(seed: int) -> list[str]:\n    return [_text(0, 0, LIMIT, LIMIT), _text(LIMIT, 0, 0, 0)]\n\n\ndef _tile(x, y):\n    return x - ((x + y) % 2), y\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    tokens = out.split()\n    toll = _integer(tokens[0], 2 * LIMIT) if len(tokens) == 1 else None\n    if toll is None:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    values = _read(inp)\n    if values is None:\n        return []\n    sx, sy, tx, ty = values\n    dx, dy = abs(tx - sx), abs(ty - sy)\n    failures = []\n    if toll < dy:\n        failures.append((\"POST-2\", \"below vertical displacement\"))\n    if toll > dx + dy:\n        failures.append((\"POST-3\", \"above direct-route bound\"))\n    if (toll == 0) != (_tile(sx, sy) == _tile(tx, ty)):\n        failures.append((\"POST-4\", \"zero toll disagrees with tile identity\"))\n    return failures\n\n\ndef _walks(tile, goal, remaining):\n    if remaining == 0:\n        return tile == goal\n    x, y = tile\n    for cell in (x, x + 1):\n        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            neighbor = _tile(cell + dx, y + dy)\n            if neighbor != tile and _walks(neighbor, goal, remaining - 1):\n                return True\n    return False\n\n\ndef reference_small(inp: str) -> str | None:\n    values = _read(inp)\n    if values is None:\n        return None\n    sx, sy, tx, ty = values\n    bound = abs(tx - sx) + abs(ty - sy)\n    if bound > 5:\n        return None\n    start, goal = _tile(sx, sy), _tile(tx, ty)\n    for toll in range(bound + 1):\n        if _walks(start, goal, toll):\n            return f\"{toll}\\n\"\n    return None\n```\n"
+}

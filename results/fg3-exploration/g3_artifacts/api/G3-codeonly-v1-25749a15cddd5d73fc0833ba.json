@@ -1,0 +1,58 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-codeonly",
+    "mode": "codeonly",
+    "prompt_id": "G3-codeonly-v1",
+    "prompt_sha256": "93a98dd78c7201c2431ddd254cf4edbcbf1fc30a11bc692426c00895c49125cd",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "b26c8bfa02ab2810cdced76df0229ff350313d42786879dca00be2234305081f",
+    "user_message_sha256": "2b479fbaf970386c696df1485b2418ff3f1768060c04a342d1e5b35e7fa4dfc8",
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "plan_sha256": "b936c9320fbc047d470c2d5ada5b3d69296c230bf56df2e342a0b13b893541e4",
+    "seed": 2109,
+    "draw_index": 1,
+    "candidate_sha256": "123a3f76f6f9b411bd9e629530f84e6f448600acfa030004b5be2d4e14306062"
+  },
+  "task_id": "lcb-atcoder-abc394_e",
+  "arm": "G3-codeonly",
+  "seed": 2109,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:17:55Z",
+  "messages_sha256": "b26c8bfa02ab2810cdced76df0229ff350313d42786879dca00be2234305081f",
+  "packet_user_message_sha256": "2b479fbaf970386c696df1485b2418ff3f1768060c04a342d1e5b35e7fa4dfc8",
+  "text_sha256": "7ce235bd82263048fbdee686263b6c602259fec81887c7fb104abfb2d55a8524",
+  "response_sha256": "0456a30d6df4228a4ea63316941d8de3b8265575c53e289b0a48a0a4e9fc9049",
+  "response": {
+    "text": "## Diagnosis\nCompleted states carry `None` in the label field (L031–L042), so the first dequeue crashes when L057 uses that field as a list index. L049–L069 diverges from plan step 3 by trying to pair outer edges directly instead of enqueuing pending states. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. (FIX) While building the existing outgoing lists at L009–L016, also build `incoming[target]`, storing `(source, edge_label)` for every non-`-` edge, with `edge_label` in `0 <= edge_label < 26`.\n2. Keep queue keys `(kind, left, right, match_label)`: completed states use kind `0` and label `None`; pending states use kind `1` and an integer label. Keep `visited` as the key-to-distance map. Enqueue all diagonal completed states at distance `0`, then all non-diagonal direct-edge states at distance `1`.\n3. (FIX) DELETE L049–L069. For each popped completed state, scan `incoming[left]`. For each `(predecessor, edge_label)`, form `(1, predecessor, right, edge_label)`. If absent from `visited`, record distance `d + 1` and enqueue it. Do not change `dist` in this branch.\n4. For each popped pending state, scan `adj[right][match_label]`. For each `next_right`, if `dist[left][next_right] == -1`, set it to `d + 1`, record the same distance for `(0, left, next_right, None)` in `visited`, and enqueue that key. Print `dist` row by row.\n\n## Check\nInput lines: `3`, `-a-`, `--a`, `---`. Expected output rows: `0 1 2`, `-1 0 1`, `-1 -1 0`. The `2` requires matching two outer edges around an empty center. Target time: \\(O(N^2+NM)\\), where \\(M\\) is the number of edges.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 4289,
+      "completion_tokens": 585,
+      "total_tokens": 4874,
+      "prompt_tokens_details": {
+        "cached_tokens": 1366,
+        "cache_write_tokens": 2920,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 122,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 11.53,
+    "cost_usd": 0.014428,
+    "ledger_index": 183
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc394_e",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+  "messages_sha256": "e568a02edc1e765278bc9d029f8356740c0e2efffd05a8e6429bf0cdab1ca0e6",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_f87f4190febe4449988c04883a235425",
+  "usage": {
+    "prompt_tokens": 1200,
+    "completion_tokens": 1206,
+    "total_tokens": 2406,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1197,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 80,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.01446,
+  "historical_cost_usd": 0.01446,
+  "seconds": 16.734,
+  "authored_at": "2026-12-03T01:17:01Z",
+  "contract_md": "POST-1: Print exactly N rows of N whitespace-separated decimal integers, in vertex-pair order.\nPOST-2: Every entry is −1 or lies in [0, 2N(N−1)+1]; an entry is 0 exactly on the diagonal.\nPOST-3: For distinct vertices, the answer is 1 exactly when a direct edge exists; otherwise it is 2 exactly when a two-edge walk with matching labels exists.\nPOST-4: A distinct pair with no outgoing edge at its source or no incoming edge at its destination has answer −1; a symmetric label matrix produces a symmetric answer matrix.",
+  "contract_sha256": "daf334d954a2908f8db018f61764b0bb4331503daacc7d1b895738aed2a8ae57",
+  "module_code": "import random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    rows = inp.strip().splitlines()\n    if not rows or not re.fullmatch(r\"[+-]?[0-9]+\", rows[0].strip()):\n        return False\n    digits = rows[0].strip().lstrip(\"+-\").lstrip(\"0\")\n    if not digits or len(digits) > 3 or rows[0].strip().startswith(\"-\"):\n        return False\n    size = int(digits)\n    return 1 <= size <= 100 and len(rows) == size + 1 and all(\n        len(row) == size and re.fullmatch(r\"[a-z-]+\", row)\n        for row in rows[1:]\n    )\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        \"1\\n-\\n\", \"1\\na\\n\", \"1\\nz\\n\",\n        \"3\\n---\\n---\\n---\\n\",\n        \"4\\n-zz-\\n---z\\n---z\\n----\\n\",\n        \"4\\nab--\\n--b-\\n---a\\nc---\\n\",\n        \"3\\n-az\\na-z\\nzz-\\n\",\n    ]\n    while len(cases) < n:\n        size = rng.randint(2, 8)\n        alphabet = rng.choice((\"-----az\", \"-ab\", \"-abcdefghijklmnopqrstuvwxyz\"))\n        rows = [\"\".join(rng.choice(alphabet) for _ in range(size))\n                for _ in range(size)]\n        cases.append(str(size) + \"\\n\" + \"\\n\".join(rows) + \"\\n\")\n    return cases[:n]\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    label = rng.choice(\"az\")\n    dense = [label * 100] * 100\n    sparse = [\n        \"\".join((\"z\" if i == 49 else \"a\") if j == (i + 1) % 100\n                else \"-\" for j in range(100))\n        for i in range(100)\n    ]\n    return [\"100\\n\" + \"\\n\".join(rows) + \"\\n\" for rows in (dense, sparse)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    header, *c = inp.strip().splitlines()\n    size = int(header)\n    tokens = [row.split() for row in out.strip().splitlines()]\n    if len(tokens) != size or any(len(row) != size for row in tokens):\n        return [(\"POST-1\", \"wrong matrix dimensions\")]\n    a = []\n    for row in tokens:\n        values = []\n        for token in row:\n            if not re.fullmatch(r\"[+-]?[0-9]+\", token):\n                return [(\"POST-1\", \"non-integer entry\")]\n            digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n            value = int(digits) if len(digits) <= 5 else 100000\n            values.append(-value if token.startswith(\"-\") else value)\n        a.append(values)\n    errors = {}\n    bound = 2 * size * (size - 1) + 1\n    outgoing = [[k for k in range(size) if c[i][k] != \"-\"] for i in range(size)]\n    incoming = [any(c[k][j] != \"-\" for k in range(size)) for j in range(size)]\n    symmetric = all(c[i][j] == c[j][i] for i in range(size) for j in range(i))\n    for i in range(size):\n        for j in range(size):\n            v = a[i][j]\n            if not -1 <= v <= bound or (v == 0) != (i == j):\n                errors[\"POST-2\"] = \"invalid range or zero entry\"\n            if i != j:\n                if c[i][j] != \"-\":\n                    wrong = v != 1\n                else:\n                    two = any(c[i][k] == c[k][j] for k in outgoing[i])\n                    wrong = v == 1 or (v == 2) != two\n                if wrong:\n                    errors[\"POST-3\"] = \"incorrect one- or two-edge case\"\n                if (not outgoing[i] or not incoming[j]) and v != -1:\n                    errors[\"POST-4\"] = \"path reported at an isolated endpoint\"\n            if symmetric and v != a[j][i]:\n                errors[\"POST-4\"] = \"asymmetric answers for symmetric labels\"\n    return sorted(errors.items())\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "1f39bef2b8ad32ad2fc060f0d01243edae0ad7098d2505641cf936a4f087a74d",
+  "raw_response_sha256": "971c73b27d9441a356f31b5322dde685bc10eaa0a07695be3be50d00ad8ef575"
+}

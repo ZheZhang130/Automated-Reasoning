@@ -1,0 +1,53 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "refined",
+  "prompt_id": "C2-refined-v1",
+  "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+  "task_id": "lcb-atcoder-abc389_g",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "0eeb2ea0b45787769e39a60c0c3ca62755e262ec389814cfc194970a214529ab",
+  "plan_v1_sha256": "630e8928c39cdae28379f6dd57022746203dcfecc0cbf89cd13ad33a71c0d900",
+  "plan_v1_artifact": "<STUDY>\\guidance\\final-plans\\lcb-atcoder-abc389_g.plan-v1.api.json",
+  "plan_v1_artifact_sha256": "039b14e6710014741f9c93a8924f125bb1acd86492963e6b8821f40b442d42eb",
+  "binding": {
+    "prompt_id": "C2-refined-v1",
+    "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "0eeb2ea0b45787769e39a60c0c3ca62755e262ec389814cfc194970a214529ab",
+    "plan_v1_sha256": "630e8928c39cdae28379f6dd57022746203dcfecc0cbf89cd13ad33a71c0d900"
+  },
+  "text": "## Key observations\n- BFS layers are unique: edges stay within or between consecutive layers, and each nonroot vertex needs a neighbor in the previous layer; these conditions also suffice.\n- Appending a layer of size \\(b\\) after size \\(a\\) contributes the edge-count polynomial \\((1+x)^{b(b-1)/2}((1+x)^a-1)^b\\).\n- Only the two parity totals and the last layer’s parity and size affect future transitions.\n\n## Plan to implement now\n1. Read \\(N,P\\) from stdin. Set \\(H=N//2\\), \\(D=N(N-1)//2\\). Build Pascal’s triangle \\(C\\) modulo \\(P\\) through row \\(D\\), with out-of-range entries zero.\n2. For \\(1\\le a,b\\le H\\), set \\(s=b(b-1)//2\\). Compute transition coefficients for \\(k=0,\\ldots,s+ab\\) as \\(\\sum_{j=0}^b(-1)^{b-j}C[b][j]C[s+aj][k]\\bmod P\\). Cache each polynomial’s length and packed integer.\n3. For packing, set byte width \\(w=((D+1)(P-1)^2).\\text{bit\\_length}()\\) rounded up to bytes. Concatenate coefficients as \\(w\\)-byte little-endian chunks in ascending degree and interpret as one little-endian integer. Multiply packed integers, then convert to exactly \\(w(\\text{len}_1+\\text{len}_2-1)\\) little-endian bytes and decode successive chunks. The coefficient bound prevents carries.\n4. Use dictionaries indexed by total placed \\(t=1,\\ldots,N\\), keyed by \\((e,o,p,a)\\): parity totals, last parity (0 even, 1 odd), last size. Values are coefficient lists starting at degree zero. Initialize bucket 1 with \\((1,0,0,1):[1]\\). Process buckets \\(1,\\ldots,N-1\\) in order, packing each source once.\n5. For each source, try \\(b=1,\\ldots,H-o\\) if \\(p=0\\), otherwise \\(1,\\ldots,H-e\\). Convolve with transition \\((a,b)\\). In bucket \\(t+b\\), update key \\((e,o+b,1,b)\\) or \\((e+b,o,0,b)\\), respectively. Create or zero-extend the destination list as needed; add each decoded coefficient times \\(C[N-t][b]\\) modulo \\(P\\). A zero remaining quota means no transition.\n6. Sum all bucket-\\(N\\) lists into a zero-initialized length-\\(D+1\\) answer modulo \\(P\\). Print degrees \\(N-1\\) through \\(D\\) space-separated on one line.\n\n## Check\n\\(N=2\\) gives `1`. For \\(N=4\\), layer sizes \\((1,1,1,1)\\) and \\((1,2,1)\\) together give \\(12x^3+9x^4+3x^5\\), matching sample 1. Target \\(O(D^2+N^3D+N^4(\\mathcal M(8wD)+D))\\) time and \\(O(D^2+N^3D)\\) coefficient slots, where \\(\\mathcal M\\) denotes integer multiplication cost.",
+  "text_sha256": "bbc634f22a347dadd975db9e5ce3eb3eb79c92dacc449bc1687dcc5da5c2ff1c",
+  "word_count": 297,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 2571,
+    "completion_tokens": 1249,
+    "total_tokens": 3820,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 2568,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 512,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 40.72,
+  "cost_usd": 0.017632,
+  "request_id": "req_cb3a274c3d994d68b127bb4921b279bd",
+  "ledger_index": 10,
+  "created_utc": "2026-12-02T16:45:59Z"
+}

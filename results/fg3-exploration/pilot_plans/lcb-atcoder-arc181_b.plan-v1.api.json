@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-arc181_b",
+  "text": "## Observations\n\n1. Equal expansions must have equal lengths, and the length of an expansion depends only on its counts of zeros and ones.\n2. If two distinct binary patterns have equal expansions under two nonempty words, those words are powers of a common nonempty word.\n3. For a forced positive length \\(L=|T|\\), a solution exists exactly when \\(S\\) is a repetition of its prefix of length \\(\\gcd(|S|,L)\\).\n4. Counting symbols and checking a repeated prefix require only scans of the input strings; the expanded strings and \\(T\\) never need to be built.\n\n## Solution sketch\n\n> Equal expansions must have equal lengths, and the length of an expansion depends only on its counts of zeros and ones.\n\n1. Count the zeros and ones in \\(X\\) and \\(Y\\). Let \\(\\Delta_0\\) and \\(\\Delta_1\\) be the respective counts in \\(X\\) minus those in \\(Y\\), and let \\(n=|S|\\). The required length equation is \\(\\Delta_0 n+\\Delta_1 L=0\\). If \\(\\Delta_1=0\\), answer `Yes` exactly when \\(\\Delta_0=0\\): when both differences vanish, choosing \\(T=S\\) works because the patterns have the same number of symbols. Otherwise, compute the forced value \\(L=-\\Delta_0 n/\\Delta_1\\). If it is not a nonnegative integer, answer `No`. If it is zero, answer `Yes`: the equation guarantees equal zero counts, and the ones contribute nothing.\n\n> If two distinct binary patterns have equal expansions under two nonempty words, those words are powers of a common nonempty word.\n\n2. In the remaining case, \\(L>0\\) and \\(\\Delta_1\\ne 0\\), so the patterns are distinct and both replacement words are nonempty. To see why the observation holds, cancel the shared initial symbols of the patterns. Neither remaining pattern can be empty, since the other would then have a nonempty expansion. Their first symbols differ, so one replacement word must be a prefix of the other. If the words are equal, they are already powers of a common word. Otherwise, write the shorter word as \\(A\\) and the longer as \\(AB\\), with \\(B\\) nonempty. Re-encode the shorter word's symbol as \\(a\\) and the longer word's symbol as \\(ab\\). This encoding is uniquely decodable: each \\(a\\) begins a symbol, and a following \\(b\\) belongs to that symbol. Thus the re-encoded patterns are still distinct and have equal expansions under \\(a\\mapsto A\\), \\(b\\mapsto B\\). The total replacement-word length has decreased, so induction shows that \\(A\\) and \\(B\\) are powers of a common word, and hence so are \\(A\\) and \\(AB\\).\n\n> For a forced positive length \\(L=|T|\\), a solution exists exactly when \\(S\\) is a repetition of its prefix of length \\(\\gcd(|S|,L)\\).\n\n3. Compute \\(g=\\gcd(n,L)\\). Any common word from the preceding observation has a length dividing both \\(n\\) and \\(L\\), hence dividing \\(g\\). Therefore \\(S\\) must be a repetition of its length-\\(g\\) prefix. Conversely, if \\(S\\) repeats that prefix, choose \\(T\\) to repeat it \\(L/g\\) times. Both expansions then consist of copies of the same prefix, and the length equation ensures they contain the same number of copies. Check the condition by comparing each character of \\(S\\) with the character at its index modulo \\(g\\), using zero-based indices. Answer `Yes` if every comparison matches, and `No` otherwise.\n\n> Counting symbols and checking a repeated prefix require only scans of the input strings; the expanded strings and \\(T\\) never need to be built.\n\n4. Process each test case independently and emit one answer. The scans take \\(O(|S|+|X|+|Y|)\\) time per case. The gcd adds at most \\(O(\\log(n+1))\\) arithmetic operations after reducing \\(L\\) modulo \\(n\\), so the total time is linear in the input size. The algorithm uses \\(O(1)\\) auxiliary space beyond the current input strings when the prefix check uses indexing rather than copying.\n",
+  "statement_sha256": "4cbf29ae7f9818a518265125e79b3621d2ea94bde932df673335b687e1dc416b",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "4cbf29ae7f9818a518265125e79b3621d2ea94bde932df673335b687e1dc416b",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg3-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-09T04:47:48Z",
+    "finish_reason": "stop",
+    "retries": 0,
+    "ledger_index": 22
+  },
+  "usage": {
+    "prompt_tokens": 705,
+    "completion_tokens": 1252,
+    "total_tokens": 1957,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 305,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 18.7,
+  "cost_usd": 0.01393,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 599,
+  "created_utc": "2026-12-09T04:48:07Z"
+}

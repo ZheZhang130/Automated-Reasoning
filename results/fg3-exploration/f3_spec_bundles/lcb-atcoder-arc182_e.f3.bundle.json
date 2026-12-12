@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-arc182_e",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "74e59839644c2e3da9e491d0785299927fafd1a5a48ba9f3c6a37737e0c503bc",
+  "messages_sha256": "1bdd891e20aab535c45dae0a57c8c0ad3153a1cf61d40012bd24fa007cffd29d",
+  "properties_md": "POST-1: The output consists of exactly one decimal integer token, allowing surrounding whitespace.\nPOST-2: The printed integer \\(S\\) satisfies \\(\\min_i A_i \\le S \\le \\min_i A_i+(K-1)(M-1)\\).\nPOST-3: With \\(g=\\gcd(C,M)\\) and \\(r=\\min_i(A_i\\bmod g)\\), the printed integer \\(S\\) satisfies \\(Kr\\le S\\le K(M-g+r)\\).",
+  "properties": {
+    "POST-1": "The output consists of exactly one decimal integer token, allowing surrounding whitespace.",
+    "POST-2": "The printed integer \\(S\\) satisfies \\(\\min_i A_i \\le S \\le \\min_i A_i+(K-1)(M-1)\\).",
+    "POST-3": "With \\(g=\\gcd(C,M)\\) and \\(r=\\min_i(A_i\\bmod g)\\), the printed integer \\(S\\) satisfies \\(Kr\\le S\\le K(M-g+r)\\)."
+  },
+  "properties_sha256": "8a02b750a9b1e9f49ec11485fd6357b9be9331c0278619961a4730164e00d373",
+  "module_code": "import math\nimport random\nimport re\n\n\ndef _ints(text):\n    values = []\n    for token in text.split():\n        if not re.fullmatch(r\"[+-]?[0-9]+\", token):\n            return None\n        negative = token.startswith(\"-\")\n        digits = token.lstrip(\"+-\").lstrip(\"0\")\n        # No valid input value or correct answer needs 20 significant digits.\n        value = int(digits or \"0\") if len(digits) < 20 else 10**20\n        values.append(-value if negative else value)\n    return values\n\n\ndef _input(inp):\n    lines = inp.strip().splitlines()\n    if len(lines) != 2:\n        return None\n    header, a = map(_ints, lines)\n    if header is None or len(header) != 4 or a is None:\n        return None\n    n, m, c, k = header\n    if not (1 <= n <= 10**5 and 1 <= m <= 10**9 and\n            0 <= c < m and 1 <= k <= 10**9 and len(a) == n and\n            all(0 <= x < m for x in a)):\n        return None\n    return m, c, k, a\n\n\ndef validate_input(inp: str) -> bool:\n    return _input(inp) is not None\n\n\ndef _case(m, c, k, a):\n    return f\"{len(a)} {m} {c} {k}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [\n        (1, 0, 1, [0]),\n        (10**9, 10**9 - 1, 8, [0, 10**9 - 1, 10**9 - 1]),\n        (7, 0, 9, [3, 3, 6]),\n        (4, 3, 11, [0, 1, 2, 3, 1]),\n        (12, 8, 13, [3, 7, 7, 11]),\n    ]\n    cases = [_case(*case) for case in fixed[:max(0, n)]]\n    while len(cases) < n:\n        m = rng.randint(1, 20)\n        a = [rng.randrange(m) for _ in range(rng.randint(1, 6))]\n        cases.append(_case(m, rng.randrange(m), rng.randint(1, 20), a))\n    return cases\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    m = 10**9\n    a = rng.sample(range(m), 10**5)\n    b = [m - 1 - i for i in range(10**5)]\n    return [_case(m, 618033989, m, a), _case(m, m - 1, m, b)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    values = _ints(out)\n    if values is None or len(values) != 1:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    data = _input(inp)\n    if data is None:\n        return []\n    m, c, k, a = data\n    s = values[0]\n    errors = []\n    first = min(a)\n    if not first <= s <= first + (k - 1) * (m - 1):\n        errors.append((\"POST-2\", \"outside the first-term bounds\"))\n    g = math.gcd(c, m)\n    r = min(x % g for x in a)\n    if not k * r <= s <= k * (m - g + r):\n        errors.append((\"POST-3\", \"outside the residue-class bounds\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    data = _input(inp)\n    if data is None:\n        return None\n    m, c, k, a = data\n    if k * len(a) > 10000:\n        return None\n    total = sum(min((c * j + x) % m for x in a) for j in range(k))\n    return f\"{total}\\n\"\n",
+  "module_sha256": "d53b44f10897416e0aa34848c559ec00fd8b33537b70bf4a673e03464cca5cf2",
+  "raw_response_sha256": "797cf7c72f047c9c18781e84b4ac90fe7ba01507d6e3ff1f44b152d065ac63a0",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1238,
+    "completion_tokens": 1084,
+    "total_tokens": 2322,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1235,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 32,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.013316,
+  "historical_cost_usd": 0.013316,
+  "seconds": 14.109,
+  "authored_at": "2026-12-09T16:41:46Z",
+  "raw_response": "## Properties\nPOST-1: The output consists of exactly one decimal integer token, allowing surrounding whitespace.\nPOST-2: The printed integer \\(S\\) satisfies \\(\\min_i A_i \\le S \\le \\min_i A_i+(K-1)(M-1)\\).\nPOST-3: With \\(g=\\gcd(C,M)\\) and \\(r=\\min_i(A_i\\bmod g)\\), the printed integer \\(S\\) satisfies \\(Kr\\le S\\le K(M-g+r)\\).\n\n## Module\n```python\nimport math\nimport random\nimport re\n\n\ndef _ints(text):\n    values = []\n    for token in text.split():\n        if not re.fullmatch(r\"[+-]?[0-9]+\", token):\n            return None\n        negative = token.startswith(\"-\")\n        digits = token.lstrip(\"+-\").lstrip(\"0\")\n        # No valid input value or correct answer needs 20 significant digits.\n        value = int(digits or \"0\") if len(digits) < 20 else 10**20\n        values.append(-value if negative else value)\n    return values\n\n\ndef _input(inp):\n    lines = inp.strip().splitlines()\n    if len(lines) != 2:\n        return None\n    header, a = map(_ints, lines)\n    if header is None or len(header) != 4 or a is None:\n        return None\n    n, m, c, k = header\n    if not (1 <= n <= 10**5 and 1 <= m <= 10**9 and\n            0 <= c < m and 1 <= k <= 10**9 and len(a) == n and\n            all(0 <= x < m for x in a)):\n        return None\n    return m, c, k, a\n\n\ndef validate_input(inp: str) -> bool:\n    return _input(inp) is not None\n\n\ndef _case(m, c, k, a):\n    return f\"{len(a)} {m} {c} {k}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [\n        (1, 0, 1, [0]),\n        (10**9, 10**9 - 1, 8, [0, 10**9 - 1, 10**9 - 1]),\n        (7, 0, 9, [3, 3, 6]),\n        (4, 3, 11, [0, 1, 2, 3, 1]),\n        (12, 8, 13, [3, 7, 7, 11]),\n    ]\n    cases = [_case(*case) for case in fixed[:max(0, n)]]\n    while len(cases) < n:\n        m = rng.randint(1, 20)\n        a = [rng.randrange(m) for _ in range(rng.randint(1, 6))]\n        cases.append(_case(m, rng.randrange(m), rng.randint(1, 20), a))\n    return cases\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    m = 10**9\n    a = rng.sample(range(m), 10**5)\n    b = [m - 1 - i for i in range(10**5)]\n    return [_case(m, 618033989, m, a), _case(m, m - 1, m, b)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    values = _ints(out)\n    if values is None or len(values) != 1:\n        return [(\"POST-1\", \"expected one decimal integer\")]\n    data = _input(inp)\n    if data is None:\n        return []\n    m, c, k, a = data\n    s = values[0]\n    errors = []\n    first = min(a)\n    if not first <= s <= first + (k - 1) * (m - 1):\n        errors.append((\"POST-2\", \"outside the first-term bounds\"))\n    g = math.gcd(c, m)\n    r = min(x % g for x in a)\n    if not k * r <= s <= k * (m - g + r):\n        errors.append((\"POST-3\", \"outside the residue-class bounds\"))\n    return errors\n\n\ndef reference_small(inp: str) -> str | None:\n    data = _input(inp)\n    if data is None:\n        return None\n    m, c, k, a = data\n    if k * len(a) > 10000:\n        return None\n    total = sum(min((c * j + x) % m for x in a) for j in range(k))\n    return f\"{total}\\n\"\n```\n"
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc380_f",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "eb3947bf06adc2bef84fc776c0c34f4fbf3f8a7a9c38ba07c9f2c620e4cf2e3b",
+  "messages_sha256": "a644aaa818d3979884e0a96c4aa35b1d5b27d10a8af129853b7c697211131104",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_3cb766dec5b648009e6ed18bb8e6eb49",
+  "usage": {
+    "prompt_tokens": 1172,
+    "completion_tokens": 1122,
+    "total_tokens": 2294,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1169,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 57,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.013564,
+  "historical_cost_usd": 0.013564,
+  "seconds": 14.437,
+  "authored_at": "2026-12-03T00:09:13Z",
+  "contract_md": "POST-1: Output exactly one case-sensitive token, `Takahashi` or `Aoki`, with no other non-whitespace content.\nPOST-2: If every card in either player's hand has the same value across both hands and no table card is smaller, output `Takahashi` exactly when N > M.\nPOST-3: If N = 1 and Takahashi's only card is a global minimum, output `Aoki`.",
+  "contract_sha256": "5ca9f54672ac44443def0c15df3283d504da08de4d22302e7320cef71c4d51d7",
+  "module_code": "import random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if not 6 <= len(tokens) <= 15:\n        return False\n    values = []\n    for token in tokens:\n        if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n            return False\n        digits = token.lstrip(\"+-\").lstrip(\"0\")\n        if token.startswith(\"-\") or not digits or len(digits) > 10:\n            return False\n        values.append(int(digits))\n    n, m, l = values[:3]\n    return (\n        n + m + l <= 12\n        and len(values) == 3 + n + m + l\n        and all(v <= 10**9 for v in values[3:])\n    )\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        ([1], [1], [1]),\n        ([10**9], [10**9], [10**9]),\n        ([1, 1], [1], [10**9]),\n        ([1], [1, 1], [10**9]),\n        ([1], [10**9], [1, 2]),\n        ([2], [2], [1]),\n        ([10**9, 2], [2, 2], [1, 10**9]),\n    ]\n    result = []\n    for i in range(n):\n        if i < len(cases):\n            a, b, c = cases[i]\n        else:\n            total = rng.randint(3, 8)\n            x, y = sorted(rng.sample(range(1, total), 2))\n            palette = [1, 2, rng.randint(3, 10**9 - 1), 10**9]\n            cards = [rng.choice(palette) for _ in range(total)]\n            a, b, c = cards[:x], cards[x:y], cards[y:]\n        result.append(\n            f\"{len(a)} {len(b)} {len(c)}\\n\"\n            + \"\\n\".join(\" \".join(map(str, hand)) for hand in (a, b, c))\n            + \"\\n\"\n        )\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        (list(range(10**9 - 7, 10**9 + 1, 2)),\n         list(range(10**9 - 6, 10**9 + 1, 2)), [1, 2, 3, 4]),\n        ([10**9, 10**9 - 2, 10**9 - 4, 10**9 - 6, 10**9 - 8],\n         [10**9 - 1, 10**9 - 3, 10**9 - 5, 10**9 - 7, 10**9 - 9],\n         [1, 2]),\n    ]\n    result = []\n    for a, b, c in cases:\n        for group in (a, b, c):\n            rng.shuffle(group)\n        result.append(\n            f\"{len(a)} {len(b)} {len(c)}\\n\"\n            + \"\\n\".join(\" \".join(map(str, group)) for group in (a, b, c))\n            + \"\\n\"\n        )\n    return result\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    winner = out.strip()\n    if winner not in (\"Takahashi\", \"Aoki\"):\n        return [(\"POST-1\", \"expected exactly one winner token\")]\n    tokens = [int(t.lstrip(\"+-\").lstrip(\"0\")) for t in inp.split()]\n    n, m, _ = tokens[:3]\n    cards = tokens[3:]\n    hands, table = cards[:n + m], cards[n + m:]\n    failures = []\n    if len(set(hands)) == 1 and min(table) >= hands[0]:\n        expected = \"Takahashi\" if n > m else \"Aoki\"\n        if winner != expected:\n            failures.append((\"POST-2\", \"no exchanges are possible\"))\n    if n == 1 and cards[0] == min(cards) and winner != \"Aoki\":\n        failures.append((\"POST-3\", \"Takahashi empties his hand on turn one\"))\n    return failures\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "a1a880857c7b0330e247adaf59b5e4c2de748b03e35283465d883990e6f55ee2",
+  "raw_response_sha256": "5dbd7a071e4224a76425608f0fae618409d1b6e89dbb4d1d972d0becc3553a10"
+}

@@ -1,0 +1,111 @@
+{
+  "slot": 1,
+  "packet": {
+    "mode": "refresh",
+    "arm": "G3-refresh",
+    "task_id": "lcb-atcoder-abc370_e",
+    "seed": 2108,
+    "draw_index": 1,
+    "intervention_index": 1,
+    "statement_sha256": "681e6c780670928d8e3c967e76b619e650323969392c90d08cf2f70f6eb9cd3c",
+    "plan_sha256": "f9f7b43e01d9b9b555e9a8bfb11c6734a68e5534ddade9c91d7675e29d952cdc",
+    "included_sections": [
+      "PROBLEM STATEMENT",
+      "SUBMISSION CONTRACT",
+      "ORIGINAL IMPLEMENTATION PLAN"
+    ],
+    "nonce": "4555bfd91eb0",
+    "user_message": "PROBLEM STATEMENT\n<<<DATA-4555bfd91eb0 statement>>>\n# Avoid K Partition\n\nYou are given a sequence A = (A_1, A_2, \\dots, A_N) of length N and an integer K.\nThere are 2^{N-1} ways to divide A into several contiguous subsequences. How many of these divisions have no subsequence whose elements sum to K? Find the count modulo 998244353.\nHere, \"to divide A into several contiguous subsequences\" means the following procedure.\n\n- Freely choose the number k (1 \\leq k \\leq N) of subsequences and an integer sequence (i_1, i_2, \\dots, i_k, i_{k+1}) satisfying 1 = i_1 \\lt i_2 \\lt \\dots \\lt i_k \\lt i_{k+1} = N+1.\n- For each 1 \\leq n \\leq k, the n-th subsequence is formed by taking the i_n-th through (i_{n+1} - 1)-th elements of A, maintaining their order.\n\nHere are some examples of divisions for A = (1, 2, 3, 4, 5):\n\n- (1, 2, 3), (4), (5)\n- (1, 2), (3, 4, 5)\n- (1, 2, 3, 4, 5)\n\nInput\n\nThe input is given from Standard Input in the following format:\nN K\nA_1 A_2 \\dots A_N\n\nOutput\n\nPrint the count modulo 998244353.\n\nConstraints\n\n\n- 1 \\leq N \\leq 2 \\times 10^5\n- -10^{15} \\leq K \\leq 10^{15}\n- -10^9 \\leq A_i \\leq 10^9\n- All input values are integers.\n\nSample Input 1\n\n3 3\n1 2 3\n\nSample Output 1\n\n2\n\nThere are two divisions that satisfy the condition in the problem statement:\n\n- (1), (2, 3)\n- (1, 2, 3)\n\nSample Input 2\n\n5 0\n0 0 0 0 0\n\nSample Output 2\n\n0\n\nSample Input 3\n\n10 5\n-5 -1 -7 6 -6 -2 -5 10 2 -10\n\nSample Output 3\n\n428\n\n## Submission\n\nWrite a Python 3 program that reads the input from standard input and prints\nthe answer to standard output.\n<<<END-DATA-4555bfd91eb0>>>\n\nSUBMISSION CONTRACT\nA Python 3.11 program saved at /workspace/solution.py that reads standard input and writes standard output. The public judge runs it on each public case with a time limit and compares its output line by line with the expected output (numbers are compared exactly as decimals).\n\nORIGINAL IMPLEMENTATION PLAN given to the smaller model before coding\n<<<DATA-4555bfd91eb0 plan>>>\n## Observations\n\n1. Let \\(P_i\\) be the sum of the first \\(i\\) elements, with \\(P_0=0\\). A block from \\(j+1\\) through \\(i\\) is forbidden exactly when \\(P_j=P_i-K\\).\n2. Every valid partition of the first \\(i\\) elements has a unique last cut \\(j<i\\). It consists of a valid partition of the first \\(j\\) elements followed by an allowed block. The empty prefix has one partition.\n3. To count valid partitions ending at \\(i\\), take the total partition count over all earlier prefixes and subtract the count contributed by prefixes with sum \\(P_i-K\\). A dictionary can store the combined count for each prefix sum.\n4. The current prefix must be counted before it is inserted into the dictionary, so it cannot serve as its own last cut. This matters especially when \\(K=0\\).\n5. Only partition counts are reduced modulo \\(998244353\\); prefix sums must remain exact, even when they are negative.\n\n## Solution sketch\n\n1. “Every valid partition of the first \\(i\\) elements has a unique last cut \\(j<i\\). It consists of a valid partition of the first \\(j\\) elements followed by an allowed block. The empty prefix has one partition.”\n\n   Read \\(N\\), \\(K\\), and the sequence. Initialize the running prefix sum to zero, the running total of partition counts to one, and the dictionary with count one at prefix sum zero. This initial entry allows the first block to start at the first element.\n\n2. “Let \\(P_i\\) be the sum of the first \\(i\\) elements, with \\(P_0=0\\). A block from \\(j+1\\) through \\(i\\) is forbidden exactly when \\(P_j=P_i-K\\).”\n\n   Scan the sequence from left to right. After adding the next element to the running prefix sum, use \\(P_i-K\\) as the key for the forbidden predecessors.\n\n3. “To count valid partitions ending at \\(i\\), take the total partition count over all earlier prefixes and subtract the count contributed by prefixes with sum \\(P_i-K\\). A dictionary can store the combined count for each prefix sum.”\n\n   Look up the forbidden key, using zero if it is absent. Subtract that count from the running total and reduce the result modulo \\(998244353\\). This gives the number of valid partitions of the first \\(i\\) elements.\n\n4. “The current prefix must be counted before it is inserted into the dictionary, so it cannot serve as its own last cut. This matters especially when \\(K=0\\).”\n\n   Only after computing the new count, add it to the running total and to the dictionary entry for \\(P_i\\), reducing both counts modulo \\(998244353\\). Add to an existing entry rather than replacing it, because equal prefix sums can represent different cut positions. After the last element, print the last computed count, not the running total. For \\(N=1\\), this prints zero if \\(A_1=K\\) and one otherwise.\n\n5. “Only partition counts are reduced modulo \\(998244353\\); prefix sums must remain exact, even when they are negative.”\n\n   Use exact integer keys in the dictionary. Each element requires a constant number of dictionary operations, so the algorithm takes expected \\(O(N)\\) time and uses \\(O(N)\\) space.\n<<<END-DATA-4555bfd91eb0>>>",
+    "user_message_sha256": "c91abf67b5288d29eb3e83698c57191d168396197ef3c5ebb29f2fb99508a3c1",
+    "messages_sha256": "41665553fe4477373bbdf2822ae287e21c6f7e43a05ac37d472ac2f31b140335"
+  },
+  "delivered_message": null,
+  "body": null,
+  "raw": "## Diagnosis\nHigh confidence: the plan is sound and concrete. Step 4 handles the most error-prone part explicitly: compute the new count before updating the dictionary, accumulate counts for repeated prefix sums, and print the final prefix’s count rather than the running total.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- Input `3 0` / `1 -1 1` → `2`: the whole sequence and the all-singleton partition are valid; each one-cut partition contains a zero-sum block.\n- Input `1 0` / `0` → `0`: the only block is forbidden.\n\nVerify expected \\(O(N)\\) time and \\(O(N)\\) space.",
+  "entry": {
+    "index": 1,
+    "arm": "G3-refresh",
+    "seed": 2108,
+    "draw_index": 1,
+    "trigger_reason": "qualifying:WA",
+    "trigger_action": 2,
+    "trigger_verdict": "WA",
+    "trigger_candidate_sha256": "501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30",
+    "last_judged_sha256": "501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30",
+    "current_sha256": "501d094f4b84019fabc05e44a9f33c5b75cf2182abee9412423bcff516d88b30",
+    "trigger_model_call_index": 2,
+    "trigger_total_model_calls": 2,
+    "actions_left": 18,
+    "repairs_used": 0,
+    "frontier_requested": true,
+    "frontier_returned": true,
+    "cache_hit": false,
+    "fresh_request": true,
+    "new_spend_usd": 0.007442,
+    "replayed_historical_cost_usd": 0.0,
+    "delivered": false,
+    "abstained": true,
+    "abstention_reason": "keep_no_defect",
+    "decision": "KEEP",
+    "defect_class": "NO_DEFECT",
+    "error": null,
+    "error_category": null,
+    "frontier_wait_seconds": 5.969,
+    "requested_utc": "2026-12-09T16:53:55Z",
+    "raw_sha256": "e1ab7c46daac3f1f188632e54a6e49a22015fdf44389c2accb16237f54e236f3",
+    "raw_words": 112,
+    "abstained_utc": "2026-12-09T16:54:01Z",
+    "response": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "observed_model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "usage": {
+        "prompt_tokens": 2661,
+        "completion_tokens": 212,
+        "total_tokens": 2873,
+        "prompt_tokens_details": {
+          "cached_tokens": 1270,
+          "cache_write_tokens": 1388,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 36,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "latency_seconds": 5.95,
+      "cost_usd": 0.007442,
+      "ledger_index": 279,
+      "cache_hit": false,
+      "fresh_request": true,
+      "new_spend_usd": 0.007442,
+      "original_cost_usd": null,
+      "response_sha256": "9b4f0e2bead95c82afbfe02a00a26bc45a1bd90da32e970a119f50a3dcc45f6f"
+    },
+    "packet_messages_sha256": "41665553fe4477373bbdf2822ae287e21c6f7e43a05ac37d472ac2f31b140335"
+  },
+  "provider_response": {
+    "model": "gpt-6.2-sol",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 2661,
+      "completion_tokens": 212,
+      "total_tokens": 2873,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1388,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 36,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "service_tier": "default"
+  }
+}

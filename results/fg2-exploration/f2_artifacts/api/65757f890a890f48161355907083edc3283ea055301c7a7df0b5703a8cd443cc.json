@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "65757f890a890f48161355907083edc3283ea055301c7a7df0b5703a8cd443cc",
+  "prompt_id": "F2-at-fail-v2",
+  "prompt_sha256": "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "3a4a1c4a115eb8b94db592dd95b0d7e04acdf5bedb9e4485da4ed39b881ad140",
+  "evidence_hashes": {
+    "mode": "at-fail",
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "plan_sha256": "b936c9320fbc047d470c2d5ada5b3d69296c230bf56df2e342a0b13b893541e4",
+    "code_sha256": "123a3f76f6f9b411bd9e629530f84e6f448600acfa030004b5be2d4e14306062",
+    "evidence_sha256": "692d10a3bd11e2dd3674531c0bd3da0c26394055c75803acb07677707077a164",
+    "static_facts_sha256": "03125afe3b1fc5909a201969c718b7475ec6b1c8825f48351eade46058f3a470",
+    "local_state_sha256": "4a24d436bf30b5f24427ce56819ec3f8bc81c4286411e243ffa7298de3a94e32"
+  },
+  "response_sha256": "f92a8b2bb249cf7cc01cfd97c98df48fcb01ca562c8904f4105368b462ad0ac6",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.013664,
+  "saved_at": "2026-12-03T01:17:14Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nPublic case 01 (`4 / ab-- / --b- / ---a / c---`) expected the matrix below but produced no output: L057 raised `TypeError` because L046 unpacked the completed state's `None` label, seeded at L031. Executable spec violation #1 (`1 / -`, expected `0`) crashes at the same line; L049–L069 diverged from the original plan by attempting a direct cost-2 expansion instead of creating pending states. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. (FIX) Read the grid using zero-based vertices. Keep outgoing lists indexed by source and integer label `0..25`. For every non-`-` edge, also append `(source, edge_label)` to the incoming list of its destination.\n2. Initialize the answer matrix to `-1` and use one FIFO queue and a state-to-distance dictionary. Mark and enqueue completed tuples `(0, vertex, vertex, None)` at distance 0 first. Then mark and enqueue each direct edge's completed tuple at distance 1 if unvisited. Set the corresponding answer on each completed discovery.\n3. (FIX) DELETE L050–L069. Pop `(kind, left, right, pending_label)`, look up its distance, and set `next_distance` to that distance plus 1. If completed, scan `(source, edge_label)` in the incoming list of `left`; for each unseen `(1, source, right, edge_label)`, record `next_distance` and enqueue it. Do not update the answer matrix in this branch.\n4. If pending, scan `destination` in the outgoing list for `right` and `pending_label`. For each unseen `(0, left, destination, None)`, record `next_distance`, set the answer at `(left, destination)` to it, and enqueue the tuple.\n5. Print the answer matrix row by row, with space-separated entries.\n\n## Check\nPublic case 01 (`4 / ab-- / --b- / ---a / c---`) should print rows `0 1 2 4`; `-1 0 1 -1`; `3 -1 0 1`; `1 -1 -1 0`. Spec case `1 / -` should print `0`. Target time: \\(O(N^2+NM)\\) for \\(M\\) edges.\n",
+    "response_sha256": "f92a8b2bb249cf7cc01cfd97c98df48fcb01ca562c8904f4105368b462ad0ac6",
+    "messages_sha256": "3a4a1c4a115eb8b94db592dd95b0d7e04acdf5bedb9e4485da4ed39b881ad140",
+    "usage": {
+      "prompt_tokens": 4277,
+      "completion_tokens": 511,
+      "total_tokens": 4788,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 4274,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.013664,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 7.31,
+    "request_id": "req_792d3ec27e17471a9bdd6abecbf5b5fc",
+    "prompt_id": "F2-at-fail-v2",
+    "prompt_sha256": "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

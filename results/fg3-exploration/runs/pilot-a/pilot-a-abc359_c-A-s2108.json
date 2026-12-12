@@ -1,0 +1,176 @@
+{
+  "run_id": "pilot-a-abc359_c-A-s2108",
+  "task_id": "lcb-atcoder-abc359_c",
+  "arm": "A",
+  "condition": "A",
+  "state_id": "P3:abc359_c@2108",
+  "cohort": "fg3-pilot-v1",
+  "seed": 2108,
+  "batch": "pilot-a",
+  "exit_status": "action_limit",
+  "raw_exit_status": "ActionLimit",
+  "submission_sha256": "8095f91887ca12a9a84a1e2aef8613c9071b31a9b3a921a76fcb64c96f07a00b",
+  "n_actions": 20,
+  "n_repairs": 3,
+  "public_attempts": 10,
+  "format_errors": 2,
+  "model_calls": 22,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": null,
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T18:18:59Z",
+  "finished_utc": "2026-12-09T18:21:06Z",
+  "wall_seconds": 126.5,
+  "elapsed_seconds": 125.56300000000192,
+  "local_coding_seconds": 125.81,
+  "local_coding_seconds_net": 125.81,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "00b9d435f668"
+    },
+    {
+      "action": 4,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "3122e6b3b05f"
+    },
+    {
+      "action": 6,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "3122e6b3b05f"
+    },
+    {
+      "action": 8,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "3647a3e4d6c3"
+    },
+    {
+      "action": 10,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "8095f91887ca"
+    },
+    {
+      "action": 12,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "8095f91887ca"
+    },
+    {
+      "action": 14,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "8095f91887ca"
+    },
+    {
+      "action": 16,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "8095f91887ca"
+    },
+    {
+      "action": 18,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "8095f91887ca"
+    },
+    {
+      "action": 20,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "8095f91887ca"
+    }
+  ],
+  "guidance": {
+    "kind": null,
+    "triggered": false,
+    "delivered": false,
+    "error": null
+  },
+  "plan_provenance": {
+    "arm": "A",
+    "guidance": null
+  },
+  "source": {
+    "commit": "36f1a69d7d33607cec18ff3b6e421cc294a2ae91",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "cc28b7b8bbed610715d2a9c8f589c197bfe6977993e5971858fdb7d1bc3f0bcb",
+    "fg_sha256_files": 65
+  },
+  "bench": {
+    "label": "A",
+    "role": "primary",
+    "lane": "gpu",
+    "config_sha256": null,
+    "order_index": 0
+  },
+  "inference": {
+    "calls_captured": 22,
+    "prompt_eval_count": 66427,
+    "eval_count": 10774,
+    "prompt_eval_duration": 2297291998,
+    "eval_duration": 102432559000,
+    "load_duration": 3180925000
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 22,
+      "prompt_tokens": 66427,
+      "completion_tokens": 10774,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "hidden": {
+    "status": "candidate_failure",
+    "passed": 2,
+    "total": 28,
+    "verdict_counts": {
+      "WA": 26,
+      "AC": 2
+    },
+    "submission_sha256": "8095f91887ca12a9a84a1e2aef8613c9071b31a9b3a921a76fcb64c96f07a00b",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T19:16:20Z"
+  }
+}

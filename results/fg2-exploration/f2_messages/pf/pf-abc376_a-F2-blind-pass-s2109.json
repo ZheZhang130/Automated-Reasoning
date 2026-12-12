@@ -1,0 +1,13 @@
+{
+  "file": "f2_1.json",
+  "prompt_id": "F2-blind-v2",
+  "prompt_sha256": "8fddf617393417f22b177bddfc5184f20a612028e7ec87f3a55a93049f3f7dec",
+  "decision": "RETAIN",
+  "defect_class": null,
+  "delivered_message": null,
+  "delivered_body": null,
+  "raw": "## Diagnosis\nHigh confidence: no defect found. The program follows the original plan exactly: L017–L018 award the first candy unconditionally, and L020–L024 accept a press at exactly `C` seconds while leaving the cooldown unchanged after a failed press.\n\n## Defect class\nNONE\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Keep L004–L014: read `N`, `C`, and the press times in input order.\n2. Keep L017–L024: start with one candy and the first press as the last award time. Scan only later presses; increment the count and update the last award time only when the elapsed time is at least `C`.\n3. Keep L026: print the count. No edits are needed.\n\n## Check\nNo separating input applies because the candidate already implements the plan. Two boundary checks (`/` denotes a newline):\n- `1 1000 / 0` → `1`: the first press always awards a candy.\n- `3 2 / 0 1 2` → `2`: the failed press at time `1` does not reset the cooldown, and equality qualifies at time `2`.\n\nTime: `O(N)`. Space: `O(N)` for the stored input, with `O(1)` additional scan state.\n",
+  "raw_sha256": null,
+  "message_sha256": null,
+  "cache_hit": false
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "e7c957184eb6aa3681fc5dea53fa85f3acfc8d29c97d8b3c4f38dbf159bca24c",
+    "user_message_sha256": "1c37738c8e907ee63ce51d4bdcaedc8664983ae5d4b05f127717354e036814fb",
+    "statement_sha256": "776b2a0f14430ed74596722dd94e7b43bc534c7bb80d34730bb55541d8bb1e22",
+    "plan_sha256": "114cbb2b035b6698b72bdc93c4a31df1f56366c746f9c0c1f9c9b49217fae9d2",
+    "seed": 2110,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-arc196_a",
+  "arm": "G3-refresh",
+  "seed": 2110,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T07:45:06Z",
+  "messages_sha256": "e7c957184eb6aa3681fc5dea53fa85f3acfc8d29c97d8b3c4f38dbf159bca24c",
+  "packet_user_message_sha256": "1c37738c8e907ee63ce51d4bdcaedc8664983ae5d4b05f127717354e036814fb",
+  "text_sha256": "46ba8eedd8ed6ce2b6ed1c296b2ab4ab8f08161337c0280a5f5fad36a1dc7f4f",
+  "response_sha256": "122922de02894a352344e535c6cfb843526e2f9c960913dbaeb61df41ce79147",
+  "response": {
+    "text": "## Diagnosis\nStep 2 specifies the heap ordering, size invariant, and when to record scores; step 3 gives exact prefix and suffix lengths for each legal survivor, including endpoints. The score formula is attainable, and the plan is concrete and sound. Confidence: high.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\n- `N=5`, `A=[1,10,5,1,10]` → `18`: leaving the middle `5` gives `9+9`, better than either endpoint.\n- `N=3`, `A=[1,1,9]` → `8`: leaving the first `1` uses the empty-prefix score of zero.\n\nVerify that scores are recorded only at even lengths (including zero), with \\(O(N\\log N)\\) time and \\(O(N)\\) space.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2601,
+      "completion_tokens": 375,
+      "total_tokens": 2976,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1328,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 171,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 9.3,
+    "cost_usd": 0.008952,
+    "ledger_index": 196
+  }
+}

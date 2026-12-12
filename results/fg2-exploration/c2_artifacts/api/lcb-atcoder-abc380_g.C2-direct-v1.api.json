@@ -1,0 +1,59 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-abc380_g",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "590a1a72572905b7f55f45d218352e701a417a0bba2e5a550a727045a2e72ac6",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "messages_sha256": "1939bc62b08a0acd45eb832a33a06198afb2e4509b98e5f6202c810fbb56a85a",
+  "user_message_sha256": "8b2b12cc8710cfc65182d3a0c107bb6d4a237b3907ce74106dffd74bdfeb9eb5",
+  "binding": {
+    "schema": "c2-binding-v2",
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "590a1a72572905b7f55f45d218352e701a417a0bba2e5a550a727045a2e72ac6",
+    "messages_sha256": "1939bc62b08a0acd45eb832a33a06198afb2e4509b98e5f6202c810fbb56a85a",
+    "user_message_sha256": "8b2b12cc8710cfc65182d3a0c107bb6d4a237b3907ce74106dffd74bdfeb9eb5"
+  },
+  "text": "## Key observations\n- Shuffling a contiguous window leaves the total contribution of pairs not wholly inside it unchanged: each outside element stays on the same side of every window element.\n- Each pair of values inside the window becomes an inversion with probability \\(1/2\\), so the expected internal count is \\(\\binom K2/2\\).\n- A Fenwick tree of value frequencies lets you count the inversions lost when removing the leftmost value and gained when appending a new rightmost value.\n\n## Plan to implement now\n1. Read `N`, `K`, and the permutation into a zero-indexed list `values`. Set `mod = 998244353` and `window_count = N - K + 1`.\n2. Use a Fenwick array of `N + 1` zeros indexed by values `1..N`. To query `prefix(x)`, sum entries starting at `x`, repeatedly subtracting `x & -x` until zero; `prefix(0) = 0`. To add a signed frequency change at `x`, update entries starting at `x`, repeatedly adding `x & -x` while `x <= N`.\n3. Set `total_inv = 0`. For `index` from `0` through `N - 1`, let `value = values[index]`, add `index - prefix(value)` to `total_inv`, then insert `value` with frequency change `+1`.\n4. Reset the tree to zeros and set `window_inv = 0`. Repeat the same scan for indices `0` through `K - 1`, accumulating into `window_inv`. Initialize `sum_inv = window_inv`.\n5. For `right` from `K` through `N - 1`, remove `outgoing = values[right - K]` with change `-1`, then subtract `prefix(outgoing - 1)` from `window_inv`. Let `incoming = values[right]`; add `(K - 1) - prefix(incoming)` to `window_inv`, then insert `incoming` and add `window_inv` to `sum_inv`. For `K = N` this loop is empty; for `K = 1` all internal counts are zero.\n6. Set `pair_count = K * (K - 1) // 2`, `denominator = 2 * window_count`, and `numerator = denominator * total_inv + window_count * pair_count - 2 * sum_inv`. Print `numerator * pow(denominator, mod - 2, mod) % mod` on one line.\n\n## Check\nSample 1 has total `2` and window counts `0, 1, 0`, giving \\(13/6\\) → `166374061`. Sample 2 gives `0`. Sample 3 has total `24` and window counts summing to `40`, giving \\(47/2\\) → `499122200`. The solution meets the \\(O(N\\log N)\\) time target using \\(O(N)\\) space.",
+  "text_sha256": "fb31c1f14d8adaf10bca3549f0f844ceca598fc03396d8e14608c0c56430a240",
+  "response_sha256": "2eb81e366c431f0aec79bc7f8f760ecc3e5eb19cca097dfec3b041693282baba",
+  "word_count": 373,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1145,
+    "completion_tokens": 940,
+    "total_tokens": 2085,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1142,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 305,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 16.41,
+  "cost_usd": 0.01169,
+  "request_id": "req_0149750a907b4d8a830643de5c3aa8b7",
+  "ledger_index": 90,
+  "created_utc": "2026-12-02T21:07:13Z"
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc360_d",
+  "text": "## Observations\n\n1. Because ants pass through each other without changing speed or direction, each pair can be counted independently, even when several ants meet at once.\n2. A pair can meet only if the ant on the left moves right and the ant on the right moves left. For starting coordinates \\(x<y\\), they meet exactly once, at time \\((y-x)/2\\).\n3. Since \\(y-x\\) and \\(T\\) are integers, the condition \\((y-x)/2<T+0.1\\) is equivalent to \\(y-x\\le 2T\\). Thus a right-moving ant at \\(x\\) meets exactly the left-moving ants in \\((x,x+2T]\\).\n4. In a sorted list of left-moving coordinates, the coordinates in \\((x,x+2T]\\) form a contiguous range. Its size is the number of coordinates at most \\(x+2T\\) minus the number at most \\(x\\).\n5. Sorting the left-moving coordinates takes \\(O(N\\log N)\\) time in the worst case, and each right-moving ant needs only two binary searches.\n\n## Solution sketch\n\n> Because ants pass through each other without changing speed or direction, each pair can be counted independently, even when several ants meet at once.\n\n1. Match each coordinate with its direction using the corresponding character of \\(S\\). Split the coordinates into right-moving (\\(1\\)) and left-moving (\\(0\\)) lists, and sort the left-moving list. There is no need to simulate movement or process meeting events.\n\n> A pair can meet only if the ant on the left moves right and the ant on the right moves left. For starting coordinates \\(x<y\\), they meet exactly once, at time \\((y-x)/2\\).\n\n2. Count meetings from the perspective of the right-moving ants. Each valid pair has exactly one right-moving ant, so adding its contribution counts the pair once regardless of the ants’ labels.\n\n> Since \\(y-x\\) and \\(T\\) are integers, the condition \\((y-x)/2<T+0.1\\) is equivalent to \\(y-x\\le 2T\\). Thus a right-moving ant at \\(x\\) meets exactly the left-moving ants in \\((x,x+2T]\\).\n\n3. For each right-moving coordinate \\(x\\), use the integer bounds \\(x\\) and \\(x+2T\\). Exclude the lower bound and include the upper bound: a gap of exactly \\(2T\\) gives a meeting at time \\(T\\), while a gap of \\(2T+1\\) gives a meeting at \\(T+0.5\\), which is too late.\n\n> In a sorted list of left-moving coordinates, the coordinates in \\((x,x+2T]\\) form a contiguous range. Its size is the number of coordinates at most \\(x+2T\\) minus the number at most \\(x\\).\n\n4. Use two upper-bound binary searches to find those counts, subtract them, and add the difference to a running total. Print the total. If either direction list is empty, the total is zero; if an individual interval contains no left-moving ant, its two search results are equal.\n\n> Sorting the left-moving coordinates takes \\(O(N\\log N)\\) time in the worst case, and each right-moving ant needs only two binary searches.\n\n5. With at most \\(N\\) pairs of searches, the total running time is \\(O(N\\log N)\\). The coordinate lists use \\(O(N)\\) space.\n",
+  "statement_sha256": "5ca6ba3c03181e622492b2792778070f4058ff2e74b5afdc8617ddc1c6d91e49",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "5ca6ba3c03181e622492b2792778070f4058ff2e74b5afdc8617ddc1c6d91e49",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg3-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-09T04:45:58Z",
+    "finish_reason": "stop",
+    "retries": 0,
+    "ledger_index": 5
+  },
+  "usage": {
+    "prompt_tokens": 730,
+    "completion_tokens": 746,
+    "total_tokens": 1476,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 9.95,
+  "cost_usd": 0.00892,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 470,
+  "created_utc": "2026-12-09T04:46:08Z"
+}

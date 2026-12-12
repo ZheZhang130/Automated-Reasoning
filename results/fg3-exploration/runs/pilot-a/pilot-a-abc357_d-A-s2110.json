@@ -1,0 +1,103 @@
+{
+  "run_id": "pilot-a-abc357_d-A-s2110",
+  "task_id": "lcb-atcoder-abc357_d",
+  "arm": "A",
+  "condition": "A",
+  "state_id": "P3:abc357_d@2110",
+  "cohort": "fg3-pilot-v1",
+  "seed": 2110,
+  "batch": "pilot-a",
+  "exit_status": "submitted",
+  "raw_exit_status": "Submitted",
+  "submission_sha256": "98b141a156ae65edd6cb2fbfe98f64fb3d38bfe49afa05f7b86d9d49579f4e03",
+  "n_actions": 3,
+  "n_repairs": 0,
+  "public_attempts": 1,
+  "format_errors": 0,
+  "model_calls": 3,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": null,
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T18:58:20Z",
+  "finished_utc": "2026-12-09T18:58:34Z",
+  "wall_seconds": 14.55,
+  "elapsed_seconds": 13.687999999994645,
+  "local_coding_seconds": 13.86,
+  "local_coding_seconds_net": 13.86,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "pass",
+      "verdict": null,
+      "passed": 3,
+      "total": 3,
+      "sha": "98b141a156ae"
+    }
+  ],
+  "guidance": {
+    "kind": null,
+    "triggered": false,
+    "delivered": false,
+    "error": null
+  },
+  "plan_provenance": {
+    "arm": "A",
+    "guidance": null
+  },
+  "source": {
+    "commit": "36f1a69d7d33607cec18ff3b6e421cc294a2ae91",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "cc28b7b8bbed610715d2a9c8f589c197bfe6977993e5971858fdb7d1bc3f0bcb",
+    "fg_sha256_files": 65
+  },
+  "bench": {
+    "label": "A",
+    "role": "primary",
+    "lane": "gpu",
+    "config_sha256": null,
+    "order_index": 0
+  },
+  "inference": {
+    "calls_captured": 3,
+    "prompt_eval_count": 2681,
+    "eval_count": 403,
+    "prompt_eval_duration": 547426000,
+    "eval_duration": 3707115000,
+    "load_duration": 3079834100
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 3,
+      "prompt_tokens": 2681,
+      "completion_tokens": 403,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "hidden": {
+    "status": "pass",
+    "passed": 20,
+    "total": 20,
+    "verdict_counts": {
+      "AC": 20
+    },
+    "submission_sha256": "98b141a156ae65edd6cb2fbfe98f64fb3d38bfe49afa05f7b86d9d49579f4e03",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T19:16:20Z"
+  }
+}

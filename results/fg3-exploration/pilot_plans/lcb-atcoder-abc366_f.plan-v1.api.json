@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc366_f",
+  "text": "## Observations\n\n1. Applying \\(f_i\\) and then \\(f_j\\) is at least as good as applying \\(f_j\\) and then \\(f_i\\) exactly when \\(B_i(A_j-1)\\ge B_j(A_i-1)\\). This comparison does not depend on the input to the pair, and any functions applied afterward preserve the comparison because their slopes are positive.\n2. Since every \\(B_i\\) is positive, the preferred application order is nondecreasing \\((A_i-1)/B_i\\). Equal ratios give commuting functions, and \\(A_i=1\\) gives ratio zero. Thus any chosen subset has an optimal order that is a subsequence of one globally sorted list.\n3. After processing a prefix of the sorted list, only the largest attainable value for each exact selection count matters. Every later function is increasing, so a smaller value at the same count can never lead to a better answer.\n\n## Solution sketch\n\n1. > Applying \\(f_i\\) and then \\(f_j\\) is at least as good as applying \\(f_j\\) and then \\(f_i\\) exactly when \\(B_i(A_j-1)\\ge B_j(A_i-1)\\). This comparison does not depend on the input to the pair, and any functions applied afterward preserve the comparison because their slopes are positive.\n\n   When comparing the two compositions, the terms involving the input cancel, leaving the stated inequality. Therefore swapping any adjacent pair that is out of the preferred order cannot reduce the final value.\n\n2. > Since every \\(B_i\\) is positive, the preferred application order is nondecreasing \\((A_i-1)/B_i\\). Equal ratios give commuting functions, and \\(A_i=1\\) gives ratio zero. Thus any chosen subset has an optimal order that is a subsequence of one globally sorted list.\n\n   Sort all functions by this ratio using integer cross-multiplication. Read the sorted list in application order, from innermost to outermost. Fix any order for ties: swapping tied functions leaves the value unchanged. Keep duplicate functions as separate entries because their indices are distinct.\n\n3. > After processing a prefix of the sorted list, only the largest attainable value for each exact selection count matters. Every later function is increasing, so a smaller value at the same count can never lead to a better answer.\n\n   Maintain one best value for each count from \\(0\\) to \\(K\\). Initialize count \\(0\\) to \\(1\\) and all positive counts as unreachable. For each sorted function \\(f(x)=Ax+B\\), visit counts from \\(K\\) down to \\(1\\). At count \\(c\\), keep the existing value for skipping the function, or improve it with \\(A\\) times the best value at count \\(c-1\\), plus \\(B\\), if that state is reachable. Descending updates ensure the current function is used at most once. Finally, print the best value at count \\(K\\), which is reachable because \\(K\\le N\\). This also handles \\(K=1\\) and \\(K=N\\) without special cases. Sorting and the dynamic program take \\(O(N\\log N+NK)\\) time and \\(O(N+K)\\) space, including the stored functions.\n",
+  "statement_sha256": "371d21fafc51ee0c81481f84f8778a7426d0e945acf03c2f0589716324ebdd04",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "371d21fafc51ee0c81481f84f8778a7426d0e945acf03c2f0589716324ebdd04",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg3-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-09T04:46:40Z",
+    "finish_reason": "stop",
+    "retries": 0,
+    "ledger_index": 12
+  },
+  "usage": {
+    "prompt_tokens": 608,
+    "completion_tokens": 819,
+    "total_tokens": 1427,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 128,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 11.33,
+  "cost_usd": 0.009406,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 447,
+  "created_utc": "2026-12-09T04:46:51Z"
+}

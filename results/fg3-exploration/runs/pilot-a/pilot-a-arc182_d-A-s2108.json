@@ -1,0 +1,92 @@
+{
+  "run_id": "pilot-a-arc182_d-A-s2108",
+  "task_id": "lcb-atcoder-arc182_d",
+  "arm": "A",
+  "condition": "A",
+  "state_id": "P3:arc182_d@2108",
+  "cohort": "fg3-pilot-v1",
+  "seed": 2108,
+  "batch": "pilot-a",
+  "exit_status": "agent_error",
+  "raw_exit_status": "RepeatedFormatError",
+  "submission_sha256": null,
+  "n_actions": 0,
+  "n_repairs": 0,
+  "public_attempts": 0,
+  "format_errors": 3,
+  "model_calls": 3,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": null,
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T18:23:20Z",
+  "finished_utc": "2026-12-09T18:25:28Z",
+  "wall_seconds": 128.53,
+  "elapsed_seconds": 127.53100000000268,
+  "local_coding_seconds": 127.84,
+  "local_coding_seconds_net": 127.84,
+  "public_trace": [],
+  "guidance": {
+    "kind": null,
+    "triggered": false,
+    "delivered": false,
+    "error": null
+  },
+  "plan_provenance": {
+    "arm": "A",
+    "guidance": null
+  },
+  "source": {
+    "commit": "36f1a69d7d33607cec18ff3b6e421cc294a2ae91",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "cc28b7b8bbed610715d2a9c8f589c197bfe6977993e5971858fdb7d1bc3f0bcb",
+    "fg_sha256_files": 65
+  },
+  "bench": {
+    "label": "A",
+    "role": "primary",
+    "lane": "gpu",
+    "config_sha256": null,
+    "order_index": 0
+  },
+  "inference": {
+    "calls_captured": 3,
+    "prompt_eval_count": 3606,
+    "eval_count": 12288,
+    "prompt_eval_duration": 1075112000,
+    "eval_duration": 116161261000,
+    "load_duration": 3093530400
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 3,
+      "prompt_tokens": 3606,
+      "completion_tokens": 12288,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "hidden": {
+    "status": "missing_submission",
+    "passed": 0,
+    "total": 0,
+    "verdict_counts": null,
+    "submission_sha256": null,
+    "judge_version": null,
+    "evaluated_utc": "2026-12-09T19:18:57Z"
+  }
+}

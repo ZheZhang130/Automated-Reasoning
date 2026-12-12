@@ -1,0 +1,36 @@
+{
+  "schema": "csc2108-d2-bundle-v1",
+  "task_id": "lcb-atcoder-abc392_f",
+  "provider": "api",
+  "prompt_id": "D2_BUNDLE_V1",
+  "statement_sha256": "ee8c4fac6714c786eff6acb5bd0cee298bb9f24bf7d41674334ee63afa900b5d",
+  "prompt_sha256": "ed4757974cef12b60537de1e65cfdf9dcd2c83415216e59d259dad5737dc4fbf",
+  "response_sha256": "1b12f12ddd070e57000e27ab3978c98a8bb6f0f13e7b54e79049a62f3265e605",
+  "created_utc": "2026-12-02T04:33:53Z",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "usage": {
+    "prompt_tokens": 949,
+    "completion_tokens": 1875,
+    "total_tokens": 2824,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 382,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 24.09,
+  "cost_usd": 0.020648,
+  "ledger_index": 1,
+  "request_id": "req_5386dca4c4524cfabb932bf1ec99dc80",
+  "finish_reason": "stop",
+  "contract_md": "- **POST-1 — Valid input.** Read exactly \\(N+1\\) whitespace-separated integer tokens: \\(N\\), followed by \\(P_1,\\ldots,P_N\\). Require \\(1\\le N\\le 500{,}000\\) and \\(1\\le P_i\\le i\\) for every \\(i\\). In particular, \\(P_1=1\\).\n- **POST-2 — Output format.** Print exactly \\(N\\) whitespace-separated integer tokens in array order, with no extra tokens.\n- **POST-3 — Output contents.** The output is a permutation of \\(1,\\ldots,N\\).\n- **POST-4 — Insertion semantics.** Starting with an empty array, at step \\(i\\) place \\(i\\) at 1-based position \\(P_i\\), preserving the relative order of all earlier values. \\(P_i=1\\) inserts at the front; \\(P_i=i\\) inserts at the end. The output must be the unique array after step \\(N\\). In particular, the final position of \\(i\\) is between \\(P_i\\) and \\(P_i+N-i\\), inclusive, and the final position of \\(N\\) is exactly \\(P_N\\).\n- **POST-5 — Scale.** Handle the full input range, including \\(N=500{,}000\\). Reading and writing already require linear work in the number of tokens; quadratic worst-case work is unsuitable for this bound.",
+  "module_code": "import random\n\nMAX_N = 500_000\nSMALL_LIMIT = 8\n\n\ndef _integer(token: str) -> int | None:\n    negative = token.startswith(\"-\")\n    digits = token[1:] if token.startswith((\"+\", \"-\")) else token\n    if not digits or not digits.isascii() or not digits.isdecimal():\n        return None\n    digits = digits.lstrip(\"0\")\n    # Larger magnitudes are outside every permitted range.\n    magnitude = MAX_N + 1 if len(digits) > 6 else int(digits or \"0\")\n    return -magnitude if negative else magnitude\n\n\ndef _positions(inp: str) -> list[int] | None:\n    tokens = inp.split()\n    if not tokens:\n        return None\n    size = _integer(tokens[0])\n    if size is None or not 1 <= size <= MAX_N or len(tokens) != size + 1:\n        return None\n    positions = []\n    for i, token in enumerate(tokens[1:], 1):\n        position = _integer(token)\n        if position is None or not 1 <= position <= i:\n            return None\n        positions.append(position)\n    return positions\n\n\ndef validate_input(inp: str) -> bool:\n    return _positions(inp) is not None\n\n\ndef _format_input(positions: list[int]) -> str:\n    return f\"{len(positions)}\\n\" + \" \".join(map(str, positions)) + \"\\n\"\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    corners = (\n        (1,),\n        (1, 1),\n        (1, 2),\n        (1, 1, 2, 1),\n        (1, 1, 1, 1, 1, 1, 1, 1),\n        (1, 2, 3, 4, 5, 6, 7, 8),\n        (1, 2, 1, 4, 1, 6, 1, 8),\n        (1, 1, 2, 2, 3, 3, 4, 4),\n    )\n    result = []\n    for case in range(n):\n        if case < len(corners):\n            positions = list(corners[case])\n        else:\n            size = rng.randint(1, SMALL_LIMIT)\n            positions = [rng.randint(1, i) for i in range(1, size + 1)]\n        result.append(_format_input(positions))\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    front_heavy = [\n        rng.randint(1, max(1, i // 16)) for i in range(1, MAX_N + 1)\n    ]\n    interior = [\n        rng.randint(max(1, i // 3), max(1, 2 * i // 3))\n        for i in range(1, MAX_N + 1)\n    ]\n    return [_format_input(front_heavy), _format_input(interior)]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    positions = _positions(inp)\n    if positions is None:\n        return [(\"POST-1\", \"Input violates the declared constraints.\")]\n\n    size = len(positions)\n    tokens = out.split()\n    if len(tokens) != size:\n        return [(\"POST-2\", f\"Expected {size} output tokens, got {len(tokens)}.\")]\n\n    values = []\n    for index, token in enumerate(tokens, 1):\n        value = _integer(token)\n        if value is None:\n            return [(\"POST-2\", f\"Output token {index} is not an integer.\")]\n        values.append(value)\n\n    if any(not 1 <= value <= size for value in values):\n        return [(\"POST-3\", f\"An output value is outside 1..{size}.\")]\n    if len(set(values)) != size:\n        return [(\"POST-3\", \"Output contains a duplicate value.\")]\n\n    if values[positions[-1] - 1] != size:\n        return [(\"POST-4\", f\"Value {size} must occupy position {positions[-1]}.\")]\n    for index, value in enumerate(values, 1):\n        lower = positions[value - 1]\n        upper = lower + size - value\n        if not lower <= index <= upper:\n            return [(\n                \"POST-4\",\n                f\"Value {value} is at position {index}, outside {lower}..{upper}.\",\n            )]\n    return []\n\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    # Whitespace changes preserve the input instance, and therefore its answer.\n    return [\n        (\"POST-4\", \"equal\", inp, \"\\t\" + \" \\t \".join(inp.split()) + \"\\n\\n\")\n        for inp in gen_small(seed, n)\n    ]\n\n\ndef reference_small(inp: str) -> str | None:\n    positions = _positions(inp)\n    if positions is None or len(positions) > SMALL_LIMIT:\n        return None\n    array = []\n    for value, position in enumerate(positions, 1):\n        split = position - 1\n        array = array[:split] + [value] + array[split:]\n    return \" \".join(map(str, array)) + \"\\n\"",
+  "valid": true
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc360_c",
+  "text": "## Observations\n\n1. At most one item in each initially nonempty box can avoid moving, so the cost is at least the total weight minus the sum of the heaviest weights in those boxes.\n2. Keeping one heaviest item in each initially nonempty box leaves exactly as many surplus items as there are initially empty boxes.\n3. The sum of the heaviest weights can be computed in one pass by tracking a maximum for each box; an empty box contributes zero.\n\n## Solution sketch\n\n1. “The sum of the heaviest weights can be computed in one pass by tracking a maximum for each box; an empty box contributes zero.”  \n   Read the input and initialize one maximum per box to zero. For each item, add its weight to the total and update the maximum for its starting box.\n\n2. “At most one item in each initially nonempty box can avoid moving, so the cost is at least the total weight minus the sum of the heaviest weights in those boxes.”  \n   Subtract the sum of the box maxima from the total weight. This is a lower bound because every item that does not stay in place must incur its weight at least once.\n\n3. “Keeping one heaviest item in each initially nonempty box leaves exactly as many surplus items as there are initially empty boxes.”  \n   The lower bound is attainable: move each surplus item directly to a different empty box, paying its weight exactly once. Print the computed difference; there is no need to simulate the moves. Ties between heaviest items do not affect the result, and if every box already contains one item, including when there is only one box, the result is zero. The algorithm takes \\(O(N)\\) time and \\(O(N)\\) space.\n",
+  "statement_sha256": "67762007f44798016419af1383b38345186ded6dd0e0c33f9b6141d0828e33c8",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "67762007f44798016419af1383b38345186ded6dd0e0c33f9b6141d0828e33c8",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg3-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-09T04:45:53Z",
+    "finish_reason": "stop",
+    "retries": 0,
+    "ledger_index": 4
+  },
+  "usage": {
+    "prompt_tokens": 571,
+    "completion_tokens": 358,
+    "total_tokens": 929,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 5.45,
+  "cost_usd": 0.004722,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 291,
+  "created_utc": "2026-12-09T04:45:58Z"
+}

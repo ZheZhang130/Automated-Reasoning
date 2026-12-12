@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "998beb1c19d9bf13a753397fbb6396b47b7c652c0bf0b462e833c4d73c86ff0a",
+  "prompt_id": "F2-at-fail-public-v2",
+  "prompt_sha256": "464018d12a49e07dfa5236dc8d01631d6a7ba983f3ed54bd8b008229f6e85a4c",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "cb14c9333d0b6523fa4e794e5bb31cb5ef399038ebb428d803ceda9de0b4b8f3",
+  "evidence_hashes": {
+    "mode": "at-fail-public",
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "plan_sha256": "b936c9320fbc047d470c2d5ada5b3d69296c230bf56df2e342a0b13b893541e4",
+    "code_sha256": "123a3f76f6f9b411bd9e629530f84e6f448600acfa030004b5be2d4e14306062",
+    "evidence_sha256": "eb0ba6603aad42d4d7ed2839244b35575d184cf5718aff74c170e46530bdb3cd",
+    "static_facts_sha256": "03125afe3b1fc5909a201969c718b7475ec6b1c8825f48351eade46058f3a470",
+    "local_state_sha256": "63bfebb6b7564f120e88aae928b312e71224be200309415704dbb7a3f2d948c5"
+  },
+  "response_sha256": "44b1b364eaee5f970173cf7a64804a99e61a3a65ea35ffd54175a0aae58a9ca2",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.01349,
+  "saved_at": "2026-12-03T01:08:17Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nPublic case 01 (Sample 1) expects rows `0 1 2 4`, `-1 0 1 -1`, `3 -1 0 1`, and `1 -1 -1 0`, but prints nothing: L057 raises `TypeError: list indices must be integers or slices, not NoneType` because L031 seeds a completed state with `None` and L046 unpacks it as `c`. The program diverged from the original plan at L049–L069 by attempting direct cost-2 extensions instead of creating pending states. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. (FIX) While reading the grid, build both `incoming[target]`, containing `(source, edge_label)` pairs, and `outgoing[source][edge_label]`, containing target vertices. Skip `-`.\n2. Keep `dist` initialized to `-1`, a FIFO queue, and a distance dictionary keyed by state. Use `(0, left, right, None)` for completed states and `(1, left, right, needed_label)` for pending states. Seed all diagonal states at 0 first, then all still-unvisited direct-edge pairs at 1. Record each seed in both distance stores and enqueue it.\n3. (FIX) DELETE the completed-state branch at L049–L069. Pop into `kind, left, right, needed_label` and read the state's dictionary distance. If completed, scan `incoming[left]` as `(predecessor, edge_label)`. For each unseen `(1, predecessor, right, edge_label)`, record distance plus 1 and enqueue it. Do not update `dist` in this branch.\n4. If pending, scan `outgoing[right][needed_label]` for `successor`. When `dist[left][successor]` is `-1`, set it and the dictionary entry for `(0, left, successor, None)` to distance plus 1, then enqueue that state.\n5. Print `dist` row by row, with space-separated entries.\n\n## Check\nCase 01: input `4` followed by `ab--`, `--b-`, `---a`, `c---`. Expected rows: `0 1 2 4`; `-1 0 1 -1`; `3 -1 0 1`; `1 -1 -1 0`. Target time: \\(O(N^2+NM)\\) for \\(M\\) edges.\n",
+    "response_sha256": "44b1b364eaee5f970173cf7a64804a99e61a3a65ea35ffd54175a0aae58a9ca2",
+    "messages_sha256": "cb14c9333d0b6523fa4e794e5bb31cb5ef399038ebb428d803ceda9de0b4b8f3",
+    "usage": {
+      "prompt_tokens": 4090,
+      "completion_tokens": 531,
+      "total_tokens": 4621,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 4087,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.01349,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 7.86,
+    "request_id": "req_561cd34aa71c4c1e82958190d25ed42f",
+    "prompt_id": "F2-at-fail-public-v2",
+    "prompt_sha256": "464018d12a49e07dfa5236dc8d01631d6a7ba983f3ed54bd8b008229f6e85a4c",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

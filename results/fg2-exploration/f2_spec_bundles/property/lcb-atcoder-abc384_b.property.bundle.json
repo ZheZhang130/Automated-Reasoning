@@ -1,0 +1,46 @@
+{
+  "schema": "csc2108-f2-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc384_b",
+  "spec_kind": "property",
+  "prompt_id": "F2-spec-prop-v1",
+  "prompt_sha256": "1768337d2ab7f51d5b5f844ce1d23abc8ff31932ccab28d38aed7ca01f2fb4c3",
+  "statement_sha256": "b7337b63e0d70ca9df67011bc9c78f1d9a2ac54d1f6c3e176cf01d73bd9f9a51",
+  "messages_sha256": "7d4fde6b87d84ce2ba2cf8b7cd8a67414d717f8fd831dd824bbece4005759b80",
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 4000
+  },
+  "model": "gpt-6.2-sol",
+  "resolved_api_model": "gpt-6.2-sol",
+  "effort": "low",
+  "request_id": "req_520057597e6d48ea8bf3f4a0111b37e8",
+  "usage": {
+    "prompt_tokens": 1234,
+    "completion_tokens": 1172,
+    "total_tokens": 2406,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1231,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.014188,
+  "historical_cost_usd": 0.014188,
+  "seconds": 14.344,
+  "authored_at": "2026-12-03T00:37:25Z",
+  "contract_md": "POST-1: Output exactly one signed or unsigned decimal integer, with optional surrounding whitespace.\nPOST-2: For initial rating R, the output lies in [min(R, 200), max(R, 3799)] and its difference from R lies between the sums of the negative and positive performances, respectively.\nPOST-3: If all nonzero performances belong to divisions for which R is ineligible, the output equals R.\nPOST-4: If exactly one performance is nonzero, the output equals R plus that performance if R is eligible for its division, and R otherwise.\nPOST-5: The submission must meet the time limit for every valid input, including N = 100.",
+  "contract_sha256": "dc3bd3ceea3c9253765d04eadf2caeee2be5a1e65242f3abe6e87f0b10e07479",
+  "module_code": "import math\nimport random\nimport re\n\nBOUNDS = ((1600, 2799), (1200, 2399))\n\n\ndef validate_input(inp: str) -> bool:\n    tokens = inp.split()\n    if not 4 <= len(tokens) <= 202:\n        return False\n    if any(re.fullmatch(r\"[+-]?[0-9]+\", t) is None for t in tokens):\n        return False\n    values = []\n    for t in tokens:\n        digits = t.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n        if len(digits) > 4:\n            return False\n        values.append(int((\"-\" if t.startswith(\"-\") else \"\") + digits))\n    n, r = values[:2]\n    return (1 <= n <= 100 and 0 <= r <= 4229\n            and len(values) == 2 + 2 * n\n            and all(d in (1, 2) for d in values[2::2])\n            and all(-1000 <= a <= 1000 for a in values[3::2]))\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [\n        \"1 0\\n1 -1000\\n\", \"1 4229\\n2 1000\\n\",\n        \"1 1200\\n2 -1000\\n\", \"1 2799\\n1 1000\\n\",\n        \"1 1599\\n1 1000\\n\", \"1 2400\\n2 -1000\\n\",\n        \"1 1600\\n1 0\\n\", \"1 2399\\n2 1000\\n\",\n        \"4 1600\\n1 0\\n1 0\\n2 0\\n2 0\\n\",\n        \"4 2000\\n1 100\\n2 -100\\n1 100\\n2 -100\\n\",\n        \"3 1200\\n2 -1\\n2 1000\\n2 1000\\n\",\n    ]\n    while len(cases) < n:\n        k = rng.randint(1, 8)\n        r = rng.choice([rng.randint(0, 4229), rng.randint(1200, 2799)])\n        rows = [f\"{rng.randint(1, 2)} {rng.randint(-1000, 1000)}\"\n                for _ in range(k)]\n        cases.append(f\"{k} {r}\\n\" + \"\\n\".join(rows) + \"\\n\")\n    return cases[:n]\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    a = rng.randint(600, 1000)\n    return [\n        \"100 1600\\n\" + f\"1 {a}\\n1 {-a}\\n\" * 49 + \"1 1000\\n1 1000\\n\",\n        \"100 2399\\n\" + \"2 -1000\\n2 1000\\n\" * 49 + \"2 -1000\\n2 -1000\\n\",\n    ]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    token = out.strip()\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return [(\"POST-1\", \"expected exactly one decimal integer\")]\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    if len(digits) > 4:\n        return [(\"POST-2\", \"rating outside possible range\")]\n    answer = int((\"-\" if token.startswith(\"-\") else \"\") + digits)\n    values = [int((\"-\" if t.startswith(\"-\") else \"\") +\n                  (t.lstrip(\"+-\").lstrip(\"0\") or \"0\")) for t in inp.split()]\n    r = values[1]\n    contests = list(zip(values[2::2], values[3::2]))\n    active = [(d, a) for d, a in contests if a]\n    eligible = [a for d, a in active if BOUNDS[d-1][0] <= r <= BOUNDS[d-1][1]]\n    delta = answer - r\n    errors = []\n    if (not min(r, 200) <= answer <= max(r, 3799)\n            or not sum(min(0, a) for _, a in active) <= delta\n            <= sum(max(0, a) for _, a in active)):\n        errors.append((\"POST-2\", \"rating or net change outside possible range\"))\n    if not eligible and delta:\n        errors.append((\"POST-3\", \"rating must remain unchanged\"))\n    if len(active) == 1 and delta != sum(eligible):\n        errors.append((\"POST-4\", \"wrong change for sole nonzero performance\"))\n    return errors\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    return None\n",
+  "module_sha256": "06108fae9febfea61514f34b2558369482eba74c20695215389bda9caf985000",
+  "raw_response_sha256": "29f5fd0303c584e3859fab0ac3707783d94a3c1b00ec72c0fcb46f75d7626c55"
+}

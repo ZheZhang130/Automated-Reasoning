@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-arc194_c",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "4b6ec5efe8bb0fbcba1b6375f6df31265606f2931af184ee104e6211f4a39013",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "binding": {
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "4b6ec5efe8bb0fbcba1b6375f6df31265606f2931af184ee104e6211f4a39013"
+  },
+  "text": "## Key observations\n- Erase every on-interval bounded by an up-flip and a later down-flip of the same bit: deleting those two flips and keeping the bit zero cannot increase cost.\n- Swapping adjacent up-then-down flips on different bits reduces cost, so do all downs first, heaviest first, then all ups, lightest first, to minimize intermediate sums.\n- For any fixed number of temporarily disabled `1→1` bits, choose the heaviest ones: swapping a heavier untouched bit into a lighter disabled bit’s flip times saves weight while it is off and changes nothing otherwise.\n\n## Plan to implement now\n1. Read whitespace-separated integers: `N`, then `N` entries each for `A`, `B`, and `C`. Collect weights into `down` for `1→0`, `up` for `0→1`, and `common` for `1→1`; ignore `0→0`. Sort all three lists descending.\n2. Let `fixed = sum(common)` and `moves = len(down) + len(up)`. Initialize `cost = moves * fixed`. For each zero-based index `j` in `down`, add `j * down[j]` (payments before removal); for each index `j` in `up`, add `(j+1) * up[j]` (payments from addition onward, since ups execute in reverse list order). Set `best = cost`.\n3. Initialize `down_pos = up_pos = 0`, `down_tail = sum(down)`, and `up_tail = sum(up)`. Iterate over `common` with zero-based index `chosen` and weight `weight`. In each base list, advance its pointer while in bounds and the pointed weight is at least `weight`, subtracting each passed weight from its tail sum. Keep the pointers and sums between iterations.\n4. The new zero-based ranks are `down_rank = down_pos + chosen` and `up_rank = up_pos + chosen`: previously selected weights precede the new one, including ties. Set `insert_cost = (down_rank + up_rank + 1) * weight`, `shift_cost = down_tail + up_tail`, and `fixed_delta = 2 * fixed - (moves + 2) * weight`. Add all three to `cost`, then subtract `weight` from `fixed`, add `2` to `moves`, and minimize `best` with `cost`.\n5. Print `best` as one integer. Empty lists need no special handling. Time is `O(N log N)` and space is `O(N)`.\n\n## Check\nSample 1 compares `16` and `18`, yielding `16`. Sample 2 starts at `0`, which cannot be improved. Sample 3 evaluates `3300, 3208, 3017, 2867`. Sorting dominates the required `O(N log N)` runtime.",
+  "text_sha256": "88e7a3458fa948137f4a4a89569adc9ae35f4c03c0269dad9856fb3a06383fbc",
+  "word_count": 372,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1297,
+    "completion_tokens": 1358,
+    "total_tokens": 2655,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1294,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 745,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 34.92,
+  "cost_usd": 0.016174,
+  "request_id": "req_9c143fbde4944f93afd240b0d16378b5",
+  "ledger_index": 26,
+  "created_utc": "2026-12-02T16:52:25Z"
+}

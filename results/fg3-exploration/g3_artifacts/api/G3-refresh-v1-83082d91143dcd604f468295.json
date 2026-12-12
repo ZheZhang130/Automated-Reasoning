@@ -1,0 +1,57 @@
+{
+  "schema": "g3-cache-v1",
+  "binding": {
+    "schema": "g3-cache-v1",
+    "arm": "G3-refresh",
+    "mode": "refresh",
+    "prompt_id": "G3-refresh-v1",
+    "prompt_sha256": "3be8d408c8dfa6144f44745cec21d0fbeffbfc6bad2bb7f588e0717a1a914e5f",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "e421ce5680306360fd365dd0f7aef7e9e93e3b933ee7bffc735693928bfeb70c",
+    "user_message_sha256": "461e4484abd348ea3709309e4c0633c749399cb7d6fdad839e84461158ead8d3",
+    "statement_sha256": "8d78c9c0268c86643c5f8fac62a3210baa46f0bdb51d97cadbcbc9640605abcc",
+    "plan_sha256": "488db22af6e2da58a9bd7fdce5361c9ddc07eb4ff00ab9b2c5d8697cd0241106",
+    "seed": 2108,
+    "draw_index": 1
+  },
+  "task_id": "lcb-atcoder-abc372_f",
+  "arm": "G3-refresh",
+  "seed": 2108,
+  "draw_index": 1,
+  "created_utc": "2026-12-09T17:02:47Z",
+  "messages_sha256": "e421ce5680306360fd365dd0f7aef7e9e93e3b933ee7bffc735693928bfeb70c",
+  "packet_user_message_sha256": "461e4484abd348ea3709309e4c0633c749399cb7d6fdad839e84461158ead8d3",
+  "text_sha256": "066e766bf37294ceb9b8686baed0b250e47cab33217e2ccd93aac82f7ca9b6e2",
+  "response_sha256": "7fa305be8e45e1cba9c89b170d94d8231f8ea47c8982018d18fffae76620057d",
+  "response": {
+    "text": "## Diagnosis\nStep 2 gives the exact source and destination slot formulas and explicitly requires saving every contribution before updating any slot. The cycle wrap, shared destinations, and final sum are all covered, and \\(O(N+KM)\\) is appropriate for the constraints. Confidence: high.\n\n## Defect class\nNO_DEFECT\n\n## Decision\nKEEP\n\n## Plan to implement now\nNo changes required; keep the current plan and program.\n\n## Check\nInput: `4 2 1`, followed by `1 4` and `3 1` on separate lines. Expected output: `2` (only vertices 2 and 4 are reachable in one move). The first extra edge writes to slot 2, which the second extra edge must read **before** that write. Verify that each move processes the edge list twice without scanning the \\(N\\) slots.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2758,
+      "completion_tokens": 291,
+      "total_tokens": 3049,
+      "prompt_tokens_details": {
+        "cached_tokens": 1270,
+        "cache_write_tokens": 1485,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 104,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 8.89,
+    "cost_usd": 0.008426,
+    "ledger_index": 283
+  }
+}

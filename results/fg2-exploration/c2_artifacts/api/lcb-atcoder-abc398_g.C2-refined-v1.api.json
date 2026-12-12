@@ -1,0 +1,53 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "refined",
+  "prompt_id": "C2-refined-v1",
+  "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+  "task_id": "lcb-atcoder-abc398_g",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "b4e39114549ea8dd9fa5f713fa1ef55cbc52b5c5f98157a6a35b079f502f2f09",
+  "plan_v1_sha256": "9e42abe329421050c6a5ec7dcfec933d4b5b7f64349aaa06ce95e9a310223bfd",
+  "plan_v1_artifact": "<STUDY>\\guidance\\final-plans\\lcb-atcoder-abc398_g.plan-v1.api.json",
+  "plan_v1_artifact_sha256": "d8efd7b9067781542def845b2dd1279cecee055b5fbb32b4d84999155ead0d06",
+  "binding": {
+    "prompt_id": "C2-refined-v1",
+    "prompt_sha256": "2a4a3f91846a3b27ebd5154581908e3f1de3f01c3d57ab4eac202fe8ecec6d7b",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "b4e39114549ea8dd9fa5f713fa1ef55cbc52b5c5f98157a6a35b079f502f2f09",
+    "plan_v1_sha256": "9e42abe329421050c6a5ec7dcfec933d4b5b7f64349aaa06ce95e9a310223bfd"
+  },
+  "text": "## Key observations\n- Within a component, legal moves fill missing edges between opposite colors; between components, any edge is legal because one coloring can be flipped.\n- The terminal graph is connected and complete bipartite, so for odd \\(N\\) its edge count is even and the remaining move count has parity \\(M\\bmod 2\\).\n- For even \\(N\\), track half the number of odd-sized components, how many of those are non-singletons, and the parity of total component capacity minus the current edge count.\n\n## Plan to implement now\n1. Read integers from buffered standard input. Read `N, M` first. For odd `N`, print `Aoki` if `M` is odd, otherwise `Takahashi`, and stop; this includes `N=1`.\n2. For even `N`, read exactly `M` edge pairs into a 1-indexed adjacency list, storing each edge both ways. Initialize `color[0..N]` to `-1` and `odd_count`, `non_singletons`, `capacity` to zero.\n3. Scan vertices `1..N`. At each uncolored vertex, start iterative DFS with color `0`; color each newly discovered neighbor with the opposite color before pushing it. Count the two classes as `left` and `right`. Add `left * right` to `capacity`. If `left + right` is odd, increment `odd_count`, and also increment `non_singletons` if the size exceeds one. Include isolated vertices.\n4. Set `pairs = odd_count // 2` and `parity = (capacity - M) % 2`. Apply the first matching rule: if `pairs == 0`, win iff `parity == 1`; if `non_singletons == 0`, win iff `parity == (pairs - 1) % 2`; if `non_singletons <= 2`, always win; otherwise win iff `M` is odd. Print `Aoki` for a win and `Takahashi` otherwise. No simulation is needed.\n5. The rules follow by backward induction: even-even merges and internal moves flip parity, while singleton-singleton merges preserve it. An odd-odd merge involving a non-singleton can choose either parity, so with one or two non-singletons the mover can remove them all and leave a losing state. With at least three, one move cannot remove them all; when the edge count is odd, merging an even and odd component or filling a missing internal edge preserves their count or increases it.\n\n## Check\nSample 1: parity \\(=(4-3)\\bmod 2=1\\), so Aoki. Sample 2: parity \\(=(2-2)\\bmod 2=0\\), so Takahashi. Sample 3: odd \\(N\\) and odd \\(M\\), so Aoki. Target: \\(O(N+M)\\) time and space.",
+  "text_sha256": "3886446a48c2c7a8693c81a5fa8492e65b7209269cdddd453933264747df8018",
+  "word_count": 380,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 2632,
+    "completion_tokens": 719,
+    "total_tokens": 3351,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 2629,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 100,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 21.02,
+  "cost_usd": 0.012454,
+  "request_id": "req_7d89ab54fcf64d48b769e6e6093ecc13",
+  "ledger_index": 12,
+  "created_utc": "2026-12-02T16:46:48Z"
+}

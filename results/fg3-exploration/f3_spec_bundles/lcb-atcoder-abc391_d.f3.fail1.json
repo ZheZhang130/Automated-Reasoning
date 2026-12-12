@@ -1,0 +1,37 @@
+{
+  "schema": "csc2108-f3-spec-failure-v1",
+  "task_id": "lcb-atcoder-abc391_d",
+  "status": "rejected",
+  "attempt": 1,
+  "error": "ValueError: Unsafe name in verification module: __import_placeholder",
+  "messages_sha256": "2b3f17d8afe23132894ea4f5414fc992a5548dfea6363d2f81504b3217619cad",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "provider": "openai-api:gpt-6.2-sol",
+  "usage": {
+    "prompt_tokens": 1368,
+    "completion_tokens": 1548,
+    "total_tokens": 2916,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1365,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.018216,
+  "seconds": 18.312,
+  "raw_response": "## Properties\nPOST-1: The output has exactly Q lines, each containing only the token Yes or No apart from surrounding whitespace.\nPOST-2: For any block, if a query is answered No, every query for that block at the same or a later time is also answered No.\nPOST-3: Within a column, if a query is answered No, every query at the same or a later time for a block initially below it is also answered No.\nPOST-4: Let m be the smallest initial block count among the W columns, including empty columns; every query for a block with at least m blocks initially below it is answered Yes.\nPOST-5: A query with T less than the block's initial height is answered Yes.\n\n## Module\n```python\nimport random\nimport re\n\ndef _parse(inp):\n    rows = inp.splitlines()\n    if not rows or not all(re.fullmatch(r\"\\s*[+-]?[0-9]+(?:\\s+[+-]?[0-9]+)*\\s*\", r) for r in rows):\n        raise ValueError\n    n, w = map(int, rows[0].split())\n    if not 1 <= w <= n <= 200000 or len(rows) < n + 2:\n        raise ValueError\n    cells = [tuple(map(int, r.split())) for r in rows[1:n+1]]\n    if len(set(cells)) != n or not all(1 <= x <= w and 1 <= y <= 10**9 for x, y in cells):\n        raise ValueError\n    q, = map(int, rows[n+1].split())\n    if not 1 <= q <= 200000 or len(rows) != n + 2 + q:\n        raise ValueError\n    queries = [tuple(map(int, r.split())) for r in rows[n+2:]]\n    if not all(1 <= t <= 10**9 and 1 <= a <= n for t, a in queries):\n        raise ValueError\n    return w, cells, queries\n\ndef validate_input(inp: str) -> bool:\n    try:\n        _parse(inp)\n        return True\n    except ValueError:\n        return False\n\ndef _text(w, cells, queries):\n    return \"\\n\".join([f\"{len(cells)} {w}\", *(f\"{x} {y}\" for x, y in cells),\n                      str(len(queries)), *(f\"{t} {a}\" for t, a in queries)]) + \"\\n\"\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = [(1, [(1, 1)], [(1, 1), (1, 1), (10**9, 1)]),\n             (2, [(1, 10**9), (1, 1)], [(10**9, 1), (1, 2)]),\n             (2, [(1, 2), (2, 2), (2, 3)], [(1, 1), (2, 1), (2, 2), (3, 3)])]\n    while len(cases) < n:\n        k = rng.randint(1, 6)\n        w = rng.randint(1, k)\n        cells = rng.sample([(x, y) for x in range(1, w+1) for y in range(1, 7)], k)\n        queries = [(rng.randint(1, 10), rng.randint(1, k)) for _ in range(rng.randint(1, 12))]\n        cases.append((w, cells, queries))\n    return [_text(*case) for case in cases[:n]]\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    n = 200000\n    queries = [(rng.randint(1, 10**9), rng.randint(1, n)) for _ in range(n)]\n    heights = list(range(10**9-n+1, 10**9+1))\n    rng.shuffle(heights)\n    return [_text(1, [(1, y) for y in heights], queries),\n            _text(n, [(x, 10**9) for x in range(n, 0, -1)], queries)]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    try:\n        w, cells, queries = _parse(inp)\n    except ValueError:\n        return []\n    lines = [line.split() for line in out.splitlines()]\n    if len(lines) != len(queries) or any(line not in ([\"Yes\"], [\"No\"]) for line in lines):\n        return [(\"POST-1\", \"Expected one Yes or No per query line\")]\n    columns = [[] for _ in range(w)]\n    for x, y in cells:\n        columns[x-1].append(y)\n    m = min(map(len, columns))\n    earliest = {}\n    records = [[] for _ in range(w)]\n    bad = {}\n    ranks = { (x, y): r for x, col in enumerate(columns, 1)\n              for r, y in enumerate(sorted(col)) }\n    for (t, a), (answer,) in zip(queries, lines):\n        x, y = cells[a-1]\n        records[x-1].append((y, t, answer))\n        if answer == \"No\":\n            earliest[a] = min(t, earliest.get(a, t))\n            if ranks[x, y] >= m:\n                bad[\"POST-4\"] = \"Block lies above the removal capacity\"\n            if t < y:\n                bad[\"POST-5\"] = \"Block cannot have reached removal in time\"\n    if any(line == [\"Yes\"] and t >= earliest.get(a, 10**9+1)\n           for (t, a), line in zip(queries, lines)):\n        bad[\"POST-2\"] = \"A removed block reappears\"\n    for col in records:\n        upper = 10**9+1\n        for y, group in __import_placeholder(col):\n            pass\n    return sorted(bad.items())\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    w, cells, queries = _parse(inp)\n    end = max(t for t, _ in queries)\n    if len(cells) > 8 or len(queries) > 40 or end > 200:\n        return None\n    live = dict(enumerate(cells, 1))\n    states = [set(live)]\n    for _ in range(end):\n        bottom = [a for a, (_, y) in live.items() if y == 1]\n        if len(bottom) == w:\n            for a in bottom:\n                del live[a]\n        occupied = set(live.values())\n        for a, (x, y) in sorted(live.items(), key=lambda item: item[1][1]):\n            if y > 1 and (x, y-1) not in occupied:\n                occupied.remove((x, y))\n                live[a] = (x, y-1)\n                occupied.add(live[a])\n        states.append(set(live))\n    return \"\".join(\"Yes\\n\" if a in states[t] else \"No\\n\" for t, a in queries)\n```\n",
+  "raw_response_sha256": "c0ebb1294e474824c091d12e2cc4856bd76b3fa71719ab494e10569f00aea5ba",
+  "at": "2026-12-09T04:48:31Z"
+}

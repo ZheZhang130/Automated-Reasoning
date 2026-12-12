@@ -1,0 +1,66 @@
+{
+  "schema": "csc2108-f2-cache-v2",
+  "key": "742648b296c8bbc3900dee60aa746b926496273167c169c697f9d296865c0302",
+  "prompt_id": "F2-at-fail-v2",
+  "prompt_sha256": "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "medium",
+    "max_completion_tokens": 6000
+  },
+  "messages_sha256": "759d43cee61d6a904fec9478d80122eee8c356e72331272d7ae690788e61ed0f",
+  "evidence_hashes": {
+    "mode": "at-fail",
+    "statement_sha256": "9bbe7e767f04443ec1c1ce74ad5ba460292a1f6622406ef4999f5ba2ac9fadbe",
+    "plan_sha256": "0f06f893ca7c28a7bf60bdd9c4a0c6b7a89929d2dc0529d3fcb9348060b63082",
+    "code_sha256": "025d2935433a956745d32609024eb6749f689b102486e373e47a2a8e47fd81ad",
+    "evidence_sha256": "80c0f95930af25fe5c54ef3a8fa394cd42831f61cc897b82ea68e3f747f56f17",
+    "static_facts_sha256": "f2ad5abcf81d772bb1feea96c95ad351bbd8ae94e799ebfee435b7f84fb36288",
+    "local_state_sha256": "09c959d6409eca8cdf1196c28c722fec701bfd809a4f02fb0969388d5409b6e1"
+  },
+  "response_sha256": "831c4012e0f65e41d32a820254cbb4faa8ba5a6953c51630e8e32ceaa3978dd0",
+  "resolved_api_model": "gpt-6.2-sol",
+  "historical_cost_usd": 0.009166,
+  "saved_at": "2026-12-03T01:28:57Z",
+  "reply": {
+    "provider": "openai-api:gpt-6.2-sol",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "text": "## Diagnosis\nPublic case 01 (`N=4`, scores `3 12 9 9`) expected `4, 1, 2, 2` on separate lines but got `1, 2, 2, 4`: L016 and L020–L025 emit ranks in descending score order, diverging from the original plan’s per-person scan in input order. This also violates POST-2 on `N=3`, scores `3 1 4`: the output `1, 2, 3` gives the maximum scorer rank 3 instead of 1. Confidence: high.\n\n## Defect class\nIMPLEMENTATION\n\n## Decision\nRETAIN\n\n## Plan to implement now\n1. Read `N` and store the next `N` scores in `scores`, preserving input order.\n2. (FIX) DELETE the `Counter` import (L002) and the entire grouping, sorting, and group-output logic (L012–L026).\n3. (FIX) Visit each `person_score` in `scores` in input order. For each person, reset `person_rank` to 1, then scan all `comparison_score` values in `scores`, adding 1 only when `comparison_score` is strictly greater than `person_score`.\n4. Print `person_rank` on its own line after each inner scan.\n\n## Check\n- Public case 01: `4 / 3 12 9 9` → `4 / 1 / 2 / 2`.\n- POST-2 counterexample: `3 / 3 1 4` → `2 / 3 / 1`.\n\nSlashes denote line breaks. Target time: \\(O(N^2)\\).\n",
+    "response_sha256": "831c4012e0f65e41d32a820254cbb4faa8ba5a6953c51630e8e32ceaa3978dd0",
+    "messages_sha256": "759d43cee61d6a904fec9478d80122eee8c356e72331272d7ae690788e61ed0f",
+    "usage": {
+      "prompt_tokens": 2783,
+      "completion_tokens": 360,
+      "total_tokens": 3143,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2780,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "cost_usd": 0.009166,
+    "historical_cost_usd": 0.0,
+    "cache_hit": false,
+    "fresh_request": true,
+    "seconds": 5.62,
+    "request_id": "req_cdcb02098414447eb83f8f2892407aef",
+    "prompt_id": "F2-at-fail-v2",
+    "prompt_sha256": "e5dd2c2c6a1965793b777724dbf5351d9bc50f1438adc4106ce6f8b02670cf08",
+    "provider_config": {
+      "kind": "openai-api",
+      "model": "gpt-6.2-sol",
+      "api_model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    }
+  }
+}

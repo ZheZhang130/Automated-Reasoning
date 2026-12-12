@@ -1,0 +1,313 @@
+{
+  "run_id": "g3d1c-abc393_f-G3-codeonly-s2109",
+  "task_id": "lcb-atcoder-abc393_f",
+  "arm": "G3-codeonly",
+  "condition": "G3",
+  "state_id": "g2a:abc393_f@2109",
+  "cohort": "fg3-g-dev-v1",
+  "seed": 2109,
+  "batch": "g3d1c",
+  "exit_status": "submitted",
+  "raw_exit_status": "Submitted",
+  "submission_sha256": "00b5387ce21f82a0adc87f86b20e7f09c8ea8c6fbf78b4d7b1e88d00d0e2baca",
+  "n_actions": 5,
+  "n_repairs": 1,
+  "public_attempts": 2,
+  "format_errors": 0,
+  "model_calls": 5,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": "inject-v1",
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T07:46:46Z",
+  "finished_utc": "2026-12-09T07:47:16Z",
+  "wall_seconds": 29.5,
+  "elapsed_seconds": 28.594000000040978,
+  "local_coding_seconds": 28.77,
+  "local_coding_seconds_net": 21.05,
+  "frontier_wait_seconds": 7.719,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 2,
+      "sha": "34d79595042d"
+    },
+    {
+      "action": 4,
+      "status": "pass",
+      "verdict": null,
+      "passed": 2,
+      "total": 2,
+      "sha": "00b5387ce21f"
+    }
+  ],
+  "guidance": {
+    "kind": "g3:codeonly",
+    "arm": "G3-codeonly",
+    "trigger_policy": "strict",
+    "triggered": true,
+    "requested": true,
+    "delivered": true,
+    "abstained": false,
+    "abstention_reason": null,
+    "delivered_count": 1,
+    "trigger_model_call_index": 2,
+    "trigger_model_call_indices": [
+      2
+    ],
+    "decision": "RETAIN",
+    "defect_class": "IMPLEMENTATION",
+    "draw_index": 1,
+    "error": null
+  },
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "final-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "2c40157085ffd481e9b58ae4d06b95821dbf732ad077c9467bfd95cd94e91ffe",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 9.41,
+    "cost_usd": 0.00786,
+    "word_count": 535,
+    "created_utc": "2026-11-25T05:45:19Z",
+    "artifact": "<STUDY>\\guidance\\final-plans\\lcb-atcoder-abc393_f.plan-v1.api.json",
+    "artifact_sha256": "35fa465dafb29fa80ed242a22d69971f5bc76b0f38cf797e06b41cb874dce6a5",
+    "usage": {
+      "prompt_tokens": 715,
+      "completion_tokens": 643,
+      "total_tokens": 1358,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "7ed64f1e5a7734a859df668888ecc1fe5c492d2b3938354009ed3800fe095abf",
+    "fg_sha256_files": 58
+  },
+  "inference": {
+    "calls_captured": 5,
+    "prompt_eval_count": 12453,
+    "eval_count": 797,
+    "prompt_eval_duration": 1123452000,
+    "eval_duration": 7414445000,
+    "load_duration": 3193856000
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 5,
+      "prompt_tokens": 12453,
+      "completion_tokens": 797,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 1,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0.010614,
+      "cache_hits": 0
+    }
+  },
+  "g": {
+    "assigned": true,
+    "version": "g3-v1",
+    "arm": "G3-codeonly",
+    "mode": "codeonly",
+    "trigger_policy": "strict",
+    "seed": 2109,
+    "draw_index": 1,
+    "max_interventions": 1,
+    "prompt_id": "G3-codeonly-v1",
+    "prompt_sha256": "93a98dd78c7201c2431ddd254cf4edbcbf1fc30a11bc692426c00895c49125cd",
+    "delivery_sha256": "c17e0e87c5f568b6beb5d55061062ebaee8ceb382fc63386a736e505bbfe6689",
+    "provider": "cached:openai-api",
+    "trigger_observed": true,
+    "trigger_reason": "qualifying:WA",
+    "trigger_model_call_index": 2,
+    "trigger_model_call_indices": [
+      2
+    ],
+    "frontier_requested": true,
+    "frontier_returned": true,
+    "delivered": true,
+    "abstained": false,
+    "abstention_reason": null,
+    "delivered_count": 1,
+    "cache_hits": 0,
+    "fresh_requests": 1,
+    "new_spend_usd": 0.010614,
+    "replayed_historical_cost_usd": 0.0,
+    "error": null,
+    "error_category": null,
+    "frontier_wait_seconds": 7.719,
+    "later_public_failures": 0,
+    "decision": "RETAIN",
+    "defect_class": "IMPLEMENTATION",
+    "deferred_stall_skips": [],
+    "interventions": [
+      {
+        "index": 1,
+        "arm": "G3-codeonly",
+        "seed": 2109,
+        "draw_index": 1,
+        "trigger_reason": "qualifying:WA",
+        "trigger_action": 2,
+        "trigger_verdict": "WA",
+        "trigger_candidate_sha256": "34d79595042d85217a44df16c74a6e90741d2855fea030bb708f041b3e0add33",
+        "last_judged_sha256": "34d79595042d85217a44df16c74a6e90741d2855fea030bb708f041b3e0add33",
+        "current_sha256": "34d79595042d85217a44df16c74a6e90741d2855fea030bb708f041b3e0add33",
+        "trigger_model_call_index": 2,
+        "trigger_total_model_calls": 2,
+        "actions_left": 18,
+        "repairs_used": 0,
+        "frontier_requested": true,
+        "frontier_returned": true,
+        "cache_hit": false,
+        "fresh_request": true,
+        "new_spend_usd": 0.010614,
+        "replayed_historical_cost_usd": 0.0,
+        "delivered": true,
+        "abstained": false,
+        "abstention_reason": null,
+        "decision": "RETAIN",
+        "defect_class": "IMPLEMENTATION",
+        "error": null,
+        "error_category": null,
+        "frontier_wait_seconds": 7.719,
+        "requested_utc": "2026-12-09T07:47:01Z",
+        "raw_sha256": "949b0e7a8cbfe7572bb727c59636eb730fd8131adb026c68ec951286f1b1e568",
+        "raw_words": 223,
+        "body_sha256": "2bcd3a1be5e9b260f66961dfb46241fe8a96cdeb9df45986ec8a4365a06b43bf",
+        "body_words": 256,
+        "soft_code_flags": [],
+        "delivered_utc": "2026-12-09T07:47:09Z",
+        "message_sha256": "df1b1d877ff2e4e7db14f42862f78ae115e286415fac46cddf27725b8b5ca609",
+        "message_words": 358,
+        "delivered_message_index": 6,
+        "delivered_after_action": 2,
+        "response": {
+          "provider": "openai-api",
+          "model": "gpt-6.2-sol",
+          "observed_model": "gpt-6.2-sol",
+          "reasoning_effort": "medium",
+          "usage": {
+            "prompt_tokens": 3387,
+            "completion_tokens": 384,
+            "total_tokens": 3771,
+            "prompt_tokens_details": {
+              "cached_tokens": 1366,
+              "cache_write_tokens": 2018,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "latency_seconds": 7.72,
+          "cost_usd": 0.010614,
+          "ledger_index": 197,
+          "cache_hit": false,
+          "fresh_request": true,
+          "new_spend_usd": 0.010614,
+          "original_cost_usd": null,
+          "response_sha256": "d6cfb6364a94bf5068ed9f89ac9d613690643ff47964eec5ab60b5dd09c900c3"
+        },
+        "packet_messages_sha256": "8bb643a89b7191ca96bb03261731b0ce17736e063346ae9cc5cdbb9554fd36d1"
+      }
+    ],
+    "trigger_action": 2,
+    "trigger_utc": "2026-12-09T07:47:01Z",
+    "local_seconds_left_at_trigger": 586.12,
+    "actions_left_at_trigger": 18,
+    "repairs_used_at_trigger": 0,
+    "trigger_candidate_sha256": "34d79595042d85217a44df16c74a6e90741d2855fea030bb708f041b3e0add33",
+    "trigger_verdict": "WA",
+    "requested_utc": "2026-12-09T07:47:01Z",
+    "raw_sha256": "949b0e7a8cbfe7572bb727c59636eb730fd8131adb026c68ec951286f1b1e568",
+    "raw_words": 223,
+    "body_sha256": "2bcd3a1be5e9b260f66961dfb46241fe8a96cdeb9df45986ec8a4365a06b43bf",
+    "body_words": 256,
+    "soft_code_flags": [],
+    "delivered_utc": "2026-12-09T07:47:09Z",
+    "message_sha256": "df1b1d877ff2e4e7db14f42862f78ae115e286415fac46cddf27725b8b5ca609",
+    "message_words": 358,
+    "delivered_message_index": 6,
+    "delivered_after_action": 2,
+    "assistant_messages_after": 3,
+    "local_actions_after": 3,
+    "public_tests_after": 1,
+    "candidate_changed_after": true,
+    "distinct_candidates_after": 1,
+    "public_pass_after": true,
+    "response": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "observed_model": "gpt-6.2-sol",
+      "reasoning_effort": "medium",
+      "usage": {
+        "prompt_tokens": 3387,
+        "completion_tokens": 384,
+        "total_tokens": 3771,
+        "prompt_tokens_details": {
+          "cached_tokens": 1366,
+          "cache_write_tokens": 2018,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "latency_seconds": 7.72,
+      "cost_usd": 0.010614,
+      "ledger_index": 197,
+      "cache_hit": false,
+      "fresh_request": true,
+      "new_spend_usd": 0.010614,
+      "original_cost_usd": null,
+      "response_sha256": "d6cfb6364a94bf5068ed9f89ac9d613690643ff47964eec5ab60b5dd09c900c3"
+    },
+    "packet_messages_sha256": "8bb643a89b7191ca96bb03261731b0ce17736e063346ae9cc5cdbb9554fd36d1",
+    "n_observations": 2
+  },
+  "hidden": {
+    "status": "pass",
+    "passed": 40,
+    "total": 40,
+    "verdict_counts": {
+      "AC": 40
+    },
+    "submission_sha256": "00b5387ce21f82a0adc87f86b20e7f09c8ea8c6fbf78b4d7b1e88d00d0e2baca",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T08:23:25Z"
+  }
+}

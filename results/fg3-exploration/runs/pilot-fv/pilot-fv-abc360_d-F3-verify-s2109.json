@@ -1,0 +1,251 @@
+{
+  "run_id": "pilot-fv-abc360_d-F3-verify-s2109",
+  "task_id": "lcb-atcoder-abc360_d",
+  "arm": "F3-verify",
+  "condition": "F3",
+  "state_id": "P3:abc360_d@2109",
+  "cohort": "fg3-pilot-v1",
+  "seed": 2109,
+  "batch": "pilot-fv",
+  "exit_status": "submitted",
+  "raw_exit_status": "Submitted",
+  "submission_sha256": "8eb20c483632fc620864d7125c36e52b9f0627ddd4a1ed3ec5c1eed9d50bcf87",
+  "n_actions": 3,
+  "n_repairs": 0,
+  "public_attempts": 1,
+  "format_errors": 0,
+  "model_calls": 3,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": "inject-v1",
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T16:29:35Z",
+  "finished_utc": "2026-12-09T16:30:00Z",
+  "wall_seconds": 24.55,
+  "elapsed_seconds": 23.187999999998283,
+  "local_coding_seconds": 23.67,
+  "local_coding_seconds_net": 18.65,
+  "frontier_wait_seconds": 0.0,
+  "verification_seconds": 5.0,
+  "spec_author_seconds": 0.016,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "pass",
+      "verdict": null,
+      "passed": 2,
+      "total": 2,
+      "sha": "8eb20c483632"
+    }
+  ],
+  "guidance": {
+    "kind": "f3:F3-verify",
+    "triggered": false,
+    "requested": false,
+    "delivered": false,
+    "decision": null,
+    "defect_class": null,
+    "cache_hits": 0,
+    "fresh_requests": 0,
+    "error": null,
+    "gate_label": "PASS",
+    "verdict": null,
+    "abstained": null,
+    "rolled_back": false
+  },
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "fg3-pilot-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "5ca6ba3c03181e622492b2792778070f4058ff2e74b5afdc8617ddc1c6d91e49",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 9.95,
+    "cost_usd": 0.00892,
+    "word_count": 470,
+    "created_utc": "2026-12-09T04:46:08Z",
+    "artifact": "<STUDY>\\guidance\\pilot-plans-fg3\\lcb-atcoder-abc360_d.plan-v1.api.json",
+    "artifact_sha256": "acc5192b6a3b8b21ce001955546fa7a59f3ca6a1929e7ce7dbeefe292cd78a97",
+    "usage": {
+      "prompt_tokens": 730,
+      "completion_tokens": 746,
+      "total_tokens": 1476,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "36f1a69d7d33607cec18ff3b6e421cc294a2ae91",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "cc28b7b8bbed610715d2a9c8f589c197bfe6977993e5971858fdb7d1bc3f0bcb",
+    "fg_sha256_files": 65
+  },
+  "inference": {
+    "calls_captured": 3,
+    "prompt_eval_count": 6545,
+    "eval_count": 605,
+    "prompt_eval_duration": 1099643000,
+    "eval_duration": 5642406000,
+    "load_duration": 3073557900
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 3,
+      "prompt_tokens": 6545,
+      "completion_tokens": 605,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "f3": {
+    "schema": "csc2108-f3-record-v1",
+    "version": "f3-v1",
+    "arm": "F3-verify",
+    "mode": "verify",
+    "prompt_id": "F3-review-v1",
+    "prompt_sha256": "b8786749ca360403bcc8f96384083ec1e8c710516f09b4177708ca316dc96ecc",
+    "delivery_sha256": "c46cc6d260065cb70cd2a49e643af5033e77e937f257575ed3bbc3b7a6f3c1e7",
+    "spec_prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+    "stress_policy": "record",
+    "task_id": "lcb-atcoder-abc360_d",
+    "gate_label": "PASS",
+    "triggered": false,
+    "trigger_source": null,
+    "candidate_sha256": "8eb20c483632fc620864d7125c36e52b9f0627ddd4a1ed3ec5c1eed9d50bcf87",
+    "judged_sha256": "8eb20c483632fc620864d7125c36e52b9f0627ddd4a1ed3ec5c1eed9d50bcf87",
+    "frontier_requested": false,
+    "fresh_requests": 0,
+    "cache_hits": 0,
+    "verdict": null,
+    "abstained": null,
+    "decision": null,
+    "defect_class": null,
+    "review_flags": [],
+    "validation_problems": [],
+    "delivered": false,
+    "error_category": null,
+    "error_message": null,
+    "messages_sha256": null,
+    "response_sha256": null,
+    "message_sha256": null,
+    "cost_usd": 0.0,
+    "replay_historical_cost_usd": 0.0,
+    "preserved_candidate_sha256": null,
+    "rechecks": [],
+    "recheck_notes_delivered": 0,
+    "rollback": {
+      "applies": false,
+      "final_sha256": "8eb20c483632fc620864d7125c36e52b9f0627ddd4a1ed3ec5c1eed9d50bcf87",
+      "preserved_sha256": null,
+      "rolled_back": false,
+      "final_public_status": null,
+      "judged_after_run": false,
+      "reason": "no_delivered_review"
+    },
+    "verification_seconds": 5.0,
+    "spec_author_seconds": 0.016,
+    "frontier_wait_seconds": 0.0,
+    "trajectory_message_count": 8,
+    "event_count": 3,
+    "spec_telemetry": {
+      "status": "reused_bank",
+      "task_id": "lcb-atcoder-abc360_d",
+      "prompt_id": "F3-spec-v1",
+      "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+      "effort": "low",
+      "author_attempts": 0,
+      "author_failures": [],
+      "fresh_requests": 0,
+      "cost_usd": 0.0,
+      "author_seconds": 0.0,
+      "compile_seconds": 0.0,
+      "total_seconds": 0.016,
+      "bank_sha256": "8533bb880e3539db1ad5dddc733cae36fb6e2ffcd3ce59cfb57193abbebf7b87",
+      "admission": {
+        "public_cases": 2,
+        "declared": 4,
+        "admitted": 4,
+        "quarantined": 0,
+        "generated_raw": 26,
+        "dropped_invalid": 0,
+        "small_cases": 26,
+        "labelled_small": 26,
+        "stress_inputs": 2,
+        "generator_status": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      },
+      "error": null,
+      "reference_status": "admitted",
+      "usable": true,
+      "requests": 0,
+      "admitted_properties": [
+        "POST-1",
+        "POST-2",
+        "POST-3",
+        "POST-4"
+      ],
+      "quarantined_properties": []
+    },
+    "gate": {
+      "label": "PASS",
+      "triggering": false,
+      "reason": "all_admitted_checks_held",
+      "counts": {
+        "small_ran": 26,
+        "stress_ran": 2,
+        "post_fail": 0,
+        "oracle_mismatch": 0,
+        "oracle_checked": 26,
+        "exit_fail": 0,
+        "stress_tle": 0,
+        "stress_re": 0,
+        "check_error": 0,
+        "unadmitted_ids": 0
+      },
+      "seconds": 5.0,
+      "candidate_sha256": "8eb20c483632fc620864d7125c36e52b9f0627ddd4a1ed3ec5c1eed9d50bcf87",
+      "stress_policy": "record"
+    },
+    "n_skipped_public_passes": 0,
+    "n_observations": 1
+  },
+  "hidden": {
+    "status": "pass",
+    "passed": 20,
+    "total": 20,
+    "verdict_counts": {
+      "AC": 20
+    },
+    "submission_sha256": "8eb20c483632fc620864d7125c36e52b9f0627ddd4a1ed3ec5c1eed9d50bcf87",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T18:44:06Z"
+  }
+}

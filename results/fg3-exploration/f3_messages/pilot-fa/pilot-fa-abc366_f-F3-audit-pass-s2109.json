@@ -1,0 +1,78 @@
+{
+  "packet_1": {
+    "mode": "audit-pass",
+    "prompt_id": "F3-review-blind-v1",
+    "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
+    "task_id": "lcb-atcoder-abc366_f",
+    "user_message": "### PROBLEM STATEMENT\n<<<DATA-7a2c74f7d0961810\n# Maximum Composition\n\nYou are given N linear functions f_1, f_2, \\ldots, f_N, where f_i(x) = A_i x + B_i.\nFind the maximum possible value of f_{p_1}(f_{p_2}(\\ldots f_{p_K}(1) \\ldots )) for a sequence p = (p_1, p_2, \\ldots, p_K) of K distinct integers between 1 and N, inclusive.\n\nInput\n\nThe input is given from Standard Input in the following format:\nN K\nA_1 B_1\nA_2 B_2\n\\vdots\nA_N B_N\n\nOutput\n\nPrint the answer as an integer.\n\nConstraints\n\n\n- 1 \\leq N \\leq 2 \\times 10^{5}\n- 1 \\leq K \\leq \\text{min}(N,10)\n- 1 \\leq A_i, B_i \\leq 50 (1 \\leq i \\leq N)\n- All input values are integers.\n\nSample Input 1\n\n3 2\n2 3\n1 5\n4 2\n\nSample Output 1\n\n26\n\nHere are all possible p and the corresponding values of f_{p_1}(f_{p_2}(1)):\n\n- p= ( 1,2 ) : f_1(f_2(1))=15\n- p= ( 1,3 ) : f_1(f_3(1))=15\n- p= ( 2,1 ) : f_2(f_1(1))=10\n- p= ( 2,3 ) : f_2(f_3(1))=11\n- p= ( 3,1 ) : f_3(f_1(1))=22\n- p= ( 3,2 ) : f_3(f_2(1))=26\n\nTherefore, print 26.\n\nSample Input 2\n\n10 3\n48 40\n34 22\n24 37\n45 40\n48 31\n49 44\n45 40\n44 6\n35 22\n39 28\n\nSample Output 2\n\n216223\n\n## Submission\n\nWrite a Python 3 program that reads the input from standard input and prints\nthe answer to standard output.\nDATA-7a2c74f7d0961810>>>\n\n### ORIGINAL IMPLEMENTATION PLAN\n<<<DATA-7a2c74f7d0961810\n## Observations\n\n1. Applying \\(f_i\\) and then \\(f_j\\) is at least as good as applying \\(f_j\\) and then \\(f_i\\) exactly when \\(B_i(A_j-1)\\ge B_j(A_i-1)\\). This comparison does not depend on the input to the pair, and any functions applied afterward preserve the comparison because their slopes are positive.\n2. Since every \\(B_i\\) is positive, the preferred application order is nondecreasing \\((A_i-1)/B_i\\). Equal ratios give commuting functions, and \\(A_i=1\\) gives ratio zero. Thus any chosen subset has an optimal order that is a subsequence of one globally sorted list.\n3. After processing a prefix of the sorted list, only the largest attainable value for each exact selection count matters. Every later function is increasing, so a smaller value at the same count can never lead to a better answer.\n\n## Solution sketch\n\n1. > Applying \\(f_i\\) and then \\(f_j\\) is at least as good as applying \\(f_j\\) and then \\(f_i\\) exactly when \\(B_i(A_j-1)\\ge B_j(A_i-1)\\). This comparison does not depend on the input to the pair, and any functions applied afterward preserve the comparison because their slopes are positive.\n\n   When comparing the two compositions, the terms involving the input cancel, leaving the stated inequality. Therefore swapping any adjacent pair that is out of the preferred order cannot reduce the final value.\n\n2. > Since every \\(B_i\\) is positive, the preferred application order is nondecreasing \\((A_i-1)/B_i\\). Equal ratios give commuting functions, and \\(A_i=1\\) gives ratio zero. Thus any chosen subset has an optimal order that is a subsequence of one globally sorted list.\n\n   Sort all functions by this ratio using integer cross-multiplication. Read the sorted list in application order, from innermost to outermost. Fix any order for ties: swapping tied functions leaves the value unchanged. Keep duplicate functions as separate entries because their indices are distinct.\n\n3. > After processing a prefix of the sorted list, only the largest attainable value for each exact selection count matters. Every later function is increasing, so a smaller value at the same count can never lead to a better answer.\n\n   Maintain one best value for each count from \\(0\\) to \\(K\\). Initialize count \\(0\\) to \\(1\\) and all positive counts as unreachable. For each sorted function \\(f(x)=Ax+B\\), visit counts from \\(K\\) down to \\(1\\). At count \\(c\\), keep the existing value for skipping the function, or improve it with \\(A\\) times the best value at count \\(c-1\\), plus \\(B\\), if that state is reachable. Descending updates ensure the current function is used at most once. Finally, print the best value at count \\(K\\), which is reachable because \\(K\\le N\\). This also handles \\(K=1\\) and \\(K=N\\) without special cases. Sorting and the dynamic program take \\(O(N\\log N+NK)\\) time and \\(O(N+K)\\) space, including the stored functions.\nDATA-7a2c74f7d0961810>>>\n\n### CANDIDATE PROGRAM (/workspace/solution.py, passed the public tests; line-numbered)\n<<<DATA-7a2c74f7d0961810\nL001: import sys\nL002: \nL003: def solve():\nL004:     input_data = sys.stdin.read().split()\nL005:     if not input_data:\nL006:         return\nL007:     \nL008:     iterator = iter(input_data)\nL009:     N = int(next(iterator))\nL010:     K = int(next(iterator))\nL011:     \nL012:     functions = []\nL013:     for _ in range(N):\nL014:         A = int(next(iterator))\nL015:         B = int(next(iterator))\nL016:         functions.append((A, B))\nL017:     \nL018:     # Sort functions by (A-1)/B in non-decreasing order\nL019:     # Using cross-multiplication to avoid floating point issues:\nL020:     # Compare (A1-1)/B1 vs (A2-1)/B2 <=> (A1-1)*B2 vs (A2-1)*B1\nL021:     functions.sort(key=lambda x: (x[0] - 1) / x[1])\nL022:     \nL023:     # dp[c] = maximum value achievable using exactly c functions from the sorted list\nL024:     # Initialize dp[0] = 1 (starting value), others as -1 (unreachable)\nL025:     dp = [-1] * (K + 1)\nL026:     dp[0] = 1\nL027:     \nL028:     for A, B in functions:\nL029:         # Update dp from K down to 1 to avoid using the same function multiple times for the same count\nL030:         for c in range(K, 0, -1):\nL031:             if dp[c - 1] != -1:\nL032:                 new_val = A * dp[c - 1] + B\nL033:                 if new_val > dp[c]:\nL034:                     dp[c] = new_val\nL035:     \nL036:     print(dp[K])\nL037: \nL038: if __name__ == \"__main__\":\nL039:     solve()\nDATA-7a2c74f7d0961810>>>\n\n### LOCAL BUDGET\nactions_left=18; seconds_left=586.8",
+    "hashes": {
+      "mode": "audit-pass",
+      "statement_sha256": "371d21fafc51ee0c81481f84f8778a7426d0e945acf03c2f0589716324ebdd04",
+      "plan_sha256": "801abd931d13bb1b306fac999ec30f36a73f0b7a792c4e47b9721eb58df00b74",
+      "code_sha256": "613ae230e02bc781f9c40ee0f2f473543b5ab6f2d3463b44980b9b2288737288",
+      "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_state_sha256": "fc1c38c765bd1bf65808cda4057775f77aa53b2ac05d990da8ba68323498a0ef"
+    },
+    "program_clipped": false,
+    "evidence_chars": 0,
+    "messages_sha256": "9f25be22ec42316939345fa0d8d640c1903be39c127fc74000ee4f73789ddd8d"
+  },
+  "review_1": {
+    "prompt_id": "F3-review-blind-v1",
+    "prompt_sha256": "6dd51de6606043cd92583608309047395f287a69fbb47d9636838d50cdbd8937",
+    "messages_sha256": "9f25be22ec42316939345fa0d8d640c1903be39c127fc74000ee4f73789ddd8d",
+    "packet_hashes": {
+      "mode": "audit-pass",
+      "statement_sha256": "371d21fafc51ee0c81481f84f8778a7426d0e945acf03c2f0589716324ebdd04",
+      "plan_sha256": "801abd931d13bb1b306fac999ec30f36a73f0b7a792c4e47b9721eb58df00b74",
+      "code_sha256": "613ae230e02bc781f9c40ee0f2f473543b5ab6f2d3463b44980b9b2288737288",
+      "evidence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "local_state_sha256": "fc1c38c765bd1bf65808cda4057775f77aa53b2ac05d990da8ba68323498a0ef"
+    },
+    "reply": {
+      "provider": "openai-api:gpt-6.2-sol",
+      "model": "gpt-6.2-sol",
+      "text": "## Verdict\nKEEP\n\n## Diagnosis\nHigh confidence: L021 sorts in the correct application order, from innermost to outermost; distinct ratios differ by at least \\(1/2500\\), so floating-point rounding cannot change their order. L025–L36 correctly maximize over exact selection counts with descending updates that prevent reuse, within \\(O(N\\log N+NK)\\) time and \\(O(N+K)\\) space.\n\n## Defect class\nNONE\n\n## Decision\nNONE\n\n## Plan to implement now\nNone.\n\n## Check\nNone.\n",
+      "response_sha256": "6a4f7bba60dc1cde684115103066e3aa35fccc4bad80bc9a5adf9e5ba4add0b5",
+      "messages_sha256": "9f25be22ec42316939345fa0d8d640c1903be39c127fc74000ee4f73789ddd8d",
+      "usage": {
+        "prompt_tokens": 2986,
+        "completion_tokens": 118,
+        "total_tokens": 3104,
+        "prompt_tokens_details": {
+          "cached_tokens": 1198,
+          "cache_write_tokens": 1785,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "cost_usd": 0.007152,
+      "historical_cost_usd": 0.0,
+      "cache_hit": false,
+      "seconds": 3.78,
+      "prompt_id": "F3-review-blind-v1",
+      "provider_config": {
+        "kind": "openai-api",
+        "model": "gpt-6.2-sol",
+        "api_model": "gpt-6.2-sol",
+        "effort": "medium",
+        "max_completion_tokens": 6000
+      },
+      "cache_key": "82bf057a86056b319aaaaa512a108f8774542e8004425714bec74d8aefa8fca5"
+    },
+    "interpretation": {
+      "verdict": "KEEP",
+      "abstained": true,
+      "defect_class": "NONE",
+      "decision": null,
+      "problems": [],
+      "flags": []
+    },
+    "delivered": false
+  }
+}

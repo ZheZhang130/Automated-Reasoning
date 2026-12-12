@@ -1,0 +1,51 @@
+{
+  "schema": "csc2108-f3-spec-bundle-v1",
+  "task_id": "lcb-atcoder-abc380_g",
+  "source_prompt_id": "F3-spec-v1",
+  "prompt_sha256": "3652fe19b06af619eea8ec436461fd0026b46e01fb587f50147d21037a507f92",
+  "statement_sha256": "590a1a72572905b7f55f45d218352e701a417a0bba2e5a550a727045a2e72ac6",
+  "messages_sha256": "7d56b46200f83c9097972048316de083f091eb6f55f39b4749be2d9a57637e0e",
+  "properties_md": "POST-1: The output contains exactly one nonblank line with exactly one whitespace-delimited token.\nPOST-2: The output token is a decimal integer, optionally preceded by a sign.\nPOST-3: The integer represented by the output token lies in [0, 998244353).",
+  "properties": {
+    "POST-1": "The output contains exactly one nonblank line with exactly one whitespace-delimited token.",
+    "POST-2": "The output token is a decimal integer, optionally preceded by a sign.",
+    "POST-3": "The integer represented by the output token lies in [0, 998244353)."
+  },
+  "properties_sha256": "f8e00c6f8c306e7cd7f351b7652dcc91b62bb0b60ab5358764e6ad30b9580b87",
+  "module_code": "import itertools\nimport math\nimport random\nimport re\n\nMOD = 998244353\nLIMIT = 200000\nINTEGER = r\"[+-]?[0-9]+\"\n\ndef _integer(token):\n    negative = token.startswith(\"-\")\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    if len(digits) > 9:\n        return -MOD if negative else MOD\n    return -int(digits) if negative else int(digits)\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.strip().splitlines()\n    if len(lines) != 2:\n        return False\n    header, items = (line.split() for line in lines)\n    if len(header) != 2 or any(re.fullmatch(INTEGER, t) is None for t in header):\n        return False\n    size, k = map(_integer, header)\n    if not 1 <= k <= size <= LIMIT or len(items) != size:\n        return False\n    if any(re.fullmatch(INTEGER, t) is None for t in items):\n        return False\n    return set(map(_integer, items)) == set(range(1, size + 1))\n\ndef _input(p, k):\n    return f\"{len(p)} {k}\\n\" + \" \".join(map(str, p)) + \"\\n\"\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [\n        ([1], 1),\n        ([1, 2], 1),\n        ([2, 1], 2),\n        ([1, 2, 3, 4, 5, 6], 3),\n        ([6, 5, 4, 3, 2, 1], 3),\n        ([2, 1, 4, 3, 6, 5], 2),\n    ]\n    cases = [_input(p, k) for p, k in fixed[:n]]\n    while len(cases) < n:\n        size = rng.randint(1, 6)\n        p = list(range(1, size + 1))\n        rng.shuffle(p)\n        cases.append(_input(p, rng.randint(1, size)))\n    return cases\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    p = list(range(1, LIMIT + 1))\n    rng.shuffle(p)\n    return [\n        _input(p, LIMIT // 2),\n        _input(range(LIMIT, 0, -1), LIMIT),\n    ]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    lines = [line.split() for line in out.splitlines() if line.strip()]\n    if len(lines) != 1 or len(lines[0]) != 1:\n        return [(\"POST-1\", \"expected one token on one nonblank line\")]\n    token = lines[0][0]\n    if re.fullmatch(INTEGER, token) is None:\n        return [(\"POST-2\", \"expected a decimal integer\")]\n    if not 0 <= _integer(token) < MOD:\n        return [(\"POST-3\", \"integer outside the residue range\")]\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    size, k, *p = map(_integer, inp.split())\n    if size > 6:\n        return None\n    total = 0\n    for start in range(size - k + 1):\n        for window in itertools.permutations(p[start:start + k]):\n            a = p[:start] + list(window) + p[start + k:]\n            total += sum(a[i] > a[j] for i in range(size)\n                         for j in range(i + 1, size))\n    count = (size - k + 1) * math.factorial(k)\n    return f\"{total * pow(count, MOD - 2, MOD) % MOD}\\n\"\n",
+  "module_sha256": "6f1b25abd8858725674ba9702400ceab7ee2dbc41f3c7681a788c7ccef707935",
+  "raw_response_sha256": "1a4e0b83ec38ccfd66b8627f46432babe029feb3c6ab86fc6509d3dafdd1ae5a",
+  "status": "ok",
+  "attempt": 1,
+  "provider": "openai-api:gpt-6.2-sol",
+  "provider_config": {
+    "kind": "openai-api",
+    "model": "gpt-6.2-sol",
+    "api_model": "gpt-6.2-sol",
+    "effort": "low",
+    "max_completion_tokens": 6000
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "usage": {
+    "prompt_tokens": 1290,
+    "completion_tokens": 940,
+    "total_tokens": 2230,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1287,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 12,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "cost_usd": 0.01198,
+  "historical_cost_usd": 0.01198,
+  "seconds": 11.281,
+  "authored_at": "2026-12-09T04:46:45Z",
+  "raw_response": "## Properties\nPOST-1: The output contains exactly one nonblank line with exactly one whitespace-delimited token.\nPOST-2: The output token is a decimal integer, optionally preceded by a sign.\nPOST-3: The integer represented by the output token lies in [0, 998244353).\n\n## Module\n```python\nimport itertools\nimport math\nimport random\nimport re\n\nMOD = 998244353\nLIMIT = 200000\nINTEGER = r\"[+-]?[0-9]+\"\n\ndef _integer(token):\n    negative = token.startswith(\"-\")\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    if len(digits) > 9:\n        return -MOD if negative else MOD\n    return -int(digits) if negative else int(digits)\n\ndef validate_input(inp: str) -> bool:\n    lines = inp.strip().splitlines()\n    if len(lines) != 2:\n        return False\n    header, items = (line.split() for line in lines)\n    if len(header) != 2 or any(re.fullmatch(INTEGER, t) is None for t in header):\n        return False\n    size, k = map(_integer, header)\n    if not 1 <= k <= size <= LIMIT or len(items) != size:\n        return False\n    if any(re.fullmatch(INTEGER, t) is None for t in items):\n        return False\n    return set(map(_integer, items)) == set(range(1, size + 1))\n\ndef _input(p, k):\n    return f\"{len(p)} {k}\\n\" + \" \".join(map(str, p)) + \"\\n\"\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    fixed = [\n        ([1], 1),\n        ([1, 2], 1),\n        ([2, 1], 2),\n        ([1, 2, 3, 4, 5, 6], 3),\n        ([6, 5, 4, 3, 2, 1], 3),\n        ([2, 1, 4, 3, 6, 5], 2),\n    ]\n    cases = [_input(p, k) for p, k in fixed[:n]]\n    while len(cases) < n:\n        size = rng.randint(1, 6)\n        p = list(range(1, size + 1))\n        rng.shuffle(p)\n        cases.append(_input(p, rng.randint(1, size)))\n    return cases\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    p = list(range(1, LIMIT + 1))\n    rng.shuffle(p)\n    return [\n        _input(p, LIMIT // 2),\n        _input(range(LIMIT, 0, -1), LIMIT),\n    ]\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    lines = [line.split() for line in out.splitlines() if line.strip()]\n    if len(lines) != 1 or len(lines[0]) != 1:\n        return [(\"POST-1\", \"expected one token on one nonblank line\")]\n    token = lines[0][0]\n    if re.fullmatch(INTEGER, token) is None:\n        return [(\"POST-2\", \"expected a decimal integer\")]\n    if not 0 <= _integer(token) < MOD:\n        return [(\"POST-3\", \"integer outside the residue range\")]\n    return []\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    size, k, *p = map(_integer, inp.split())\n    if size > 6:\n        return None\n    total = 0\n    for start in range(size - k + 1):\n        for window in itertools.permutations(p[start:start + k]):\n            a = p[:start] + list(window) + p[start + k:]\n            total += sum(a[i] > a[j] for i in range(size)\n                         for j in range(i + 1, size))\n    count = (size - k + 1) * math.factorial(k)\n    return f\"{total * pow(count, MOD - 2, MOD) % MOD}\\n\"\n```\n"
+}

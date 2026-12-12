@@ -1,0 +1,135 @@
+{
+  "run_id": "cen3-abc391_g-C-s2121",
+  "task_id": "lcb-atcoder-abc391_g",
+  "arm": "C",
+  "condition": "C",
+  "state_id": "cen3:abc391_g@2121",
+  "cohort": "fg3-census-v1",
+  "seed": 2121,
+  "batch": "cen3",
+  "exit_status": "action_limit",
+  "raw_exit_status": "ActionLimit",
+  "submission_sha256": "2bf6abdf9447bc398c28f028acaa431755841e99e712bb555f4f16f2adc62880",
+  "n_actions": 20,
+  "n_repairs": 3,
+  "public_attempts": 3,
+  "format_errors": 2,
+  "model_calls": 22,
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "profile": "heredoc-v6-16k-common",
+  "budgets": {
+    "actions": 20,
+    "repairs": 3,
+    "seconds": 600,
+    "request_seconds": 180
+  },
+  "injection": "inject-v1",
+  "ledger_profile": "fg3",
+  "started_utc": "2026-12-09T05:38:15Z",
+  "finished_utc": "2026-12-09T05:41:54Z",
+  "wall_seconds": 219.0,
+  "elapsed_seconds": 218.0,
+  "local_coding_seconds": 218.17,
+  "local_coding_seconds_net": 218.17,
+  "public_trace": [
+    {
+      "action": 2,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "aa65c8b3ded8"
+    },
+    {
+      "action": 4,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "f47589cfc5ac"
+    },
+    {
+      "action": 6,
+      "status": "candidate_failure",
+      "verdict": "WA",
+      "passed": 0,
+      "total": 3,
+      "sha": "9a7532be3cd8"
+    }
+  ],
+  "plan_provenance": {
+    "provider": "openai-api",
+    "label": "final-plans",
+    "prompt_id": "plan-v1",
+    "requested_model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "statement_sha256": "6415a6f7cf5b8ac43dfed65d8dcfe71834a4ef95aa5f71c166986a206d472ae4",
+    "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "latency_seconds": 10.94,
+    "cost_usd": 0.008204,
+    "word_count": 565,
+    "created_utc": "2026-11-25T05:44:39Z",
+    "artifact": "<STUDY>\\guidance\\final-plans\\lcb-atcoder-abc391_g.plan-v1.api.json",
+    "artifact_sha256": "00fc5049df32b2040247b5c19b6595813a0674609b219a62f999364d6ccd7001",
+    "usage": {
+      "prompt_tokens": 552,
+      "completion_tokens": 710,
+      "total_tokens": 1262,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    }
+  },
+  "source": {
+    "commit": "9bc51c53b06d2e5060ea76b4c52e8a3c52b0a89d",
+    "dirty": false,
+    "dirty_paths": [],
+    "fg_sha256_digest": "7ed64f1e5a7734a859df668888ecc1fe5c492d2b3938354009ed3800fe095abf",
+    "fg_sha256_files": 58
+  },
+  "inference": {
+    "calls_captured": 22,
+    "prompt_eval_count": 150468,
+    "eval_count": 16719,
+    "prompt_eval_duration": 7112049000,
+    "eval_duration": 159525021000,
+    "load_duration": 3232757500
+  },
+  "usage_summary": {
+    "coding": {
+      "calls": 22,
+      "prompt_tokens": 150468,
+      "completion_tokens": 16719,
+      "cost_usd": 0.0,
+      "cache_hits": 0
+    },
+    "guidance": {
+      "calls": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "cost_usd": 0,
+      "cache_hits": 0
+    }
+  },
+  "hidden": {
+    "status": "candidate_failure",
+    "passed": 3,
+    "total": 40,
+    "verdict_counts": {
+      "WA": 37,
+      "AC": 3
+    },
+    "submission_sha256": "2bf6abdf9447bc398c28f028acaa431755841e99e712bb555f4f16f2adc62880",
+    "judge_version": "0.2.1",
+    "evaluated_utc": "2026-12-09T06:02:09Z"
+  }
+}

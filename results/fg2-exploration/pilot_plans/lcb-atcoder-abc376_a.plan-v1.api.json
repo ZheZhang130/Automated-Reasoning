@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc376_a",
+  "text": "## Observations\n\n1. There is at least one press, and the first press always awards a candy, even if it occurs at time zero.\n2. A later press awards a candy exactly when at least C seconds have passed since the last candy was awarded. A press that awards nothing does not reset the cooldown.\n3. The press times are already in chronological order, so one pass is enough, and only the candy count and the most recent award time need to be tracked between presses.\n\n## Solution sketch\n\n> There is at least one press, and the first press always awards a candy, even if it occurs at time zero.\n\n1. Read N, C, and the press times. Initialize the candy count to one and the most recent award time to the first press time. If N is one, there are no later presses to check, so the answer remains one.\n\n> A later press awards a candy exactly when at least C seconds have passed since the last candy was awarded. A press that awards nothing does not reset the cooldown.\n\n2. For each remaining press, subtract the most recent award time from the current press time. If the difference is at least C, including when it is exactly C, increment the count and record the current time as the most recent award time. Otherwise, leave both values unchanged.\n\n> The press times are already in chronological order, so one pass is enough, and only the candy count and the most recent award time need to be tracked between presses.\n\n3. Print the count after the scan. The algorithm takes O(N) time and uses O(1) auxiliary space beyond the input; storing the press times in a list takes O(N) space.\n",
+  "statement_sha256": "5e6df2d2a07c9d2c17d24d4f8f37b81a988afea4e6535a570a6d46cc6b7835a0",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "5e6df2d2a07c9d2c17d24d4f8f37b81a988afea4e6535a570a6d46cc6b7835a0",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg2-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-02T16:20:21Z",
+    "finish_reason": "stop",
+    "request_id": "req_b25c2e0f2c6c4c719e128e54e07c6ac8",
+    "retries": 0,
+    "ledger_index": 1
+  },
+  "usage": {
+    "prompt_tokens": 630,
+    "completion_tokens": 344,
+    "total_tokens": 974,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 11.38,
+  "cost_usd": 0.0047,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 292,
+  "created_utc": "2026-12-02T16:20:32Z"
+}

@@ -1,0 +1,52 @@
+{
+  "schema": "csc2108-guidance-v1",
+  "kind": "plan",
+  "prompt_id": "plan-v1",
+  "task_id": "lcb-atcoder-abc384_b",
+  "text": "## Observations\n\n1. The first input line gives the number of contests and the initial rating. The remaining lines list the contests in chronological order.\n2. Eligibility depends on the current rating at the start of the contest: Div. 1 uses the inclusive range 1600–2799, and Div. 2 uses the inclusive range 1200–2399.\n3. An eligible contest adds its performance value to the rating immediately; an ineligible contest leaves the rating unchanged.\n4. Only the final rating is required, so neither the contest history nor the intermediate ratings need to be stored.\n\n## Solution sketch\n\n> The first input line gives the number of contests and the initial rating. The remaining lines list the contests in chronological order.\n\n1. Read the number of contests and initialize the current rating to the given initial rating. Process exactly that many contest records, one at a time and in input order.\n\n> Eligibility depends on the current rating at the start of the contest: Div. 1 uses the inclusive range 1600–2799, and Div. 2 uses the inclusive range 1200–2399.\n\n2. For each contest, pick the range for its division and compare the current rating with both bounds before applying any change. A rating equal to either bound qualifies; a rating outside the range does not.\n\n> An eligible contest adds its performance value to the rating immediately; an ineligible contest leaves the rating unchanged.\n\n3. If eligible, add the performance value as given, even if it is negative or zero. Otherwise, keep the rating unchanged. In either case, the resulting rating is the one used for the next contest. Do not clamp the rating to the eligibility range: that range only determines whether the update happens.\n\n> Only the final rating is required, so neither the contest history nor the intermediate ratings need to be stored.\n\n4. After processing all contests, print the current rating. If none qualified, this is the initial rating. The simulation takes O(N) time and O(1) auxiliary space when reading one contest record at a time.\n",
+  "statement_sha256": "b7337b63e0d70ca9df67011bc9c78f1d9a2ac54d1f6c3e176cf01d73bd9f9a51",
+  "system_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "system_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+  "user_message_sha256": "b7337b63e0d70ca9df67011bc9c78f1d9a2ac54d1f6c3e176cf01d73bd9f9a51",
+  "planning_prompt": "You are a programming problem planner. Produce a natural-language guide\nwith exactly these headings:\n## Observations\nGive numbered, useful observations derived from the problem specification.\n## Solution sketch\nDescribe one coherent algorithm as numbered steps. Before each step quote the\nrelevant observation exactly, then explain how that observation supports the step.\nCover edge cases and time/space complexity in the sketch.\nReturn prose only, without Python implementation or command blocks.\nThe guide will be implemented by a separate coding agent.\n",
+  "author": "openai-api:gpt-6.2-sol",
+  "provider": "openai-api",
+  "label": "fg2-pilot-plans",
+  "requested_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "generation": {
+    "interface": "POST /v1/chat/completions",
+    "max_completion_tokens": 8000,
+    "started_utc": "2026-12-02T16:20:06Z",
+    "finish_reason": "stop",
+    "request_id": "req_338ba3079b184943a73b5ccdebc71c74",
+    "retries": 0,
+    "ledger_index": 0
+  },
+  "usage": {
+    "prompt_tokens": 877,
+    "completion_tokens": 425,
+    "total_tokens": 1302,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 14.59,
+  "cost_usd": 0.006004,
+  "isolation": {
+    "mechanism": "direct HTTPS request; statement-only input"
+  },
+  "validation_problems": [],
+  "soft_code_flags": [],
+  "word_count": 337,
+  "created_utc": "2026-12-02T16:20:21Z"
+}

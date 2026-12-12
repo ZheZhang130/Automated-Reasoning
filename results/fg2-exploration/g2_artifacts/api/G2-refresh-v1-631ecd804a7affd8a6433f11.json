@@ -1,0 +1,52 @@
+{
+  "schema": "g2-cache-v2",
+  "binding": {
+    "schema": "g2-cache-v2",
+    "mode": "refresh",
+    "prompt_id": "G2-refresh-v1",
+    "prompt_sha256": "50a03a9546de53f03c9090acad531d150c4cad3b9b197e069f0ddd042abe6eee",
+    "provider_config": {
+      "provider": "openai-api",
+      "effort": "medium",
+      "max_completion_tokens": 6000,
+      "model": "gpt-6.2-sol"
+    },
+    "messages_sha256": "5421c3a04dad5cec79f66082ec342b22a6d6d2b189c2ee2ef50ec505cbf38dc1",
+    "user_message_sha256": "b5f76296f7cc4f6805cce1dc5a8477c270c62ed0d79787969e3585857878410a",
+    "statement_sha256": "1c11e5a3a6eea0533b59a9e597ab68026da0c684464ecfb0c1cf17fe96042329",
+    "plan_sha256": "b936c9320fbc047d470c2d5ada5b3d69296c230bf56df2e342a0b13b893541e4"
+  },
+  "task_id": "lcb-atcoder-abc394_e",
+  "created_utc": "2026-12-02T17:28:19Z",
+  "messages_sha256": "5421c3a04dad5cec79f66082ec342b22a6d6d2b189c2ee2ef50ec505cbf38dc1",
+  "packet_user_message_sha256": "b5f76296f7cc4f6805cce1dc5a8477c270c62ed0d79787969e3585857878410a",
+  "text_sha256": "af7e5eca247cc88eec27ea4c7824e14d8d7a88d4320ec80836492f8e9f7db60c",
+  "response_sha256": "9df9ee64b0354d4450091c4962b25a96d5c1ff395b90755890d198a0e7be8e6e",
+  "response": {
+    "text": "## Diagnosis\nThe BFS is sound. Step 3 defines the pending state mathematically, but steps 3–4 leave its visited storage and its distinction from completed states in the shared queue implicit. Confidence: high.\n\n## Defect class\nINCOMPLETE_GUIDANCE\n\n## Decision\nREVISE\n\n## Plan to implement now\n1. Use vertex indices `0..N-1` and letter indices `0..25`. For each non-`-` entry from `source` to `target` labeled `letter`, append `(source, letter)` to `incoming[target]` and append `target` to `outgoing[source][letter]`. Keep self-loops in both lists.\n2. (FIX) Use an `N × N` answer matrix initialized to `-1` and a separate zeroed byte array of length `26*N*N` for pending visits. The pending index for `(left, right, letter)` is `(letter*N + left)*N + right`. Every FIFO entry is `(left, right, tag, depth)`, with tag `-1` for completed states and the letter index for pending states.\n3. Set every diagonal answer to 0 and enqueue all those completed states at depth 0. Then scan the input matrix and, for each edge whose answer is still `-1`, set it to 1 and enqueue its completed state at depth 1.\n4. (FIX) Pop from the front and set `next_depth = depth + 1`. If the tag is `-1`, scan `incoming[left]`: for each `(outer_left, letter)`, mark and enqueue pending `(outer_left, right, letter, next_depth)` only if its pending byte is zero. Otherwise, scan `outgoing[right][tag]`: for each `outer_right` with answer `[left][outer_right]` still `-1`, set that answer to `next_depth` and enqueue the completed state at that depth. Append both types at the back.\n5. Print the answer matrix row by row, space-separated, leaving unreached entries as `-1`.\n\n## Check\nInput lines: `3`, `-a-`, `--a`, `---`. Expected rows: `0 1 2`; `-1 0 1`; `-1 -1 0`. The length-2 answer wraps the empty path at vertex 2 with two matching directed edges.\n\nTarget: \\(O(N^2+NM)\\) time and \\(O(N^2)\\) space for \\(M\\) edges and a fixed alphabet.\n",
+    "provider": "openai-api",
+    "model": "gpt-6.2-sol",
+    "observed_model": "gpt-6.2-sol",
+    "reasoning_effort": "medium",
+    "usage": {
+      "prompt_tokens": 2550,
+      "completion_tokens": 695,
+      "total_tokens": 3245,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 2547,
+        "audio_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 159,
+        "audio_tokens": 0,
+        "accepted_prediction_tokens": 0,
+        "rejected_prediction_tokens": 0
+      }
+    },
+    "latency_seconds": 19.27,
+    "cost_usd": 0.01205,
+    "request_id": "req_c9b2d51e5a664eb0adbcf0ca4ff34761",
+    "ledger_index": 39
+  }
+}

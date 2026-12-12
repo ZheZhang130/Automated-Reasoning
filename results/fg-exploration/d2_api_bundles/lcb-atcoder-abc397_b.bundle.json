@@ -1,0 +1,36 @@
+{
+  "schema": "csc2108-d2-bundle-v1",
+  "task_id": "lcb-atcoder-abc397_b",
+  "provider": "api",
+  "prompt_id": "D2_BUNDLE_V1",
+  "statement_sha256": "d6d81d514ed45bf5601ef346589506f1975eefb08163cd3b63d6e5bfc2d90f0c",
+  "prompt_sha256": "ed4757974cef12b60537de1e65cfdf9dcd2c83415216e59d259dad5737dc4fbf",
+  "response_sha256": "9e54c863e45b52cbc57de97425e91b2a0eb3b1675a8bfaba9e9f5ee545fffd5a",
+  "created_utc": "2026-12-02T04:35:04Z",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "usage": {
+    "prompt_tokens": 859,
+    "completion_tokens": 1839,
+    "total_tokens": 2698,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 0,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 641,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 26.62,
+  "cost_usd": 0.020108,
+  "ledger_index": 3,
+  "request_id": "req_3ef959fae1774460ad660b6682ca5cdb",
+  "finish_reason": "stop",
+  "contract_md": "- **POST-1 — Input:** The input is a single line containing a string \\(S\\) of length \\(N\\), where \\(1 \\le N \\le 100\\). Every character is lowercase `i` or `o`. The final line terminator is optional.\n- **POST-2 — Output:** Print exactly one decimal integer \\(k\\), with no other non-whitespace content.\n- **POST-3 — Bounds and parity:** \\(0 \\le k \\le N\\), and \\(N+k\\) is even. Also, \\(N+k\\) is at least twice the larger of the two character counts in \\(S\\).\n- **POST-4 — Zero case:** \\(k=0\\) if and only if \\(S\\) already has even length, with `i` at every odd position and `o` at every even position.\n- **POST-5 — Exact minimum:** The string consisting of \\((N+k)/2\\) copies of `io` contains \\(S\\) as a subsequence. No shorter string consisting of copies of `io` contains \\(S\\) as a subsequence. The answer must be exact for every allowed length through 100; no asymptotic complexity target is stated.",
+  "module_code": "import itertools\nimport random\nimport re\n\n\ndef validate_input(inp: str) -> bool:\n    return re.fullmatch(r\"[io]{1,100}(?:\\r?\\n)?\", inp) is not None\n\n\ndef gen_small(seed: int, n: int) -> list[str]:\n    rng = random.Random(seed)\n    cases = (\n        \"i\", \"o\", \"io\", \"oi\", \"ii\", \"oo\", \"ioi\", \"iioo\",\n        \"iiiiiiii\", \"oooooooo\", \"ioioioio\", \"oioioioi\",\n    )\n    result = []\n    for index in range(n):\n        if index < len(cases):\n            s = cases[index]\n        else:\n            s = \"\".join(rng.choice(\"io\") for _ in range(rng.randint(1, 8)))\n        result.append(s + \"\\n\")\n    return result\n\n\ndef gen_stress(seed: int) -> list[str]:\n    rng = random.Random(seed)\n    return [\n        rng.choice(\"io\") * 100 + \"\\n\",\n        \"o\" + \"io\" * 49 + \"i\\n\",\n    ]\n\n\ndef check_postconditions(inp: str, out: str) -> list[tuple[str, str]]:\n    if not validate_input(inp):\n        return [(\"POST-1\", \"Input is not a single valid log string.\")]\n\n    token = out.strip()\n    if re.fullmatch(r\"[+-]?[0-9]+\", token) is None:\n        return [(\"POST-2\", \"Expected exactly one decimal integer.\")]\n\n    digits = token.lstrip(\"+-\").lstrip(\"0\") or \"0\"\n    if len(digits) > 3:\n        return [(\"POST-3\", \"The insertion count is outside the allowed range.\")]\n    k = int(digits)\n    if token.startswith(\"-\"):\n        k = -k\n\n    s = inp.rstrip(\"\\r\\n\")\n    size = len(s)\n    issues = []\n    if not 0 <= k <= size:\n        issues.append((\"POST-3\", \"The insertion count must be between 0 and N.\"))\n    if (size + k) % 2:\n        issues.append((\"POST-3\", \"The restored length must be even.\"))\n    if size + k < 2 * max(s.count(\"i\"), s.count(\"o\")):\n        issues.append((\"POST-3\", \"The restored length cannot hold both character counts.\"))\n    already_valid = size % 2 == 0 and s == \"io\" * (size // 2)\n    if (k == 0) != already_valid:\n        issues.append((\"POST-4\", \"Zero is required exactly for an already valid log.\"))\n    return issues\n\n\ndef metamorphic_pairs(seed: int, n: int) -> list[tuple[str, str, str, str]]:\n    rng = random.Random(seed)\n    result = []\n    for index in range(n):\n        if index % 2 == 0:\n            size = rng.randint(1, 100)\n            s = \"\".join(rng.choice(\"io\") for _ in range(size))\n            # Reversing and swapping preserves each valid target and its length.\n            other = \"\".join(\"o\" if c == \"i\" else \"i\" for c in reversed(s))\n        else:\n            size = rng.randint(1, 98)\n            s = \"\".join(rng.choice(\"io\") for _ in range(size))\n            # A prepended pair can use the first target pair. Conversely,\n            # after matching the prepended pair, the suffix uses positions > 2.\n            other = \"io\" + s\n        result.append((\"POST-5\", \"equal\", s + \"\\n\", other + \"\\n\"))\n    return result\n\n\ndef reference_small(inp: str) -> str | None:\n    if not validate_input(inp):\n        return None\n    s = inp.rstrip(\"\\r\\n\")\n    size = len(s)\n    if size > 8:\n        return None\n\n    for length in range(size + size % 2, 2 * size + 1, 2):\n        target = \"io\" * (length // 2)\n        for positions in itertools.combinations(range(length), size):\n            if \"\".join(target[p] for p in positions) == s:\n                return str(length - size) + \"\\n\"\n    return None",
+  "valid": true
+}

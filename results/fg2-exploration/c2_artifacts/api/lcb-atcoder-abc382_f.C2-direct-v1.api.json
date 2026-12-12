@@ -1,0 +1,59 @@
+{
+  "schema": "csc2108-c2-plan-v1",
+  "kind": "c2-plan",
+  "mode": "direct",
+  "prompt_id": "C2-direct-v1",
+  "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+  "task_id": "lcb-atcoder-abc382_f",
+  "provider": "openai-api",
+  "requested_model": "openai/gpt-6.2-sol",
+  "api_model": "gpt-6.2-sol",
+  "observed_model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "statement_sha256": "2f40e345f9f1f329fb0cb8b4dd21767ce3821d21ea3ead3e65066139d4e7a56b",
+  "plan_v1_sha256": null,
+  "plan_v1_artifact": null,
+  "plan_v1_artifact_sha256": null,
+  "messages_sha256": "c60d4f4d89444f51d1f5887df689f8d5e693db8cd8cd873e3fdee1bae62f3b87",
+  "user_message_sha256": "165f8611b5995777a94bca80041c2c945dab14fe32b7e457e1447d6e911ded02",
+  "binding": {
+    "schema": "c2-binding-v2",
+    "prompt_id": "C2-direct-v1",
+    "prompt_sha256": "2351f078c0624579140b0f6682fa04e49a0e7ed006c8a57267875e39b8fa4100",
+    "provider_config": {
+      "provider": "openai-api",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 6000
+    },
+    "statement_sha256": "2f40e345f9f1f329fb0cb8b4dd21767ce3821d21ea3ead3e65066139d4e7a56b",
+    "messages_sha256": "c60d4f4d89444f51d1f5887df689f8d5e693db8cd8cd873e3fdee1bae62f3b87",
+    "user_message_sha256": "165f8611b5995777a94bca80041c2c945dab14fe32b7e457e1447d6e911ded02"
+  },
+  "text": "## Key observations\n- Bars with overlapping column intervals never pass each other, and bars starting in the same row have disjoint intervals.\n- Every round before stabilization contains a move, and there are at most \\(N(H-1)\\) moves, so the requested time is after stabilization.\n- In the stable state, a bar is one row above the nearest bar below it that shares a column, or on row \\(H\\) if there is none.\n\n## Plan to implement now\n1. Read `H, W, N` and the `N` triples using buffered input. Store each bar as `(initial_row, left, right, index)`, with `left = C_i - 1`, `right = left + L_i` exclusive, and `index` its zero-based input position. Sort by decreasing `initial_row`; ties can be in any order.\n2. Build a lazy segment tree over `[0, W)`, rooted at node `1`, with two arrays of length `4*W+5`: `minimum` and `pending`, both initialized to `H+1`, the virtual floor row. A node stores the smallest placed row in its interval; `pending = 0` means no assignment to push.\n3. For either operation, on full coverage return `minimum` for a query, or set both entries to the assigned row for an update. On partial coverage split at `mid = (lo + hi)//2`. If `pending` is nonzero, copy it to both entries of both children, then clear it at the parent. Visit the left child if `left < mid` and the right child if `right > mid`. Return the minimum of visited query results (start at `H+1`); after an update, set the parent minimum to the minimum of its children. A leaf always has full coverage when visited.\n4. For each sorted bar, query `[left, right)` for `support`, set `final_row = support - 1`, and assign `final_row` to that interval. Save it at `answer[index]`. Each assignment puts the new bar above all previously placed bars in those columns. Print the answers in input order, one per line.\n\n## Check\nIn sample 1, processing bars `2, 3, 4, 1` gives rows `4, 3, 4, 2`, hence output `2, 4, 3, 4`. A lone bar queries only the virtual floor and lands at `H`, including when `H = W = 1`. Time is \\(O(W+N\\log N+N\\log(W+1))\\); space is \\(O(W+N)\\).",
+  "text_sha256": "baacddaacd7d8981e88ae8c9ade4669acebe4700df1b6ffa595c9b955ae38926",
+  "response_sha256": "dc80d6d4ef13ac2748096ded933d1b9904219174b8be689d15ef1b857e214fb5",
+  "word_count": 370,
+  "soft_code_flags": [],
+  "usage": {
+    "prompt_tokens": 1816,
+    "completion_tokens": 673,
+    "total_tokens": 2489,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "cache_write_tokens": 1813,
+      "audio_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 110,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    }
+  },
+  "latency_seconds": 13.56,
+  "cost_usd": 0.010362,
+  "request_id": "req_f7e8d30479df40d394183671e781b48b",
+  "ledger_index": 94,
+  "created_utc": "2026-12-02T21:08:11Z"
+}
