@@ -228,6 +228,16 @@ def make_config(tmp, arms=None, include=None):
 
 
 class Launcher(Tmp):
+    def test_historical_review_transport_faults_are_retryable(self):
+        rec = {'cohort': 'fg3-final-main-extension-v1', 'exit_status': 'submitted'}
+        f3 = {'error_category': 'api_error', 'error_message': 'ApiRequestError: API HTTP 503: overloaded'}
+        g3 = {'error_category': 'transport_error', 'error': 'API transport error: TimeoutError: timed out'}
+        self.assertEqual(bench.classify(rec | {'f3': f3}), 'infra')
+        self.assertEqual(bench.classify(rec | {'g': g3}), 'infra')
+        self.assertEqual(bench.classify(rec | {'g': {'error_category': 'incomplete_response',
+                                                    'error': 'finish_reason=length'}}), 'done')
+        self.assertEqual(bench.classify(rec | {'cohort': 'fg3-pilot', 'f3': f3}), 'done')
+
     def test_build_batches_order_and_ids(self):
         cfg = make_config(self.tmp, include=['A', 'B', 'C', 'F', 'G'])
         batches = bench.build(cfg, config_sha='abc')

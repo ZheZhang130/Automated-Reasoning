@@ -1,0 +1,2006 @@
+{
+  "identity": {
+    "benchmark_export_commit": "b4d944ce78efd53c1b712275c1c713441aac36e4",
+    "original_registry_sha256": "dcd9a4d25e88a09b50071969070ee2db1a35644158285bb6498f77ad67432f75"
+  },
+  "limitations": [
+    "All 60 tasks were exposed to the original A–E benchmark. FG1 also scanned archived C metadata for all 60 for development eligibility. The FG1 stage label records additional task-specific research activity beyond that shared metadata scan.",
+    "The original other_scored class counts as documented earlier exposure. A missing stage or the label no_additional_development_recorded indicates incomplete or absent documentation. It does not establish an independent holdout, unseen tasks, or absence of training-data contamination.",
+    "Coverage is limited to the specified experiment archives and the original registry. The stage evidence is task-level and does not estimate the degree of exposure or the effect of exposure on performance."
+  ],
+  "method": "Use only pre-campaign evidence of executed runs, task-specific offline work and explicitly used development comparisons. Include actual reruns and runtime checks. Use recorded IDs rather than outcome values. Historical run records were identified by directory names with an accompanying result record. No hidden suite or reserved task payload was accessed.",
+  "schema": "csc2108-fg-historical-exposure-v1",
+  "sources": {
+    "A–E/official": {
+      "activity": "official benchmark exposure",
+      "commit": "b4d944ce78efd53c1b712275c1c713441aac36e4",
+      "location": "Git",
+      "original_task_count": 60,
+      "path": "judge/manifests/final.json",
+      "sha256": "6f11cd410028d613a8f28ed4097e78dd45703894ba5b1b352011f1ab0f9f9d44",
+      "stage": "A–E"
+    },
+    "D/E/live": {
+      "activity": "recorded execution",
+      "batches": [
+        "phase1a-d2-review-codex",
+        "phase1b-e2-strict-codex",
+        "phase1b-ev1-control-codex",
+        "phase1c-e2-stall-codex",
+        "phase1c-v2-e2-stall-codex",
+        "phase2-test5-codex",
+        "phase2-test5-official-codex-s2108",
+        "phase3-api-validation"
+      ],
+      "location": "study archive",
+      "matched_run_directory_count": 155,
+      "matched_run_index_sha256": "84809c09e928d383270cc263cb8d52e26ffa726ada39cfed8ede1ac10742b745",
+      "original_task_count": 25,
+      "path": "enhanced-de-v2-study/runs",
+      "stage": "D/E"
+    },
+    "D/E/mutant-pool": {
+      "activity": "offline development artifact construction",
+      "commit": "7a86e53d577a090df2f995c4f1a771f31757b674",
+      "location": "Git",
+      "original_task_count": 28,
+      "path": "enhanced_de/manifests/mutant_pool_final_main.json",
+      "sha256": "59492140cc7ba1754b1a394c492661e46fae4ba85b521a81b95db389eb4eb943",
+      "stage": "D/E"
+    },
+    "D/E/offline-D2": {
+      "activity": "offline development checks",
+      "commit": "7a86e53d577a090df2f995c4f1a771f31757b674",
+      "location": "Git",
+      "original_task_count": 18,
+      "path": "results/enhanced-de-v2/reports/phase0_pure_property_zero_oracle.json",
+      "sha256": "252678f56ff5997dbbd07438f7a5dcd6eb415b7dded59b7bbe8cc68da6857d24",
+      "stage": "D/E"
+    },
+    "D/E/offline-E2": {
+      "activity": "offline development reviews",
+      "commit": "7a86e53d577a090df2f995c4f1a771f31757b674",
+      "location": "Git",
+      "original_task_count": 18,
+      "path": "results/enhanced-de-v2/reports/phase0_e2_offline_codex.json",
+      "sha256": "e07d2664cdb319107db61c8db864bb4833b978e9c35de844ce32f94ff5742896",
+      "stage": "D/E"
+    },
+    "FG1/judge-audit": {
+      "activity": "task-specific judge audit",
+      "commit": "c8361f52807bdd83eb38a87b460417e3d3379f2b",
+      "location": "Git",
+      "original_task_count": 2,
+      "path": "fg/docs/03_RESULTS.md",
+      "stage": "FG1"
+    },
+    "FG1/offline-extension": {
+      "activity": "offline development checks",
+      "location": "study archive",
+      "original_task_count": 3,
+      "path": "fg-study/reports/fext-screen.json",
+      "sha256": "63975f37c53884352bcbf47523ecaa61aadfa9a05ec4833453ae2bafba6f7913",
+      "stage": "FG1"
+    },
+    "FG1/offline-gate": {
+      "activity": "offline development checks",
+      "location": "study archive",
+      "original_task_count": 19,
+      "path": "fg-study/reports/f-offline/offline_results.json",
+      "sha256": "e5447875aeed8625ac263355379a5b3e163f1382806817cc4296ddabf14ded25",
+      "stage": "FG1"
+    },
+    "FG1/replay": {
+      "activity": "recorded execution",
+      "batches": [
+        "census",
+        "census2",
+        "census3",
+        "det1",
+        "det2"
+      ],
+      "location": "study archive",
+      "matched_run_directory_count": 60,
+      "matched_run_index_sha256": "9d069ce7f480a1c69a88f94a3a0cde9802e472f58abbfc22ca1e199eeddff43d",
+      "original_task_count": 23,
+      "path": "fg-study/runs",
+      "stage": "FG1"
+    },
+    "FG1/treatments": {
+      "activity": "recorded execution",
+      "batches": [
+        "f1",
+        "f2",
+        "fext",
+        "g1",
+        "g1r",
+        "gext",
+        "gsafe",
+        "probe-lb",
+        "probe-r0"
+      ],
+      "location": "study archive",
+      "matched_run_directory_count": 113,
+      "matched_run_index_sha256": "9362da9cfc0bb6cede5606eaaf8aa65f996b8a2f3f1b9d8838fd633fa0827689",
+      "original_task_count": 15,
+      "path": "fg-study/runs",
+      "stage": "FG1"
+    },
+    "FG2/offline-batched": {
+      "activity": "offline development checks",
+      "location": "study archive",
+      "original_task_count": 0,
+      "path": "fg2-study/reports/f2/offline_detection_parity.json",
+      "sha256": "c65078c9bb47d062b4ac80743cb6b6e80e6abeae7aadc3036f09159a962361b5",
+      "stage": "FG2"
+    },
+    "FG2/replay": {
+      "activity": "recorded execution",
+      "batches": [
+        "det3"
+      ],
+      "location": "study archive",
+      "matched_run_directory_count": 2,
+      "matched_run_index_sha256": "0d6f1e1fbf0c8712b19e304f2a3839231441a003b0a87dc75cb421fadb76b3bd",
+      "original_task_count": 2,
+      "path": "fg2-study/runs",
+      "stage": "FG2"
+    },
+    "FG2/treatments": {
+      "activity": "recorded execution",
+      "batches": [
+        "f2af",
+        "f2afl",
+        "f2bp",
+        "f2s1",
+        "g2a",
+        "pc",
+        "pc2",
+        "pf",
+        "pg"
+      ],
+      "location": "study archive",
+      "matched_run_directory_count": 161,
+      "matched_run_index_sha256": "8e0a0b3916642423c82843f34a8e22e304d5e00547ae4b47ca3636be26bae9d6",
+      "original_task_count": 15,
+      "path": "fg2-study/runs",
+      "stage": "FG2"
+    },
+    "FG3/F-states": {
+      "activity": "protocol development state used for comparison and screening",
+      "commit": "736032265ab9017bf7e6f7951c7a163a0cc332cf",
+      "location": "Git",
+      "original_task_count": 8,
+      "path": "results/fg3-exploration/plans/f3-dev-states.json",
+      "sha256": "9cf223f081f7596ba28007760e8e6d3087691e923ffcf30a054bdfe45bb616e8",
+      "stage": "FG3"
+    },
+    "FG3/G-states": {
+      "activity": "protocol development state used for comparison and screening",
+      "commit": "736032265ab9017bf7e6f7951c7a163a0cc332cf",
+      "location": "Git",
+      "original_task_count": 10,
+      "path": "results/fg3-exploration/plans/g3-dev1-states.json",
+      "sha256": "0fd2a3ce0b50a7870db64b3fbd230e49859eeb86cbe411f2d78215a7ca486eff",
+      "stage": "FG3"
+    },
+    "FG3/offline-legacy": {
+      "activity": "offline development checks",
+      "location": "study archive",
+      "original_task_count": 15,
+      "path": "fg3-study/f3/offline-legacy/f3_offline.json",
+      "sha256": "82b98df85b843259e16d7ad25883bb44cf7cd091e1d6d4aeb94fbc1514128881",
+      "stage": "FG3"
+    },
+    "FG3/offline-spec-v1": {
+      "activity": "offline development checks",
+      "location": "study archive",
+      "original_task_count": 13,
+      "path": "fg3-study/f3/offline-f3-low/f3_offline.json",
+      "sha256": "241c62c4d6d257757b7a0fed9acd30d4d1ebefbf661a7cb14c6fdc7c1e36a386",
+      "stage": "FG3"
+    },
+    "FG3/replay": {
+      "activity": "recorded execution",
+      "batches": [
+        "cen3",
+        "det4",
+        "det5",
+        "det6"
+      ],
+      "location": "study archive",
+      "matched_run_directory_count": 33,
+      "matched_run_index_sha256": "6d4f42bbe2cddbe6ce6d5197dbca5d32227db90bce1953db514d18d47481c9a0",
+      "original_task_count": 14,
+      "path": "fg3-study/runs",
+      "stage": "FG3"
+    },
+    "FG3/treatments": {
+      "activity": "recorded execution",
+      "batches": [
+        "f3db",
+        "f3ds",
+        "f3dv",
+        "f3dx",
+        "g3d1c",
+        "g3d1r",
+        "g3d1x",
+        "lsmoke-api-s2108",
+        "lsmoke-gpu-s2108",
+        "lsmoke2-api-s2108",
+        "lsmoke2-gpu-s2108",
+        "pilot-a",
+        "pilot-b",
+        "pilot-c",
+        "pilot-fa",
+        "pilot-fv",
+        "pilot-gc",
+        "pilot-gr",
+        "pilot-gv1"
+      ],
+      "location": "study archive",
+      "matched_run_directory_count": 103,
+      "matched_run_index_sha256": "a8e7c04084e87f56d5f1b751fda681ca9198558da10d6ac53419c14630e1a3e6",
+      "original_task_count": 17,
+      "path": "fg3-study/runs",
+      "stage": "FG3"
+    },
+    "FG4/dev-states": {
+      "activity": "protocol development state used for comparison and screening",
+      "commit": "aa2e7f0b9c7c3261aeaf456c0bf25ab206caf501",
+      "location": "Git",
+      "original_task_count": 11,
+      "path": "fg/docs/fg4/f4-dev-states.json",
+      "sha256": "4236b1c86a75d2b045ece806bf657c04692243c03916dde27b0038e3ccf7e51c",
+      "stage": "FG4"
+    },
+    "FG4/headroom": {
+      "activity": "offline development checks",
+      "location": "study archive",
+      "original_task_count": 13,
+      "path": "fg3-study/f4/headroom/headroom.json",
+      "sha256": "da866e482c5f583206cc35447a0da750c30e1af461e7b7e36bf638b2d56d10e4",
+      "stage": "FG4"
+    },
+    "FG4/joint": {
+      "activity": "offline development checks",
+      "location": "study archive",
+      "original_task_count": 8,
+      "path": "fg3-study/f4/joint/offline/f4_joint_offline.json",
+      "sha256": "b5fcb08b46aa3d309ee1ff4a9e7b4ab64559a98d43f6f13a1448b293089276fc",
+      "stage": "FG4"
+    },
+    "FG4/replay": {
+      "activity": "recorded execution",
+      "batches": [
+        "det7"
+      ],
+      "location": "study archive",
+      "matched_run_directory_count": 1,
+      "matched_run_index_sha256": "27291e627545914a7ce151116b354477702b7610bbb571c1ef964ebd2487fd96",
+      "original_task_count": 1,
+      "path": "fg3-study/runs",
+      "stage": "FG4"
+    },
+    "FG4/treatments": {
+      "activity": "recorded execution",
+      "batches": [
+        "f4esc",
+        "f4str",
+        "f4tdd",
+        "f4v-c",
+        "f4v-f3",
+        "f4v-str",
+        "f4v-tdd"
+      ],
+      "location": "study archive",
+      "matched_run_directory_count": 61,
+      "matched_run_index_sha256": "5aa1396a730d9e4c850bea1d055c8e2014b55261b3184c08a5df6627f4fb7c75",
+      "original_task_count": 11,
+      "path": "fg3-study/runs",
+      "stage": "FG4"
+    },
+    "FG5/dev-cohort": {
+      "activity": "protocol development state used for comparison and screening",
+      "commit": "d851b98eda8cd5660c8da8cf7403986786be5440",
+      "location": "Git",
+      "original_task_count": 2,
+      "path": "fg/docs/fg5/f5-dev-cohort.json",
+      "sha256": "9e97611e3bd3ad8cbb8681446c07b33b44c2ae294f5706308ade5bdbc8148708",
+      "stage": "FG5"
+    },
+    "FG5/replay": {
+      "activity": "recorded execution",
+      "batches": [
+        "det8"
+      ],
+      "location": "study archive",
+      "matched_run_directory_count": 1,
+      "matched_run_index_sha256": "b7d489b50d4f9b8f7f7fdd549eb38a8dd71be18a4357e4e794d9cfb32740cbd6",
+      "original_task_count": 1,
+      "path": "fg3-study/runs",
+      "stage": "FG5"
+    },
+    "FG5/stage-A2": {
+      "activity": "offline plan-faithfulness audits",
+      "location": "study archive",
+      "original_task_count": 15,
+      "path": "fg3-study/f5/stageA-2/stageA_A2.json",
+      "sha256": "3f156c50814b9f6e04834c60e9a7614e1baee091f11fe5f11f5aa0141d9976c2",
+      "stage": "FG5"
+    },
+    "FG5/treatments": {
+      "activity": "recorded execution",
+      "batches": [
+        "f5d-plans",
+        "f5v-c",
+        "f5v-f3",
+        "f5v-plans"
+      ],
+      "location": "study archive",
+      "matched_run_directory_count": 3,
+      "matched_run_index_sha256": "72e20ed4efa43ea9d4f90c13e74b394145d07b5c9ec8b05d2e8bcea35f04123e",
+      "original_task_count": 2,
+      "path": "fg3-study/runs",
+      "stage": "FG5"
+    }
+  },
+  "summary": {
+    "stage_task_counts": {
+      "A–E": 60,
+      "D/E": 30,
+      "FG1": 29,
+      "FG2": 15,
+      "FG3": 20,
+      "FG4": 17,
+      "FG5": 15
+    },
+    "subgroups": {
+      "documented_development": 49,
+      "no_additional_development_recorded": 11
+    }
+  },
+  "tasks": {
+    "lcb-atcoder-abc387_a": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "FG3": [
+          "FG3/treatments"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "FG3"
+      ]
+    },
+    "lcb-atcoder-abc387_b": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "no_additional_development_recorded",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc387_c": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/replay",
+          "FG1/offline-gate"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "development",
+      "original_exposure_experiments": [
+        "Qwen local optimization: development split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1"
+      ]
+    },
+    "lcb-atcoder-abc387_f": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay",
+          "FG1/offline-gate"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/F-states"
+        ],
+        "FG4": [
+          "FG4/headroom",
+          "FG4/joint"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4"
+      ]
+    },
+    "lcb-atcoder-abc388_a": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "no_additional_development_recorded",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc388_b": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "no_additional_development_recorded",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc388_c": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "no_additional_development_recorded",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc388_d": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "FG1": [
+          "FG1/replay",
+          "FG1/judge-audit"
+        ],
+        "FG3": [
+          "FG3/offline-legacy"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "selection_holdout",
+      "original_exposure_experiments": [
+        "Qwen local optimization: held-out split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "FG1",
+        "FG3"
+      ]
+    },
+    "lcb-atcoder-abc389_a": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "no_additional_development_recorded",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc389_d": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/offline-gate"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1"
+      ]
+    },
+    "lcb-atcoder-abc389_g": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/G-states"
+        ],
+        "FG4": [
+          "FG4/headroom"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-abc390_a": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "selection_holdout",
+      "original_exposure_experiments": [
+        "Qwen local optimization: selection split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc390_b": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "selection_holdout",
+      "original_exposure_experiments": [
+        "Qwen local optimization: selection split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc390_d": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/offline-gate"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "development",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "one-shot ablation",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1"
+      ]
+    },
+    "lcb-atcoder-abc390_e": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/offline-gate"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1"
+      ]
+    },
+    "lcb-atcoder-abc390_g": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/replay"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1"
+      ]
+    },
+    "lcb-atcoder-abc391_a": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "development",
+      "original_exposure_experiments": [
+        "Qwen local optimization: held-out split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)",
+        "reasoning effectiveness pass 1",
+        "reasoning effectiveness pass 2",
+        "reasoning effectiveness pass 3"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc391_b": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "no_additional_development_recorded",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc391_d": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay",
+          "FG1/offline-gate",
+          "FG1/offline-extension"
+        ],
+        "FG2": [
+          "FG2/treatments",
+          "FG2/replay"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/F-states"
+        ],
+        "FG4": [
+          "FG4/treatments",
+          "FG4/replay",
+          "FG4/dev-states",
+          "FG4/headroom",
+          "FG4/joint"
+        ],
+        "FG5": [
+          "FG5/replay",
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "selection_holdout",
+      "original_exposure_experiments": [
+        "Qwen local optimization: held-out split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-abc391_g": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool"
+        ],
+        "FG1": [
+          "FG1/replay"
+        ],
+        "FG3": [
+          "FG3/replay"
+        ],
+        "FG4": [
+          "FG4/treatments",
+          "FG4/dev-states"
+        ],
+        "FG5": [
+          "FG5/treatments",
+          "FG5/stage-A2",
+          "FG5/dev-cohort"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-abc392_a": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "no_additional_development_recorded",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc392_b": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "development",
+      "original_exposure_experiments": [
+        "agent delivery pilot",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc392_c": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "development",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "one-shot ablation",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc392_f": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "FG1": [
+          "FG1/replay",
+          "FG1/judge-audit"
+        ],
+        "FG3": [
+          "FG3/offline-legacy"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "FG1",
+        "FG3"
+      ]
+    },
+    "lcb-atcoder-abc393_b": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "development",
+      "original_exposure_experiments": [
+        "Qwen local optimization: development split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc393_f": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay",
+          "FG1/offline-gate"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/G-states"
+        ],
+        "FG4": [
+          "FG4/headroom"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4"
+      ]
+    },
+    "lcb-atcoder-abc394_a": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "selection_holdout",
+      "original_exposure_experiments": [
+        "Qwen local optimization: held-out split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc394_d": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "no_additional_development_recorded",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc394_e": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay",
+          "FG1/offline-gate"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/G-states"
+        ],
+        "FG4": [
+          "FG4/treatments",
+          "FG4/dev-states",
+          "FG4/headroom"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-abc394_f": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay",
+          "FG1/offline-gate",
+          "FG1/offline-extension"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/F-states"
+        ],
+        "FG4": [
+          "FG4/treatments",
+          "FG4/dev-states",
+          "FG4/headroom",
+          "FG4/joint"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-abc395_b": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "no_additional_development_recorded",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc395_c": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "selection_holdout",
+      "original_exposure_experiments": [
+        "Qwen local optimization: held-out split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc395_e": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/replay",
+          "FG1/offline-gate"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1"
+      ]
+    },
+    "lcb-atcoder-abc396_b": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "development",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "one-shot ablation",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc396_c": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "no_additional_development_recorded",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc396_d": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "FG1": [
+          "FG1/replay"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "development",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "reasoning effectiveness pass 1"
+      ],
+      "stages": [
+        "A–E",
+        "FG1"
+      ]
+    },
+    "lcb-atcoder-abc397_a": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "no_additional_development_recorded",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc397_b": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay",
+          "FG1/offline-gate",
+          "FG1/offline-extension"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/F-states",
+          "FG3/G-states"
+        ],
+        "FG4": [
+          "FG4/treatments",
+          "FG4/dev-states",
+          "FG4/headroom",
+          "FG4/joint"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "other_scored",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "local evaluation v2 benchmark",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-abc397_c": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "other_scored",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "local evaluation v2 benchmark",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc398_a": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E"
+      ]
+    },
+    "lcb-atcoder-abc398_b": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/offline-gate"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "other_scored",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "local evaluation v2 benchmark",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1"
+      ]
+    },
+    "lcb-atcoder-abc398_c": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "other_scored",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "local evaluation v2 benchmark",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc398_g": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay",
+          "FG1/offline-gate"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/F-states",
+          "FG3/G-states"
+        ],
+        "FG4": [
+          "FG4/treatments",
+          "FG4/dev-states",
+          "FG4/headroom",
+          "FG4/joint"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-abc399_a": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "other_scored",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "local evaluation v2 benchmark",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc399_b": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay"
+        ],
+        "FG2": [
+          "FG2/treatments",
+          "FG2/replay"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/G-states"
+        ],
+        "FG4": [
+          "FG4/headroom",
+          "FG4/joint"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "other_scored",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "local evaluation v2 benchmark",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-abc399_c": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "selection_holdout",
+      "original_exposure_experiments": [
+        "Qwen local optimization: selection split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc399_e": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/replay",
+          "FG1/offline-gate"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/F-states"
+        ],
+        "FG4": [
+          "FG4/treatments",
+          "FG4/dev-states",
+          "FG4/headroom"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-abc400_a": {
+      "difficulty": "easy",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "other_scored",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "local evaluation v2 benchmark",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E"
+      ]
+    },
+    "lcb-atcoder-abc400_c": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/offline-gate"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "selection_holdout",
+      "original_exposure_experiments": [
+        "Qwen local optimization: selection split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1"
+      ]
+    },
+    "lcb-atcoder-abc400_d": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/live"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "development",
+      "original_exposure_experiments": [
+        "agent delivery pilot",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "D/E"
+      ]
+    },
+    "lcb-atcoder-arc190_d": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/G-states"
+        ],
+        "FG4": [
+          "FG4/treatments",
+          "FG4/dev-states"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "selection_holdout",
+      "original_exposure_experiments": [
+        "Qwen local optimization: held-out split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-arc191_a": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/F-states"
+        ],
+        "FG4": [
+          "FG4/treatments",
+          "FG4/dev-states"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "development",
+      "original_exposure_experiments": [
+        "agent delivery pilot",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-arc191_d": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay",
+          "FG1/offline-gate"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/F-states"
+        ],
+        "FG4": [
+          "FG4/treatments",
+          "FG4/dev-states",
+          "FG4/headroom",
+          "FG4/joint"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "selection_holdout",
+      "original_exposure_experiments": [
+        "Qwen local optimization: selection split",
+        "executed run directory on the reference host",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-arc192_e": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay",
+          "FG1/offline-gate"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/G-states"
+        ],
+        "FG4": [
+          "FG4/headroom",
+          "FG4/joint"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-arc194_a": {
+      "difficulty": "medium",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/live"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E"
+      ]
+    },
+    "lcb-atcoder-arc194_c": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/G-states"
+        ],
+        "FG4": [
+          "FG4/treatments",
+          "FG4/dev-states"
+        ],
+        "FG5": [
+          "FG5/treatments",
+          "FG5/stage-A2",
+          "FG5/dev-cohort"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    },
+    "lcb-atcoder-arc194_d": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E"
+      ]
+    },
+    "lcb-atcoder-arc195_b": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2",
+          "D/E/offline-E2",
+          "D/E/live"
+        ],
+        "FG1": [
+          "FG1/offline-gate"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1"
+      ]
+    },
+    "lcb-atcoder-arc195_e": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/live"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "other_scored",
+      "original_exposure_experiments": [
+        "executed run directory on the reference host",
+        "local evaluation v2 benchmark",
+        "previously scored union (75 IDs)"
+      ],
+      "stages": [
+        "A–E",
+        "D/E"
+      ]
+    },
+    "lcb-atcoder-arc196_a": {
+      "difficulty": "hard",
+      "evidence": {
+        "A–E": [
+          "A–E/official"
+        ],
+        "D/E": [
+          "D/E/mutant-pool",
+          "D/E/offline-D2"
+        ],
+        "FG1": [
+          "FG1/treatments",
+          "FG1/replay",
+          "FG1/offline-gate"
+        ],
+        "FG2": [
+          "FG2/treatments"
+        ],
+        "FG3": [
+          "FG3/treatments",
+          "FG3/replay",
+          "FG3/offline-spec-v1",
+          "FG3/offline-legacy",
+          "FG3/G-states"
+        ],
+        "FG4": [
+          "FG4/headroom"
+        ],
+        "FG5": [
+          "FG5/stage-A2"
+        ]
+      },
+      "exposure_subgroup": "documented_development",
+      "original_exposure_class": "none_known",
+      "original_exposure_experiments": [],
+      "stages": [
+        "A–E",
+        "D/E",
+        "FG1",
+        "FG2",
+        "FG3",
+        "FG4",
+        "FG5"
+      ]
+    }
+  }
+}
