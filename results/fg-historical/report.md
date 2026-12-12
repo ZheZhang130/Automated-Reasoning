@@ -10,10 +10,8 @@ Original A–E archive at b4d944ce78efd53c1b712275c1c713441aac36e4 (bf160d895854
 The historical F/G campaign is incomplete.
 
 - 4 scheduled F/G cells lack valid hidden scores.
-- fg-history-gpu-s2108 lacks strict preflight, clean provenance or completed queue evidence.
-- fg-history-gpu-s2108 has 0 bound successful queue items.
-- fg-history-gpu-s2110 lacks strict preflight, clean provenance or completed queue evidence.
-- fg-history-gpu-s2110 has 0 bound successful queue items.
+- fg-history-gpu-s2108 stopped with 1 capped infrastructure cells and used selective scoring.
+- fg-history-gpu-s2110 stopped with 3 capped infrastructure cells and used selective scoring.
 
 Selective offline scoring recovered 119 valid outcomes from fg-history-gpu-s2108. Unresolved states at the retry cap were `fg-history-gpu-s2108-arc194_c-F-s2108`.
 
@@ -84,7 +82,9 @@ These are descriptive changes in archived task/seed outcomes. The percentile int
 
 ## Frontier expenditure and latency
 
-This campaign reserved 99 API requests in the ledger. Known token-derived spend was $1.353238, and conservative ledger accounting was $8.119428. 0 ledger entries lacked usage. The standard figure uses the recorded provider usage and list prices. Invoice totals are unavailable here.
+This campaign reserved 99 API requests in the ledger. Known token-derived spend was $1.353238, and conservative ledger accounting was $8.119428. 0 ledger entries lacked usage. The standard figure applies the frozen ledger rates to total input and output usage. It does not deduct cached-input discounts. Invoice totals are unavailable here.
+
+The provider reports 279,794 input tokens (55,266 cached) and 79,365 completion tokens (5,430 reasoning).
 
 | Arm | Requests | Frontier tokens | Token-derived USD | USD/pass | Cold USD/attempt | 3-seed amortized USD/attempt | Median wall s | Local inference h |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -94,7 +94,7 @@ This campaign reserved 99 API requests in the ledger. Known token-derived spend 
 | D | 60 | 65993 | 0.35241 | 0.00360 | 0.00587 | 0.00196 | 29.5 | 3.09 |
 | E | 33 | 81944 | 0.25943 | 0.00262 | 0.00144 | 0.00144 | 39.3 | 3.04 |
 | F | 60 | 147038 | 0.75184 | 0.00570 | 0.01931 | 0.00735 | 34.5 | 1.93 |
-| G | 39 | 212121 | 0.60140 | 0.00398 | 0.01444 | 0.00651 | 16.6 | 1.28 |
+| G | 39 | 212121 | 0.60140 | 0.00398 | 0.01285 | 0.00651 | 16.6 | 1.28 |
 
 F/G cold estimates charge a full archival plan to each seed and F specification authoring to each F attempt that reached its first authoritative public pass. The amortized estimates share these one-off artifacts across the three seeds. Measured wall time includes observed pipeline waits and excludes offline hidden scoring and original plan generation. The inference-duration sum uses captured local runner telemetry. GPU energy is unmeasured. Original report latency definitions and original study accounting remain available in the archival report. The Windows runner reads its historical server log path for context events. The isolated 0.40.19 process logs separately, so per-run context-event counts can be incomplete. Reply-cap truncations come from captured responses and explicit context errors from exit records.
 

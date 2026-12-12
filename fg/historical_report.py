@@ -437,8 +437,15 @@ def ledger_input(path, rows, plans):
                  'G-review' if kind.startswith('g3-') else None)
         require(group is not None, f'Unexpected request kind at row {index}')
         item = take(entry, export_fg3.LEDGER_ROW_KEYS)
-        item['usage'] = take(item.get('usage') or {},
-                             ('prompt_tokens', 'completion_tokens', 'reasoning_tokens', 'cached_input_tokens'))
+        usage = item.get('usage') or {}
+        usage_fields = take(usage, ('prompt_tokens', 'completion_tokens', 'reasoning_tokens', 'cached_input_tokens'))
+        for key, details, field in (
+                ('reasoning_tokens', 'completion_tokens_details', 'reasoning_tokens'),
+                ('cached_input_tokens', 'prompt_tokens_details', 'cached_tokens')):
+            value = (usage.get(details) or {}).get(field)
+            if value is not None:
+                usage_fields[key] = value
+        item['usage'] = usage_fields
         item.update(index=index, category=group, accounted_standard_usd=_row_standard_cost(entry),
                     accounted_conservative_usd=_row_conservative_cost(entry))
         entries.append(item)
@@ -580,7 +587,8 @@ def economics(rows, plans, ledger):
         bank_usd, review_usd = spec['standard_usd'], review['standard_usd']
         incremental = bank_usd + review_usd
         amortized = plan_total + incremental
-        cold_bank_usd = sum(spec_cost_by_task[row['task_id']] for row in selected if row['process'].get('public_reach'))
+        cold_bank_usd = (sum(spec_cost_by_task[row['task_id']] for row in selected if row['process'].get('public_reach'))
+                         if arm == 'F' else 0.0)
         cold_usd = len(SEEDS) * plan_total + cold_bank_usd + review_usd
         result[arm] = {
             'token_derived_usd': incremental, 'historical_reused_plan_usd': plan_total,
@@ -685,17 +693,20 @@ def verify_completion(rows, evidence, freeze, study, ledger):
     findings = []
     if pending:
         findings.append(f'{len(pending)} scheduled F/G cells lack valid hidden scores.')
-    required = ('strict_preflight_ready', 'done_marker_valid', 'runner_commit', 'runner_clean', 'freeze_sha256')
+    required = ('strict_preflight_ready', 'runner_commit', 'runner_clean', 'freeze_sha256')
     for batch, record in evidence.items():
         if not all(record[key] for key in required):
-            findings.append(f'{batch} lacks strict preflight, clean provenance or completed queue evidence.')
+            findings.append(f'{batch} lacks strict preflight or clean pinned provenance.')
         if freeze is not None and record['freeze_sha256'] != bench.sha256_file(freeze):
             findings.append(f'{batch} is missing the provided freeze binding.')
         queue_path = study / 'queue-gpu' / 'done'
         done_items = [path for path in queue_path.glob(f'*-{batch}.json')
                       if bench.sha256_file(path) == record['specs_file_sha256']]
-        if len(done_items) != 1:
-            findings.append(f'{batch} has {len(done_items)} bound successful queue items.')
+        if record.get('partial_scoring_receipt'):
+            capped = len(record['partial_scoring_receipt']['unresolved'])
+            findings.append(f'{batch} stopped with {capped} capped infrastructure cells and used selective scoring.')
+        elif len(done_items) != 1 or not record['done_marker_valid']:
+            findings.append(f'{batch} lacks a DONE marker or its bound successful queue item.')
     if len({record['runner_commit'] for record in evidence.values()}) > 1:
         findings.append('F/G batch commits differ.')
     if len({record['freeze_sha256'] for record in evidence.values()}) > 1:
@@ -792,7 +803,11 @@ def render(report):
               f"This campaign reserved {spend['requests']} API requests in the ledger. Known token-derived spend "
               f"was ${spend['standard_usd']:.6f}, and conservative ledger accounting was "
               f"${spend['conservative_usd']:.6f}. {spend['missing_usage']} ledger entries lacked usage. The standard "
-              'figure uses the recorded provider usage and list prices. Invoice totals are unavailable here.', '',
+              'figure applies the frozen ledger rates to total input and output usage. It does not deduct cached-input '
+              'discounts. Invoice totals are unavailable here.', '',
+              f"The provider reports {spend['tokens']['prompt_tokens']:,} input tokens "
+              f"({spend['tokens']['cached_input_tokens']:,} cached) and {spend['tokens']['completion_tokens']:,} "
+              f"completion tokens ({spend['tokens']['reasoning_tokens']:,} reasoning).", '',
               '| Arm | Requests | Frontier tokens | Token-derived USD | USD/pass | Cold USD/attempt | '
               '3-seed amortized USD/attempt | Median wall s | Local inference h |',
               '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
