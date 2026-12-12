@@ -1,10 +1,20 @@
-# CSC2108: Frontier-guided local coding agents (final agent implementation)
+# CSC2108 frontier-guided local coding agents
 
 **Research question.** When and how should a stronger (frontier) model provide reasoning to a small local coding
 agent?
 
-**What this branch contains.** One shared coding agent and five experimental conditions, ready for the final
-benchmark:
+The original benchmark scored 900 A–E attempts on 60 AtCoder tasks, with 20 tasks per difficulty and three seeds
+per task. The historical extension schedules the same task and seed grid for F and G. The standalone F/G investigations
+are complete.
+
+| Evidence | Authoritative location |
+| --- | --- |
+| Original A–E benchmark | [Official export](https://github.com/ZheZhang130/Automated-Reasoning/tree/b4d944ce78efd53c1b712275c1c713441aac36e4/results/final-main), [report](results/final-main/report/report.md), [cohort](judge/manifests/final.json) |
+| Frozen F/G implementation | [FG3 source](https://github.com/ZheZhang130/Automated-Reasoning/tree/736032265ab9017bf7e6f7951c7a163a0cc332cf/fg), [FG3 handoff](fg/docs/fg3/05_HANDOFF.md) |
+| F/G historical extension | [Campaign branch](https://github.com/ZheZhang130/Automated-Reasoning/tree/feat/csc2108-fg3-final). The sanitized export will be under `results/fg-historical`. |
+| Branches and archived work | [Branch inventory](BRANCH_INVENTORY.md) |
+
+## Benchmark conditions
 
 | | Condition | Frontier role |
 | --- | --- | --- |
@@ -13,6 +23,23 @@ benchmark:
 | C | frontier plan | one upfront natural-language plan |
 | D | frontier contract | one upfront behavioural contract (see `CONDITIONS.md` for the selected variant) |
 | E | frontier diagnosis | one diagnosis at the first failed public test, delivered into the same session |
+| F | F3-verify with A4 | original C plan, then at most one review after a verified discrepancy or qualifying stress failure at the first public pass |
+| G | strict G3-replan | original C plan, then at most one review after the first qualifying public-test failure |
+
+F/G reuse the original statements, test suites, plan-v1 artifacts, and seeds. A–E ran on Ollama 0.40.17 and F/G
+use the pinned 0.40.19 environment. The seven-condition comparison is retrospective and subject to development
+exposure and runtime drift.
+
+## Research timeline
+
+| Stage | Evidence |
+| --- | --- |
+| Local agent selection and A–E integration | [Frozen configuration](FINALIZATION_MANIFEST.json), [condition definitions](CONDITIONS.md), [validation](evaluation/VALIDATION.md) |
+| D/E follow-up | [Enhanced D/E export](results/enhanced-de-v2/README.md) |
+| FG1 and FG2 | [FG1 report](fg/docs/03_RESULTS.md), [FG2 report](fg/docs/fg2/03_RESULTS_FG2.md) |
+| FG3 frozen F/G selection | [FG3 pilot report](fg/docs/fg3/03_RESULTS_FG3.md) |
+| FG4 and FG5 final F investigations | [FG4 report](https://github.com/ZheZhang130/Automated-Reasoning/blob/aa2e7f0b9c7c3261aeaf456c0bf25ab206caf501/fg/docs/fg4/05_RESULTS_RECOMMENDATION.md), [FG5 decision](https://github.com/ZheZhang130/Automated-Reasoning/blob/d851b98eda8cd5660c8da8cf7403986786be5440/fg/docs/fg5/05_RESULTS_RECOMMENDATION.md) |
+| F/G benchmark extension | Same 60 historical tasks with seeds 2108, 2109, and 2110. Primary results pending. |
 
 **Shared components.**
 
