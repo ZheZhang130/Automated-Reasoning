@@ -11,7 +11,7 @@ are complete.
 | --- | --- |
 | Original A–E benchmark | [Official export](https://github.com/ZheZhang130/Automated-Reasoning/tree/b4d944ce78efd53c1b712275c1c713441aac36e4/results/final-main), [report](results/final-main/report/report.md), [cohort](judge/manifests/final.json) |
 | Frozen F/G implementation | [FG3 source](https://github.com/ZheZhang130/Automated-Reasoning/tree/736032265ab9017bf7e6f7951c7a163a0cc332cf/fg), [FG3 handoff](fg/docs/fg3/05_HANDOFF.md) |
-| F/G historical extension | [Immutable results export](https://github.com/ZheZhang130/Automated-Reasoning/tree/33472b78f62d46f884ab5e2c0ec89e6f02aeb45f/results/fg-historical), [A–G comparison report](results/fg-historical/report.md), [protocol](fg/docs/fg3/06_HISTORICAL_EXTENSION.md) |
+| F/G historical extension | [Immutable results export](https://github.com/ZheZhang130/Automated-Reasoning/tree/aac8eb55d0e9296bb4b08effcd1a46723a547659/results/fg-historical), [A–G comparison report](results/fg-historical/report.md), [protocol](fg/docs/fg3/06_HISTORICAL_EXTENSION.md) |
 | Branches and archived work | [Branch inventory](BRANCH_INVENTORY.md) |
 
 ## Benchmark conditions
