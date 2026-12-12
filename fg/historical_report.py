@@ -270,7 +270,7 @@ def fg_input(study, batches, binding, tasks, plans, original, historical_dir=Non
                     f'Batch provenance disagrees with the pinned campaign for {name}')
         quarantine_log = batch / '_quarantine' / 'QUARANTINE_LOG.jsonl'
         if quarantine_log.is_file():
-            retries.extend(take(row, ('utc', 'run', 'reason', 'moved_to')) for row in jsonl(quarantine_log))
+            retries.extend(retry_evidence(row, quarantine_log.parent) for row in jsonl(quarantine_log))
         for spec in specs:
             row = fg_attempt(spec, proof, expected_judge, public_hash, hidden_hash, tasks, plans)
             if historical_dir and row['process'].get('delivered'):
@@ -280,6 +280,31 @@ def fg_input(study, batches, binding, tasks, plans, original, historical_dir=Non
                 ))
             rows.append(row)
     return rows, evidence, retries
+
+
+def retry_evidence(entry, root):
+    output = take(entry, ('utc', 'run', 'reason', 'moved_to'))
+    name = entry['moved_to']
+    require(Path(name).name == name, 'Unsafe quarantine directory name')
+    result_path = root / name / 'result.json'
+    if not result_path.is_file():
+        return output
+    record = read_json(result_path)
+    error = record.get('frozen_error') or {}
+    text = str(error.get('error') or '').lower()
+    inference = record.get('inference') or {}
+    usage = (record.get('usage') or {}).get('coding') or []
+    last = usage[-1] if usage else {}
+    output.update(
+        exit_status=record.get('exit_status'), raw_exit_status=record.get('raw_exit_status'),
+        error_type=error.get('error_type'), wall_seconds=record.get('wall_seconds'),
+        local_inference_seconds=sum(inference.get(key) or 0 for key in
+                                    ('prompt_eval_duration', 'eval_duration', 'load_duration')) / 1e9,
+        last_successful_context_tokens=(last.get('prompt_tokens') or 0) + (last.get('completion_tokens') or 0),
+        ollama_connection_reset=error.get('error_type') == 'APIConnectionError'
+        and ('connection reset' in text or 'forcibly closed' in text),
+    )
+    return output
 
 
 def fg_attempt(spec, proof, expected_judge, public_hash, hidden_hash, tasks, plans):
@@ -782,6 +807,14 @@ def render(report):
         lines += [f"The full-cohort F/G comparison was {f_pass} versus {g_pass} passes. "
                   f"Three-seed amortized costs were USD {f_cost:.5f} for F and USD {g_cost:.5f} for G per attempt. "
                   "These are retrospective inputs for later candidate selection.", '']
+    retries = report['quarantined_retries']
+    if retries:
+        resets = sum(bool(row.get('ollama_connection_reset')) for row in retries)
+        retry_compute = sum(row.get('local_inference_seconds') or 0 for row in retries)
+        lines += [f"Recovery preserved {len(retries)} set-aside attempts, including {resets} with an Ollama "
+                  f"connection reset. Their captured local inference adds {retry_compute / 60:.2f} minutes "
+                  "to the primary-attempt totals above. A connection reset near the context limit does not "
+                  "establish the underlying cause.", '']
     lines += ['## Intervention behavior', '',
               '| Arm | Reached public evidence | Triggers | Reviews requested | Delivered | Abstained | '
               'Delivered and hidden pass | Public pass after delivery | F rollbacks |',
