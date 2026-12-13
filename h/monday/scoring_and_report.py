@@ -334,6 +334,41 @@ def _verify_verdict(verdict, *, task_id, expected_code_sha, expected_suite_sha):
     return verdict
 
 
+def _native_hidden_scorer(manifest):
+    """Real frozen-judge hidden scorer: binds the judge's own case digest and the cohort's suite SHA-256."""
+    from guided_agent import backend
+    from h.firewall import _suite_hashes
+
+    from .live_runners import judge_case_digest
+
+    def score(task, source, *, hidden_suite_sha256, judge_root):
+        hashes = _suite_hashes(judge_root / 'hidden' / task)
+        if digest(hashes) != hidden_suite_sha256:
+            raise MondayIntegrityError(f'Hidden input bytes changed for {task}')
+        judge = backend.judge_client(judge_root.parent, 'hidden')
+        if canonical_path(judge.root) != canonical_path(judge_root):
+            raise MondayIntegrityError(f'Hidden judge root differs from authorized artifacts for {task}')
+        judge.tasks = [task]
+        judge.name = f"csc2108-mon-score-{manifest['campaign_sha256'][:12]}"
+        environment = manifest['environment']
+        judge.image = environment['docker_images'][f"csc2108-judge:{environment['judge_version']}"]
+        try:
+            judge.up()
+            result = judge.run(task, source)
+        finally:
+            judge.down()
+        if (result.get('judge_version') != environment['judge_version']
+                or result.get('suite') != 'hidden'
+                or result.get('task_id') != task
+                or result.get('status') not in ('pass', 'candidate_failure')
+                or result.get('code_sha256') != sha256_bytes(source)
+                or result.get('tests_sha256') != judge_case_digest(hashes)):
+            raise MondayIntegrityError(f'Native hidden judge returned an unbound suite for {task}')
+        return result | {'native_tests_sha256': result['tests_sha256'], 'tests_sha256': hidden_suite_sha256}
+
+    return score
+
+
 def _calls_cost_bundle(rows):
     cold = cached = cons = 0.0
     in_tok = c_tok = out_tok = r_tok = 0
@@ -402,6 +437,11 @@ def _evaluate_b_guard_conditions(norm_b, b_ledger_rows):
         total_cnt = first_auth.get('total')
         action2_sha = first_auth.get('source_sha256')
 
+    # Live parity (``policies.frontier_guard``): the guard fires only when exactly two paid calls and two actions
+    # have happened. ``model_calls_at_check`` is recorded by the Monday adapter; legacy records omit it.
+    calls_at_check = first_auth.get('model_calls_at_check') if first_auth is not None else None
+    cond_two_calls_at_check = calls_at_check is None or calls_at_check == 2
+
     cond_action2_public_passed = (
         first_auth is not None
         and action_idx == 2
@@ -409,16 +449,24 @@ def _evaluate_b_guard_conditions(norm_b, b_ledger_rows):
         and type(total_cnt) is int and total_cnt > 0
         and type(passed_cnt) is int and passed_cnt == total_cnt
         and is_sha(action2_sha)
+        and action2_sha != sha256_bytes(b'')
+        and cond_two_calls_at_check
     )
 
-    # Repairs at action 2 (zero repair groups started by action 2).
+    # Repairs started by action 2. A repair group only opens after an authoritative failure, so when the record
+    # does not state it, count authoritative failures at or before action 2 (never the final n_repairs, which also
+    # includes repairs after the guard point and would wrongly suppress a live guard fire).
     if 'repairs_at_action2' in raw:
         repairs_at_2 = raw['repairs_at_action2']
     elif first_auth is not None and 'repairs' in first_auth:
         repairs_at_2 = first_auth['repairs']
     else:
-        # Check trajectory events up to action 2, else fall back to total n_repairs if 0.
-        repairs_at_2 = raw.get('n_repairs', 0)
+        repairs_at_2 = sum(
+            1 for c in checks
+            if c.get('authoritative', True) is True
+            and c.get('status') not in ('pass', 'passed')
+            and (c.get('action_index', c.get('action')) or 0) <= 2
+        )
     cond_repairs_zero = type(repairs_at_2) is int and repairs_at_2 == 0
 
     fired = bool(
@@ -431,6 +479,7 @@ def _evaluate_b_guard_conditions(norm_b, b_ledger_rows):
         'action2_public_passed': cond_action2_public_passed,
         'repairs_at_action2': repairs_at_2,
         'repairs_eq_0': cond_repairs_zero,
+        'two_calls_at_action2': cond_two_calls_at_check,
         'guard_fired': fired,
         'action2_source_sha256': action2_sha if cond_action2_public_passed else None,
     }
@@ -552,46 +601,62 @@ def reconstruct_b_guard_shadow(
     return {'summary': counts, 'cells': shadow_cells}
 
 
-def score_monday_campaign(cohort, coordinator, freeze_manifest_path=None, *, hidden_scorer):
-    """Score all 240 sealed cells against manifest-bound hidden suites + reconstruct B-Guard shadow (M07)."""
-    if not isinstance(cohort, MondayCohort) or not isinstance(coordinator, MondayBudgetCoordinator):
-        raise MondayIntegrityError('Scoring requires a verified cohort and budget coordinator')
-    if not callable(hidden_scorer):
-        raise MondayIntegrityError('A manifest-bound hidden_scorer callable is required')
-
-    mpath = canonical_path(freeze_manifest_path or monday_dispatcher.freeze_file(cohort))
-    manifest = read_json(mpath)
-    campaign_sha = manifest['campaign_sha256']
-
+def _sealed_decisions(cohort, manifest):
+    core = {key: value for key, value in manifest.items() if key not in ('campaign_sha256', 'created_utc')}
+    if manifest.get('campaign_sha256') != digest(core):
+        raise MondayIntegrityError('Monday freeze manifest changed after dispatch')
     seal_path = monday_dispatcher.decisions_seal_file(cohort)
     if not seal_path.is_file():
         raise MondayIntegrityError('Route decisions must be sealed before hidden scoring')
     seal = read_json(seal_path)
     seal_core = {k: v for k, v in seal.items() if k not in ('seal_sha256', 'decisions_sealed_utc')}
     if (seal.get('schema') != monday_dispatcher.SEAL_SCHEMA
-            or seal.get('campaign_sha256') != campaign_sha
+            or seal.get('campaign_sha256') != manifest['campaign_sha256']
             or seal.get('cohort_sha256') != cohort.binding_sha256
             or seal.get('seal_sha256') != digest(seal_core)
-            or len(seal.get('cells') or {}) != 240):
+            or len(seal.get('cells') or {}) != 240
+            or set(seal['cells']) != set(manifest['schedule']['cell_keys'])):
         raise MondayIntegrityError('Sealed decision manifest failed integrity verification')
+    return seal
+
+
+def _sealed_result(key, sealed):
+    rpath = canonical_path(sealed['result_path'])
+    if not rpath.is_file() or sha256_file(rpath) != sealed['result_sha256']:
+        raise MondayIntegrityError(f'Sealed cell result changed: {key}')
+    norm = normalize_cell_result(read_json(rpath), cell_dir=rpath.parent)
+    if norm['key'] != key or norm['submission_sha256'] != sealed['submission_sha256']:
+        raise MondayIntegrityError(f'Sealed submission binding mismatch on {key}')
+    return norm
+
+
+def score_monday_campaign(cohort, coordinator, freeze_manifest_path=None, *, hidden_scorer=None):
+    """Score all 240 sealed cells against manifest-bound hidden suites + reconstruct B-Guard shadow (M07).
+
+    ``hidden_scorer=None`` selects the native frozen-judge scorer (live Monday only); synthetic cohorts must inject
+    a scripted scorer so no judge container is ever started offline."""
+    if not isinstance(cohort, MondayCohort) or not isinstance(coordinator, MondayBudgetCoordinator):
+        raise MondayIntegrityError('Scoring requires a verified cohort and budget coordinator')
+    if ((hidden_scorer is None and cohort._payload['synthetic'])
+            or (hidden_scorer is not None and not callable(hidden_scorer))):
+        raise MondayIntegrityError('A manifest-bound hidden_scorer callable is required')
+
+    mpath = canonical_path(freeze_manifest_path or monday_dispatcher.freeze_file(cohort))
+    manifest = read_json(mpath)
+    seal = _sealed_decisions(cohort, manifest)
 
     scoring_started_utc = utc_now()
     scoring_binding = cohort.scoring_binding()
     judge_root = canonical_path(cohort.root / 'scoring' / 'judge')
+    if hidden_scorer is None:
+        hidden_scorer = _native_hidden_scorer(manifest)
 
     verdict_cache = {}
     normalized = {}
     hidden_scores = {}
 
     for key in manifest['schedule']['cell_keys']:
-        sealed = seal['cells'][key]
-        rpath = canonical_path(sealed['result_path'])
-        if not rpath.is_file() or sha256_file(rpath) != sealed['result_sha256']:
-            raise MondayIntegrityError(f'Sealed cell result changed before scoring: {key}')
-        record = read_json(rpath)
-        norm = normalize_cell_result(record, cell_dir=rpath.parent)
-        if norm['submission_sha256'] != sealed['submission_sha256']:
-            raise MondayIntegrityError(f'Sealed submission digest mismatch on {key}')
+        norm = _sealed_result(key, seal['cells'][key])
         normalized[key] = norm
 
         task_id = norm['task_id']
@@ -662,8 +727,9 @@ def score_monday_campaign(cohort, coordinator, freeze_manifest_path=None, *, hid
 
     payload = {
         'schema': SCORES_SCHEMA,
-        'campaign_sha256': campaign_sha,
+        'campaign_sha256': manifest['campaign_sha256'],
         'cohort_sha256': cohort.binding_sha256,
+        'decisions_seal_sha256': seal['seal_sha256'],
         'decisions_sealed_utc': seal['decisions_sealed_utc'],
         'scoring_started_utc': scoring_started_utc,
         'scoring_finished_utc': utc_now(),
@@ -809,9 +875,13 @@ def _reconcile_ledgers(books, normalized_cells):
     physical_totals = _sum_rows(all_rows_flat)
     bucket_summaries = {name: _sum_rows(rows) for name, rows in sorted(buckets.items())}
     reconciled_count = sum(len(rows) for rows in buckets.values())
-    reconciled_cons = math.fsum(b['conservative_usd'] for b in bucket_summaries.values())
-
-    if unaccounted or reconciled_count != len(all_rows_flat) or abs(reconciled_cons - physical_totals['conservative_usd']) > 1e-6:
+    dollar_fields = ('cold_usd', 'project_cached_usd', 'conservative_usd')
+    costs_match = all(
+        math.isclose(math.fsum(b[field] for b in bucket_summaries.values()),
+                     physical_totals[field], abs_tol=1e-6, rel_tol=0)
+        for field in dollar_fields
+    )
+    if unaccounted or reconciled_count != len(all_rows_flat) or not costs_match:
         raise MondayIntegrityError(
             f'Cross-ledger reconciliation failed: unaccounted={len(unaccounted)} '
             f'({reconciled_count}/{len(all_rows_flat)})'
@@ -839,16 +909,19 @@ def build_monday_report(cohort, coordinator, freeze_manifest_path=None, scores_p
 
     mpath = canonical_path(freeze_manifest_path or monday_dispatcher.freeze_file(cohort))
     manifest = read_json(mpath)
+    seal = _sealed_decisions(cohort, manifest)
     spath = canonical_path(scores_path or (cohort.root / 'scoring' / 'monday_hidden_scores.json'))
     scores_doc = read_json(spath)
+    if (scores_doc.get('schema') != SCORES_SCHEMA
+            or scores_doc.get('campaign_sha256') != manifest['campaign_sha256']
+            or scores_doc.get('cohort_sha256') != cohort.binding_sha256
+            or scores_doc.get('decisions_seal_sha256', seal['seal_sha256']) != seal['seal_sha256']
+            or set(scores_doc.get('cells') or {}) != set(seal['cells'])):
+        raise MondayIntegrityError('Hidden scores do not bind the sealed Monday campaign')
     scoring_binding = cohort.scoring_binding()
     diff_by_task = {t: row['difficulty'] for t, row in scoring_binding['tasks'].items()}
 
-    qstate = read_json(monday_dispatcher.queue_state_file(cohort))
-    normalized = {}
-    for key in manifest['schedule']['cell_keys']:
-        rpath = canonical_path(qstate['cells'][key]['result_path'])
-        normalized[key] = normalize_cell_result(read_json(rpath), cell_dir=rpath.parent)
+    normalized = {key: _sealed_result(key, sealed) for key, sealed in seal['cells'].items()}
 
     books = coordinator.rows(allow_pending=True)
     recon = _reconcile_ledgers(books, normalized)
@@ -865,6 +938,16 @@ def build_monday_report(cohort, coordinator, freeze_manifest_path=None, scores_p
         seed = norm['seed']
         diff = diff_by_task[task_id]
         sc = scores_doc['cells'][key]
+        suite_sha = scoring_binding['tasks'][task_id]['hidden_suite_sha256']
+        sub_sha = norm['submission_sha256']
+        if (sc.get('key') != key or sc.get('hidden_suite_sha256') != suite_sha
+                or sc.get('submission_sha256') != sub_sha):
+            raise MondayIntegrityError(f'Hidden score binding changed for {key}')
+        if sub_sha is not None:
+            verdict = _verify_verdict(sc.get('verdict'), task_id=task_id, expected_code_sha=sub_sha,
+                                      expected_suite_sha=suite_sha)
+            if sc.get('hidden_status') != verdict['status'] or sc.get('hidden_pass') is not (verdict['status'] == 'pass'):
+                raise MondayIntegrityError(f'Hidden score differs from the bound verdict for {key}')
         sel_rows = recon['by_cell_selected'].get(key, [])
         all_rows = recon['by_cell_all_attempts'].get(key, [])
         recurring = _calls_cost_bundle(sel_rows)

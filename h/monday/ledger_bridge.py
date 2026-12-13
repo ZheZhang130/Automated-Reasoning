@@ -7,7 +7,8 @@ from pathlib import Path
 from fg import ledger_fg
 from guided_agent import providers
 from guided_agent.common import read_json, sha256_text, utc_now, write_json
-from h import ledger_h
+from h import ledger_h, reasoning_assist
+from h.ledger_h import _live_transport as _coordinated_https
 
 from . import ARMS, SEEDS, MondayIntegrityError, canonical_path, cell_key, digest, file_lease
 
@@ -17,6 +18,12 @@ ARM_LEDGER = {'B': 'FG', 'G': 'FG', 'C+': 'H', 'H': 'H'}
 FINAL_STATES = {'completed', 'http_error', 'provider_error', 'aborted'}
 PENDING_STATES = {'reserved', 'pending'}
 H_CODER_CAP = ledger_fg.B_MAX_INPUT_CHARS
+# One dedicated H-AR reasoning-assist slot per cell, disjoint from frontier turns 1..28.
+H_ASSIST_TURN = 29
+
+
+def _turn_limit(arm):
+    return {'B': 28, 'H': H_ASSIST_TURN}.get(arm, 1)
 
 
 class MondayBudgetRefusal(MondayIntegrityError):
@@ -88,6 +95,7 @@ class MondayBudgetCoordinator:
             'input_char_caps': {
                 'B': H_CODER_CAP,
                 'H': H_CODER_CAP,
+                'H_reasoning_assist': ledger_h.MAX_INPUT_CHARS,
                 'G': ledger_fg.MAX_INPUT_CHARS,
                 'C+': ledger_fg.MAX_INPUT_CHARS,
                 'plan-v1': ledger_fg.MAX_INPUT_CHARS,
@@ -152,7 +160,8 @@ class MondayBudgetCoordinator:
                 self.cohort.require(task)
                 if ((owner == 'plan-v1' and (lane != 'FG' or seed is not None or turn != 1))
                         or (owner != 'plan-v1' and (ARM_LEDGER.get(owner) != lane or seed not in SEEDS))
-                        or type(turn) is not int or not 1 <= turn <= (28 if owner in ('B', 'H') else 1)
+                        or type(turn) is not int or not 1 <= turn <= _turn_limit(owner)
+                        or (owner == 'H' and (turn == H_ASSIST_TURN) != (row.get('kind') == 'reasoning_assist'))
                         or slot != self._slot(owner, task, seed, turn)
                         or row.get('cohort_sha256') != self.cohort.binding_sha256):
                     raise MondayIntegrityError('FG/H request ownership or shared-plan slot is invalid')
@@ -219,15 +228,29 @@ class MondayBudgetCoordinator:
         plan = arm == 'plan-v1'
         if (plan and (seed is not None or attempt != 0 or campaign != self.cohort.binding_sha256)
                 or not plan and (arm not in ARMS or seed not in SEEDS or type(attempt) is not int or attempt < 1)
-                or type(turn) is not int or not 1 <= turn <= (28 if arm in ('B', 'H') else 1)):
+                or type(turn) is not int or not 1 <= turn <= _turn_limit(arm)):
             raise MondayIntegrityError('Invalid Monday request identity')
         lane = 'FG' if plan else ARM_LEDGER[arm]
         expected_cap = 6000 if arm in ('G', 'C+') else 8000
         expected_timeout = 600 if plan else (300 if arm in ('C+', 'G') else 180)
+        expected_effort = 'medium'
         cap_chars = H_CODER_CAP if arm in ('B', 'H') else ledger_fg.MAX_INPUT_CHARS
-        if (cap != expected_cap or effort != 'medium' or timeout != expected_timeout
+        if arm == 'H' and turn == H_ASSIST_TURN:
+            if entry.get('kind') != 'reasoning_assist':
+                raise MondayIntegrityError('The final H request slot is reserved for reasoning assist')
+            expected_cap = reasoning_assist.ASSIST_MAX_COMPLETION_TOKENS
+            expected_effort = reasoning_assist.EFFORT
+            expected_timeout = reasoning_assist.ASSIST_TIMEOUT_S
+            cap_chars = ledger_h.MAX_INPUT_CHARS
+        elif entry.get('kind') == 'reasoning_assist':
+            raise MondayIntegrityError('Reasoning assist may only use the dedicated H assist slot')
+        if (cap != expected_cap or effort != expected_effort or timeout != expected_timeout
                 or sum(len(message['content']) for message in messages) > cap_chars):
             raise MondayBudgetRefusal('Monday request differs from the frozen model or input/clock cap')
+        if remaining_timeout is not None and (
+                type(remaining_timeout) not in (int, float)
+                or not math.isfinite(remaining_timeout) or remaining_timeout <= 0):
+            raise MondayBudgetRefusal('Monday request has no finite positive time remaining')
         body = {'model': MODEL, 'messages': messages, 'reasoning_effort': effort, 'max_completion_tokens': cap}
         slot = self._slot(arm, task, seed, turn)
         binding = {'body_sha256': digest(body), 'campaign_sha256': campaign, 'timeout': timeout}
@@ -272,17 +295,21 @@ class MondayBudgetCoordinator:
             try:
                 limit = timeout if remaining_timeout is None else min(timeout, remaining_timeout)
                 payload, request_id, status = (self.transport(body, limit) if self.transport else
-                                               ledger_h._live_transport(body, limit, config))
+                                               _coordinated_https(body, limit, config))
                 result.update(request_id=request_id, http_status=status)
+                if not 200 <= status < 300:
+                    raise ValueError(f'Unexpected provider HTTP status {status}')
                 if isinstance(payload, bytes):
                     payload = json.loads(payload)
                 choice = payload['choices'][0]
                 raw = choice['message'].get('content')
                 raw = raw if isinstance(raw, str) else ''
                 usage = payload.get('usage') or {}
-                result.update(state='completed', text=raw, raw_response_sha256=sha256_text(raw), payload=payload,
-                              usage=usage, token_usage=ledger_h._usage(usage), observed_model=payload.get('model'),
-                              finish_reason=choice.get('finish_reason'))
+                completed = dict(state='completed', text=raw, raw_response_sha256=sha256_text(raw), payload=payload,
+                                 usage=usage, token_usage=ledger_h._usage(usage), observed_model=payload.get('model'),
+                                 finish_reason=choice.get('finish_reason'))
+                request_costs(row | completed)
+                result.update(completed)
             except urllib.error.HTTPError as error:
                 result.update(state='http_error', error=f'HTTP {error.code}', http_status=error.code)
             except Exception as error:
@@ -300,6 +327,10 @@ class MondayBudgetCoordinator:
                 data['requests'][row['ledger_index']] = row | result
                 write_json(self.paths[lane], data)
                 self._check_spend(books)
+            observed = result.get('observed_model')
+            if self.transport is None and result['state'] == 'completed' and (
+                    not isinstance(observed, str) or not (observed == MODEL or observed.startswith(MODEL + '-'))):
+                raise MondayIntegrityError(f'Provider model mismatch for {slot}')
             return ledger_h._receipt(row | result, cache_hit=False)
         finally:
             with file_lease(self.lock):

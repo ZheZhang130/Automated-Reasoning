@@ -4,14 +4,14 @@ import subprocess
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
 from fg import bench as fg_bench
 from fg import freeze_fg3
 from guided_agent.common import (
-    ACTIONS, MODEL, PROFILE, REPAIRS, REPO, SECONDS, read_json, sha256_file, utc_now, write_json,
+    ACTIONS, MODEL, PROFILE, REPAIRS, REPO, SECONDS, read_json, settings, sha256_file, utc_now, write_json,
 )
 from h import policies, runner_c_plus
 
@@ -51,6 +51,14 @@ def queue_state_file(cohort):
 
 def decisions_seal_file(cohort):
     return canonical_path(cohort.root / 'queue' / 'decisions_sealed.json')
+
+
+def _gpu_lane_lock_path(cohort, *, host=None):
+    if cohort._payload['synthetic']:
+        return canonical_path(cohort.root / 'locks' / 'gpu.lane.lock')
+    host = host or settings()
+    # The frozen model_lock independently coordinates with non-Monday runners.
+    return canonical_path(host.root / 'eval-v2' / 'monday-gpu.lane.lock')
 
 
 def _h_source_hashes(repo=REPO):
@@ -119,6 +127,17 @@ def parse_cell_key(key):
     return parts[0], parts[1], int(parts[2])
 
 
+def policy_known(name):
+    """True for any frozen H1 or H2 policy resolvable through ``policies.policy_definition``."""
+    if not isinstance(name, str):
+        return False
+    try:
+        policies.policy_definition(name)
+    except KeyError:
+        return False
+    return True
+
+
 def _resolve_h_policy(selected_h_policy, h_policy_override=None):
     if h_policy_override is not None:
         if not isinstance(h_policy_override, dict) or not isinstance(h_policy_override.get('name'), str):
@@ -129,7 +148,7 @@ def _resolve_h_policy(selected_h_policy, h_policy_override=None):
             'sha256': digest(h_policy_override),
             'custom': True,
         }
-    if selected_h_policy not in policies.POLICY_DEFINITIONS:
+    if not policy_known(selected_h_policy):
         raise MondayIntegrityError(f'Unknown H policy: {selected_h_policy!r}')
     return {
         'name': selected_h_policy,
@@ -170,10 +189,7 @@ def build_freeze_manifest(
 
     if docker_images is None:
         docker_images = {img: freeze_fg3.docker_image_id(img) for img in REQUIRED_DOCKER_IMAGES}
-    if not isinstance(docker_images, dict) or any(
-        not isinstance(docker_images.get(img), str) or not docker_images[img].strip()
-        for img in REQUIRED_DOCKER_IMAGES
-    ):
+    if not _valid_docker_pins(docker_images):
         raise MondayIntegrityError('Missing required Docker image IDs for Monday freeze manifest')
 
     ollama_ver = ollama_version or fg_bench.EXPECTED_OLLAMA
@@ -295,7 +311,8 @@ def preflight_monday(cohort, coordinator, freeze_manifest_path=None, *, allow_di
     h_policy = manifest.get('h_policy') or {}
     if not h_policy.get('custom'):
         name = h_policy.get('name')
-        if name not in policies.POLICY_DEFINITIONS or h_policy.get('sha256') != policies.policy_sha256(name):
+        if (not policy_known(name) or h_policy.get('sha256') != policies.policy_sha256(name)
+                or digest(h_policy.get('definition')) != digest(policies.policy_definition(name))):
             raise MondayIntegrityError('Selected H policy definition changed since freeze')
     elif h_policy.get('sha256') != digest(h_policy.get('definition')):
         raise MondayIntegrityError('Custom H policy digest mismatch')
@@ -321,14 +338,16 @@ def preflight_monday(cohort, coordinator, freeze_manifest_path=None, *, allow_di
 
     env = manifest.get('environment') or {}
     imgs = env.get('docker_images') or {}
-    if (any(not isinstance(imgs.get(img), str) or not imgs[img].strip() for img in REQUIRED_DOCKER_IMAGES)
+    if (not _valid_docker_pins(imgs)
             or env.get('ollama_version') != fg_bench.EXPECTED_OLLAMA
             or env.get('ollama_model') != MODEL
-            or not isinstance(env.get('ollama_model_digest'), str) or not env['ollama_model_digest'].strip()
+            or env.get('ollama_model_digest') != fg_bench.EXPECTED_DIGEST
             or not is_sha(env.get('ollama_binary_sha256'))
             or env.get('judge_version') != JUDGE_VERSION
             or env.get('per_case_time_limit_s') != 6.0):
         raise MondayIntegrityError('Monday environment digest or runtime contract failed preflight')
+    if not cohort._payload['synthetic']:
+        _verify_live_host_pins(imgs, env['ollama_binary_sha256'])
 
     if (manifest.get('budget') or {}).get('authority') != coordinator.budget:
         raise MondayIntegrityError('Monday budget coordinator differs from frozen budget authority')
@@ -354,6 +373,22 @@ def preflight_monday(cohort, coordinator, freeze_manifest_path=None, *, allow_di
     }
 
 
+def _valid_docker_pins(images):
+    return isinstance(images, dict) and all(
+        isinstance(image := images.get(tag), str) and image.startswith('sha256:') and is_sha(image[7:])
+        for tag in REQUIRED_DOCKER_IMAGES
+    )
+
+
+def _verify_live_host_pins(images, binary_sha256):
+    for tag in REQUIRED_DOCKER_IMAGES:
+        if freeze_fg3.docker_image_id(tag) != images[tag]:
+            raise MondayIntegrityError(f'Live Docker image differs from its Monday freeze: {tag}')
+    binary = freeze_fg3.VENDORED_OLLAMA
+    if not binary.is_file() or sha256_file(binary) != binary_sha256:
+        raise MondayIntegrityError('Vendored Ollama binary differs from its Monday freeze')
+
+
 @dataclass(frozen=True)
 class CellExecutionContext:
     campaign_sha256: str
@@ -375,6 +410,7 @@ class CellExecutionContext:
     h_policy: dict | None
     cohort: MondayCohort
     coordinator: MondayBudgetCoordinator
+    environment: dict | None = None
 
 
 class MondayDispatcher:
@@ -409,7 +445,7 @@ class MondayDispatcher:
 
         self.queue_path = queue_state_file(cohort)
         self.queue_lock = canonical_path(cohort.root / 'queue' / 'queue.lock')
-        self.gpu_lock = canonical_path(cohort.root / 'locks' / 'gpu.lane.lock')
+        self.gpu_lock = _gpu_lane_lock_path(cohort)
 
         self._stop_event = threading.Event()
         self._state_guard = threading.Lock()
@@ -453,6 +489,9 @@ class MondayDispatcher:
                         or set(state.get('cells') or {}) != set(cell_keys)
                         or len(state['cells']) != 240):
                     raise MondayIntegrityError('Monday queue state does not bind the frozen 240-cell campaign')
+                if state['status'] == 'halted' or any(
+                        cell['state'] in ('halted', 'failed') for cell in state['cells'].values()):
+                    raise MondayIntegrityError(f"Monday queue requires operator resolution: {state.get('halt_reason')}")
                 for key, entry in state['cells'].items():
                     if entry['state'] == 'completed':
                         self._validate_completed_cell(key, entry, manifest, plan_bindings)
@@ -621,6 +660,7 @@ class MondayDispatcher:
                 h_policy=h_policy,
                 cohort=self.cohort,
                 coordinator=self.coordinator,
+                environment=manifest.get('environment'),
             )
 
             started = time.monotonic()
@@ -673,6 +713,8 @@ class MondayDispatcher:
 
             err_cat = raw.get('error_category')
             cp_err = (raw.get('c_plus') or {}).get('error_category') if arm == 'C+' else None
+            if cp_err in C_PLUS_FATAL_ERRORS:
+                err_cat = cp_err
             if err_cat in HARD_HALT_ERRORS or cp_err in ('ledger_refusal', 'provider_outcome_unknown'):
                 reason = f'Fail-closed halt on {key}: {err_cat or cp_err}: {raw.get("error")}'
                 self._stop_event.set()
@@ -780,13 +822,22 @@ class MondayDispatcher:
             raise MondayIntegrityError(reason)
 
     def _run_lane(self, keys, manifest, plan_bindings):
-        for key in keys:
-            if self._should_stop():
-                break
-            self._execute_one_cell(key, manifest, plan_bindings)
+        try:
+            for key in keys:
+                if self._should_stop():
+                    break
+                self._execute_one_cell(key, manifest, plan_bindings)
+        except BaseException:
+            self._stop_event.set()
+            raise
 
     def run(self):
         """Run preflight, dispatch API and GPU lanes to completion (240/240), and seal route decisions."""
+        # One dispatcher per campaign: a second concurrent resume would race paid slots and the GPU lane.
+        with file_lease(canonical_path(self.cohort.root / 'queue' / 'dispatcher.lock'), wait=False):
+            return self._run()
+
+    def _run(self):
         preflight = preflight_monday(
             self.cohort, self.coordinator, self.freeze_manifest_path, allow_dirty=self.allow_dirty
         )
@@ -802,12 +853,17 @@ class MondayDispatcher:
                 f_api = pool.submit(self._run_lane, api_keys, manifest, plan_bindings)
                 f_gpu = pool.submit(self._run_lane, gpu_keys, manifest, plan_bindings)
                 errors = []
-                for fut in (f_api, f_gpu):
-                    try:
-                        fut.result()
-                    except BaseException as exc:
-                        self._stop_event.set()
-                        errors.append(exc)
+                try:
+                    for fut in as_completed((f_api, f_gpu)):
+                        try:
+                            fut.result()
+                        except BaseException as exc:
+                            self._stop_event.set()
+                            errors.append(exc)
+                except BaseException:
+                    # Signal the workers before ThreadPoolExecutor waits for them on exit.
+                    self._stop_event.set()
+                    raise
                 if errors:
                     raise errors[0]
         else:
