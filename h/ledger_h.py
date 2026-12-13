@@ -210,7 +210,7 @@ def _receipt(row, *, cache_hit):
 def api_chat(*, messages, entry, identity, study=None, max_completion_tokens, timeout,
              effort='medium', transport=None, remaining_timeout=None):
     """Issue one pinned chat request or replay its ledger row. Reserved failures are never retried."""
-    if not _valid_cap(max_completion_tokens, MAX_COMPLETION_TOKENS, (int,)) or effort != 'medium':
+    if not _valid_cap(max_completion_tokens, MAX_COMPLETION_TOKENS, (int,)) or effort not in ('low', 'medium'):
         raise LedgerRefusal('Invalid H1 completion cap or reasoning effort')
     if sum(len(message['content']) for message in messages) > MAX_INPUT_CHARS:
         raise LedgerRefusal(f'H1 input exceeds {MAX_INPUT_CHARS} characters')

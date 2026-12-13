@@ -1,0 +1,2661 @@
+{
+  "generated_utc": "2026-12-13T06:19:52Z",
+  "policy_sha256": {
+    "H-R": "a2e1c666549f76db924bd11532bdae4267f15b9ede84c27ba2a894b1795b25cc",
+    "H-P": "23411ad1c4e8d2348073b59d7f374ce7f5279b46db67b8b5618aad0300851768",
+    "B-live": "5dc7a0bfba9c1fd85a7e00e42221c2857b122838a88dfc8ddb7dd305cfc8e9f0",
+    "local-probe": "7768abcf967eca95d2a8a737f81db45faade75324b52f7a509965a26c6d0911b",
+    "H-R-Strict": "f7fc742668adbd52aed8578f54ff0b6811afec64cc97b87c5336e99ab82c272f",
+    "H-R30": "df2ef6d302308b338097b02987d0f90e2cb7df7438ec4c4349f89831a9eec68d",
+    "H-R-Clean30": "2438e710d93dfbbc4b7c5d010da171149de91f854763b33da858262e4b4b724b",
+    "H-P-Skip": "12906694590aa1c71ae51421be1097c7844b81c2dee49cc9dca48a25d64e7081"
+  },
+  "firewall_attestation": {
+    "final_validation_20_sha256": "efddf6e55e1232b022069c8a4d6222e5c0184be54f99c8996ac96c0e3af53249",
+    "replacement_pool_counts": {
+      "by_difficulty": {
+        "easy": 27,
+        "hard": 36,
+        "medium": 16
+      },
+      "by_screen_status": {
+        "fail": 0,
+        "pass": 79
+      },
+      "by_shard": {
+        "test3.jsonl": 10,
+        "test4.jsonl": 26,
+        "test5.jsonl": 43,
+        "test6.jsonl": 0
+      },
+      "total": 79
+    },
+    "reserved_count": 103,
+    "reserved_ids_sha256": "8d7f7332f5b1e53cb0ebeeac412fd2b076ab304b0ca2af3f24807b56a90820dd",
+    "reserved_ids_sha256_rule": "SHA-256 of the UTF-8 bytes of the sorted full IDs joined by LF, with no final LF",
+    "selected_counts": {
+      "by_difficulty": {
+        "easy": 4,
+        "hard": 8,
+        "medium": 8
+      },
+      "by_screen_status": {
+        "fail": 0,
+        "pass": 20
+      },
+      "by_shard": {
+        "test3.jsonl": 0,
+        "test4.jsonl": 2,
+        "test5.jsonl": 15,
+        "test6.jsonl": 3
+      },
+      "total": 20
+    },
+    "selection_rule": "Intersect the 103-ID reservation with census records whose screen_ok is true. Within each difficulty, order by shard (test6.jsonl, test5.jsonl, test4.jsonl, test3.jsonl), then by the reservation hash ascending, then by full task ID ascending if hashes tie. Select the first 4 easy, 8 medium, and 8 hard. The unused screen-passing suffix in each difficulty is its replacement order.",
+    "sha256_ordering_rule": "SHA-256 of the UTF-8 bytes of 2108:fg3-holdout:<difficulty>:<full task_id>, lowercase hexadecimal, ascending",
+    "zero_overlap_verification": {
+      "consumed_task_count": 169,
+      "replacement_consumed_overlap": 0,
+      "replacement_is_reserved_subset": true,
+      "reserved_consumed_overlap": 0,
+      "reserved_overlap_by_exposure_source": {
+        "FG2 pilot": 0,
+        "FG3 pilot": 0,
+        "FG3 pre-reservation consumed snapshot": 0,
+        "FG4 development": 0,
+        "FG4 validation": 0,
+        "FG5 development": 0,
+        "FG5 validation": 0,
+        "Historical exposure registry": 0,
+        "Original 60": 0,
+        "fg3-historical-bench-study prepared-task metadata": 0,
+        "fg3-study prepared-task metadata": 0,
+        "final-study prepared-task metadata": 0
+      },
+      "selected_consumed_overlap": 0,
+      "selected_is_reserved_subset": true,
+      "selected_replacement_overlap": 0,
+      "status": "pass"
+    }
+  },
+  "phase1_disjoint_42": {
+    "probe_stats": {
+      "easy": {
+        "n": 5,
+        "submitted": 5,
+        "pub_pass": 5,
+        "hid_pass": 5,
+        "pphf": 0,
+        "deadline": 0,
+        "errors": 0,
+        "wall_sum": 64.04723690000537,
+        "inf_sum": 39.547183500020765
+      },
+      "medium": {
+        "n": 14,
+        "submitted": 10,
+        "pub_pass": 10,
+        "hid_pass": 9,
+        "pphf": 1,
+        "deadline": 3,
+        "errors": 0,
+        "wall_sum": 557.016587199978,
+        "inf_sum": 510.3838372000173
+      },
+      "hard": {
+        "n": 23,
+        "submitted": 4,
+        "pub_pass": 4,
+        "hid_pass": 1,
+        "pphf": 3,
+        "deadline": 13,
+        "errors": 0,
+        "wall_sum": 1684.74124209999,
+        "inf_sum": 1618.0887897000794
+      }
+    },
+    "cuts": {
+      "H-R": {
+        "easy": {
+          "n": 5,
+          "accepted": 4,
+          "hidden_pass": 4,
+          "hidden_fail": 0,
+          "wrong_tasks": [],
+          "pass_tasks": [
+            "lcb-atcoder-abc376_a",
+            "lcb-atcoder-abc361_a",
+            "lcb-atcoder-abc400_b",
+            "lcb-atcoder-abc356_a"
+          ]
+        },
+        "medium": {
+          "n": 14,
+          "accepted": 4,
+          "hidden_pass": 4,
+          "hidden_fail": 0,
+          "wrong_tasks": [],
+          "pass_tasks": [
+            "lcb-atcoder-abc390_c",
+            "lcb-atcoder-abc383_c",
+            "lcb-atcoder-abc360_c",
+            "lcb-atcoder-abc394_c"
+          ]
+        },
+        "hard": {
+          "n": 23,
+          "accepted": 0,
+          "hidden_pass": 0,
+          "hidden_fail": 0,
+          "wrong_tasks": [],
+          "pass_tasks": []
+        }
+      },
+      "H-R-Strict": {
+        "easy": {
+          "n": 5,
+          "accepted": 4,
+          "hidden_pass": 4,
+          "hidden_fail": 0,
+          "wrong_tasks": [],
+          "pass_tasks": [
+            "lcb-atcoder-abc376_a",
+            "lcb-atcoder-abc361_a",
+            "lcb-atcoder-abc400_b",
+            "lcb-atcoder-abc356_a"
+          ]
+        },
+        "medium": {
+          "n": 14,
+          "accepted": 1,
+          "hidden_pass": 1,
+          "hidden_fail": 0,
+          "wrong_tasks": [],
+          "pass_tasks": [
+            "lcb-atcoder-abc394_c"
+          ]
+        },
+        "hard": {
+          "n": 23,
+          "accepted": 0,
+          "hidden_pass": 0,
+          "hidden_fail": 0,
+          "wrong_tasks": [],
+          "pass_tasks": []
+        }
+      },
+      "H-R30": {
+        "easy": {
+          "n": 5,
+          "accepted": 5,
+          "hidden_pass": 5,
+          "hidden_fail": 0,
+          "wrong_tasks": [],
+          "pass_tasks": [
+            "lcb-atcoder-abc376_a",
+            "lcb-atcoder-abc361_a",
+            "lcb-atcoder-abc400_b",
+            "lcb-atcoder-abc356_a",
+            "lcb-atcoder-abc393_a"
+          ]
+        },
+        "medium": {
+          "n": 14,
+          "accepted": 7,
+          "hidden_pass": 7,
+          "hidden_fail": 0,
+          "wrong_tasks": [],
+          "pass_tasks": [
+            "lcb-atcoder-abc357_d",
+            "lcb-atcoder-abc390_c",
+            "lcb-atcoder-abc377_c",
+            "lcb-atcoder-abc383_c",
+            "lcb-atcoder-abc360_c",
+            "lcb-atcoder-abc394_c",
+            "lcb-atcoder-arc195_a"
+          ]
+        },
+        "hard": {
+          "n": 23,
+          "accepted": 2,
+          "hidden_pass": 0,
+          "hidden_fail": 2,
+          "wrong_tasks": [
+            {
+              "task_id": "lcb-atcoder-abc376_e",
+              "difficulty": "hard",
+              "reason": "accepted",
+              "first_tok": 1875,
+              "actions": 3,
+              "elapsed": 23.72,
+              "repairs": 0,
+              "trunc": 0,
+              "code_lines": null,
+              "verdict_counts": {
+                "AC": 34,
+                "WA": 3
+              }
+            },
+            {
+              "task_id": "lcb-atcoder-abc388_f",
+              "difficulty": "hard",
+              "reason": "accepted",
+              "first_tok": 572,
+              "actions": 3,
+              "elapsed": 11.35,
+              "repairs": 0,
+              "trunc": 0,
+              "code_lines": null,
+              "verdict_counts": {
+                "AC": 38,
+                "TLE": 1,
+                "RE": 1
+              }
+            }
+          ],
+          "pass_tasks": []
+        }
+      },
+      "H-R-Clean30": {
+        "easy": {
+          "n": 5,
+          "accepted": 4,
+          "hidden_pass": 4,
+          "hidden_fail": 0,
+          "wrong_tasks": [],
+          "pass_tasks": [
+            "lcb-atcoder-abc376_a",
+            "lcb-atcoder-abc361_a",
+            "lcb-atcoder-abc400_b",
+            "lcb-atcoder-abc356_a"
+          ]
+        },
+        "medium": {
+          "n": 14,
+          "accepted": 6,
+          "hidden_pass": 6,
+          "hidden_fail": 0,
+          "wrong_tasks": [],
+          "pass_tasks": [
+            "lcb-atcoder-abc357_d",
+            "lcb-atcoder-abc390_c",
+            "lcb-atcoder-abc377_c",
+            "lcb-atcoder-abc383_c",
+            "lcb-atcoder-abc360_c",
+            "lcb-atcoder-abc394_c"
+          ]
+        },
+        "hard": {
+          "n": 23,
+          "accepted": 2,
+          "hidden_pass": 0,
+          "hidden_fail": 2,
+          "wrong_tasks": [
+            {
+              "task_id": "lcb-atcoder-abc376_e",
+              "difficulty": "hard",
+              "reason": "accepted",
+              "first_tok": 1875,
+              "actions": 3,
+              "elapsed": 23.72,
+              "repairs": 0,
+              "trunc": 0,
+              "code_lines": null,
+              "verdict_counts": {
+                "AC": 34,
+                "WA": 3
+              }
+            },
+            {
+              "task_id": "lcb-atcoder-abc388_f",
+              "difficulty": "hard",
+              "reason": "accepted",
+              "first_tok": 572,
+              "actions": 3,
+              "elapsed": 11.35,
+              "repairs": 0,
+              "trunc": 0,
+              "code_lines": null,
+              "verdict_counts": {
+                "AC": 38,
+                "TLE": 1,
+                "RE": 1
+              }
+            }
+          ],
+          "pass_tasks": []
+        }
+      }
+    },
+    "skip_ablation": {
+      "H-R": {
+        "easy": {
+          "n": 5,
+          "skipped": 1,
+          "accepted": 4,
+          "hidden_pass": 4,
+          "hidden_fail": 0
+        },
+        "medium": {
+          "n": 14,
+          "skipped": 12,
+          "accepted": 0,
+          "hidden_pass": 0,
+          "hidden_fail": 0
+        },
+        "hard": {
+          "n": 23,
+          "skipped": 19,
+          "accepted": 0,
+          "hidden_pass": 0,
+          "hidden_fail": 0
+        }
+      },
+      "H-R-Strict": {
+        "easy": {
+          "n": 5,
+          "skipped": 1,
+          "accepted": 4,
+          "hidden_pass": 4,
+          "hidden_fail": 0
+        },
+        "medium": {
+          "n": 14,
+          "skipped": 12,
+          "accepted": 0,
+          "hidden_pass": 0,
+          "hidden_fail": 0
+        },
+        "hard": {
+          "n": 23,
+          "skipped": 19,
+          "accepted": 0,
+          "hidden_pass": 0,
+          "hidden_fail": 0
+        }
+      },
+      "H-R30": {
+        "easy": {
+          "n": 5,
+          "skipped": 1,
+          "accepted": 4,
+          "hidden_pass": 4,
+          "hidden_fail": 0
+        },
+        "medium": {
+          "n": 14,
+          "skipped": 12,
+          "accepted": 1,
+          "hidden_pass": 1,
+          "hidden_fail": 0
+        },
+        "hard": {
+          "n": 23,
+          "skipped": 19,
+          "accepted": 0,
+          "hidden_pass": 0,
+          "hidden_fail": 0
+        }
+      },
+      "H-R-Clean30": {
+        "easy": {
+          "n": 5,
+          "skipped": 1,
+          "accepted": 4,
+          "hidden_pass": 4,
+          "hidden_fail": 0
+        },
+        "medium": {
+          "n": 14,
+          "skipped": 12,
+          "accepted": 1,
+          "hidden_pass": 1,
+          "hidden_fail": 0
+        },
+        "hard": {
+          "n": 23,
+          "skipped": 19,
+          "accepted": 0,
+          "hidden_pass": 0,
+          "hidden_fail": 0
+        }
+      }
+    }
+  },
+  "phase2_disjoint_24_s2108": {
+    "label": "Disjoint 24 tasks (4E/8M/12H), seed 2108",
+    "arms": {
+      "B-live": {
+        "n": 24,
+        "pass": 22,
+        "pass_rate": 0.9167,
+        "requests_total": 77,
+        "req_per_att": 3.208,
+        "std_usd_total": 0.290774,
+        "std_usd_per_att": 0.012116,
+        "std_usd_per_pass": 0.013217,
+        "cached_usd_total": 0.243939,
+        "cached_usd_per_att": 0.010164,
+        "cached_usd_per_pass": 0.011088,
+        "cons_usd_total": 1.744644,
+        "wall_mean_s": 12.3,
+        "wall_p50_s": 10.063,
+        "wall_p90_s": 15.134,
+        "gpu_total_s": 0.0,
+        "gpu_mean_s": 0.0,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.005479,
+            "cached_usd_per_att": 0.005479,
+            "req_per_att": 3.0,
+            "mean_wall_s": 8.12,
+            "mean_gpu_s": 0.0
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.009387,
+            "cached_usd_per_att": 0.007751,
+            "req_per_att": 3.0,
+            "mean_wall_s": 9.89,
+            "mean_gpu_s": 0.0
+          },
+          "hard": {
+            "n": 12,
+            "pass": 11,
+            "pass_rate": 0.9167,
+            "std_usd_per_att": 0.016147,
+            "cached_usd_per_att": 0.013335,
+            "req_per_att": 3.417,
+            "mean_wall_s": 15.3,
+            "mean_gpu_s": 0.0
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9167,
+          "std_usd_per_att": 0.011309,
+          "cached_usd_per_att": 0.00953,
+          "req_per_att": 3.167,
+          "mean_gpu_s": 0.0,
+          "savings_vs_b_std_pct": 0.0,
+          "savings_vs_b_cached_pct": 0.0,
+          "savings_vs_bguard_std_pct": -23.47,
+          "savings_vs_bguard_cached_pct": -14.6
+        },
+        "savings_vs_b_std_pct": 0.0,
+        "savings_vs_b_cached_pct": 0.0,
+        "savings_vs_bguard_std_pct": -21.45,
+        "savings_vs_bguard_cached_pct": -13.39
+      },
+      "B-Guard": {
+        "n": 24,
+        "pass": 22,
+        "pass_rate": 0.9167,
+        "requests_total": 55,
+        "req_per_att": 2.292,
+        "std_usd_total": 0.239418,
+        "std_usd_per_att": 0.009976,
+        "std_usd_per_pass": 0.010883,
+        "cached_usd_total": 0.215146,
+        "cached_usd_per_att": 0.008964,
+        "cached_usd_per_pass": 0.009779,
+        "cons_usd_total": 1.436508,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 0.0,
+        "gpu_mean_s": 0.0,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.003756,
+            "cached_usd_per_att": 0.003756,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.006961,
+            "cached_usd_per_att": 0.006705,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          },
+          "hard": {
+            "n": 12,
+            "pass": 11,
+            "pass_rate": 0.9167,
+            "std_usd_per_att": 0.014059,
+            "cached_usd_per_att": 0.012206,
+            "req_per_att": 2.583,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9167,
+          "std_usd_per_att": 0.009159,
+          "cached_usd_per_att": 0.008316,
+          "req_per_att": 2.233,
+          "mean_gpu_s": 0.0,
+          "savings_vs_b_std_pct": 19.01,
+          "savings_vs_b_cached_pct": 12.74,
+          "savings_vs_bguard_std_pct": 0.0,
+          "savings_vs_bguard_cached_pct": 0.0
+        },
+        "guard_fired": 22,
+        "same_hash_as_final_b": 24,
+        "savings_vs_b_std_pct": 17.66,
+        "savings_vs_b_cached_pct": 11.81,
+        "savings_vs_bguard_std_pct": 0.0,
+        "savings_vs_bguard_cached_pct": 0.0
+      },
+      "H-R": {
+        "n": 24,
+        "pass": 22,
+        "pass_rate": 0.9167,
+        "requests_total": 56,
+        "req_per_att": 2.333,
+        "std_usd_total": 0.219898,
+        "std_usd_per_att": 0.009162,
+        "std_usd_per_pass": 0.009995,
+        "cached_usd_total": 0.188811,
+        "cached_usd_per_att": 0.007867,
+        "cached_usd_per_pass": 0.008582,
+        "cons_usd_total": 1.319388,
+        "wall_mean_s": 35.98,
+        "wall_p50_s": 33.739,
+        "wall_p90_s": 58.934,
+        "gpu_total_s": 568.85,
+        "gpu_mean_s": 23.7,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": 10.6,
+            "mean_gpu_s": 6.49
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.006834,
+            "cached_usd_per_att": 0.005437,
+            "req_per_att": 2.25,
+            "mean_wall_s": 32.42,
+            "mean_gpu_s": 22.16
+          },
+          "hard": {
+            "n": 12,
+            "pass": 11,
+            "pass_rate": 0.9167,
+            "std_usd_per_att": 0.013769,
+            "cached_usd_per_att": 0.01211,
+            "req_per_att": 3.167,
+            "mean_wall_s": 46.82,
+            "mean_gpu_s": 30.47
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9167,
+          "std_usd_per_att": 0.008241,
+          "cached_usd_per_att": 0.007019,
+          "req_per_att": 2.167,
+          "mean_gpu_s": 22.35,
+          "savings_vs_b_std_pct": 27.13,
+          "savings_vs_b_cached_pct": 26.35,
+          "savings_vs_bguard_std_pct": 10.02,
+          "savings_vs_bguard_cached_pct": 15.6
+        },
+        "local_accepted": 6,
+        "local_accepted_hidden_pass": 6,
+        "local_accepted_wrong": 0,
+        "frontier_escalated": 18,
+        "frontier_guard_fired": 0,
+        "paired_b_wins": 0,
+        "paired_b_losses": 0,
+        "savings_vs_b_std_pct": 24.38,
+        "savings_vs_b_cached_pct": 22.6,
+        "savings_vs_bguard_std_pct": 8.16,
+        "savings_vs_bguard_cached_pct": 12.24
+      },
+      "H-R (matched-B variance-reduced)": {
+        "n": 24,
+        "pass": 22,
+        "pass_rate": 0.9167,
+        "requests_total": 59,
+        "req_per_att": 2.458,
+        "std_usd_total": 0.250082,
+        "std_usd_per_att": 0.01042,
+        "std_usd_per_pass": 0.011367,
+        "cached_usd_total": 0.207346,
+        "cached_usd_per_att": 0.008639,
+        "cached_usd_per_pass": 0.009425,
+        "cons_usd_total": 1.500492,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 568.85,
+        "gpu_mean_s": 23.7,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 6.49
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.00704,
+            "cached_usd_per_att": 0.005916,
+            "req_per_att": 2.25,
+            "mean_wall_s": null,
+            "mean_gpu_s": 22.16
+          },
+          "hard": {
+            "n": 12,
+            "pass": 11,
+            "pass_rate": 0.9167,
+            "std_usd_per_att": 0.016147,
+            "cached_usd_per_att": 0.013335,
+            "req_per_att": 3.417,
+            "mean_wall_s": null,
+            "mean_gpu_s": 30.47
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9167,
+          "std_usd_per_att": 0.009275,
+          "cached_usd_per_att": 0.0077,
+          "req_per_att": 2.267,
+          "mean_gpu_s": 22.35,
+          "savings_vs_b_std_pct": 17.99,
+          "savings_vs_b_cached_pct": 19.2,
+          "savings_vs_bguard_std_pct": -1.27,
+          "savings_vs_bguard_cached_pct": 7.41
+        },
+        "savings_vs_b_std_pct": 14.0,
+        "savings_vs_b_cached_pct": 15.0,
+        "savings_vs_bguard_std_pct": -4.45,
+        "savings_vs_bguard_cached_pct": 3.63
+      },
+      "H-P": {
+        "n": 24,
+        "pass": 22,
+        "pass_rate": 0.9167,
+        "requests_total": 39,
+        "req_per_att": 1.625,
+        "std_usd_total": 0.179938,
+        "std_usd_per_att": 0.007497,
+        "std_usd_per_pass": 0.008179,
+        "cached_usd_total": 0.167075,
+        "cached_usd_per_att": 0.006961,
+        "cached_usd_per_pass": 0.007594,
+        "cons_usd_total": 1.079628,
+        "wall_mean_s": 34.7,
+        "wall_p50_s": 32.234,
+        "wall_p90_s": 56.877,
+        "gpu_total_s": 567.1,
+        "gpu_mean_s": 23.63,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": 10.72,
+            "mean_gpu_s": 6.51
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.005181,
+            "cached_usd_per_att": 0.004669,
+            "req_per_att": 1.5,
+            "mean_wall_s": 31.59,
+            "mean_gpu_s": 22.2
+          },
+          "hard": {
+            "n": 12,
+            "pass": 11,
+            "pass_rate": 0.9167,
+            "std_usd_per_att": 0.011541,
+            "cached_usd_per_att": 0.01081,
+            "req_per_att": 2.25,
+            "mean_wall_s": 44.76,
+            "mean_gpu_s": 30.29
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9167,
+          "std_usd_per_att": 0.006689,
+          "cached_usd_per_att": 0.006192,
+          "req_per_att": 1.5,
+          "mean_gpu_s": 22.3,
+          "savings_vs_b_std_pct": 40.85,
+          "savings_vs_b_cached_pct": 35.03,
+          "savings_vs_bguard_std_pct": 26.97,
+          "savings_vs_bguard_cached_pct": 25.54
+        },
+        "local_accepted": 6,
+        "local_accepted_hidden_pass": 6,
+        "local_accepted_wrong": 0,
+        "frontier_escalated": 18,
+        "frontier_guard_fired": 16,
+        "paired_b_wins": 0,
+        "paired_b_losses": 0,
+        "savings_vs_b_std_pct": 38.12,
+        "savings_vs_b_cached_pct": 31.51,
+        "savings_vs_bguard_std_pct": 24.85,
+        "savings_vs_bguard_cached_pct": 22.34
+      },
+      "H-P (matched-B variance-reduced)": {
+        "n": 24,
+        "pass": 22,
+        "pass_rate": 0.9167,
+        "requests_total": 43,
+        "req_per_att": 1.792,
+        "std_usd_total": 0.210542,
+        "std_usd_per_att": 0.008773,
+        "std_usd_per_pass": 0.00957,
+        "cached_usd_total": 0.18627,
+        "cached_usd_per_att": 0.007761,
+        "cached_usd_per_pass": 0.008467,
+        "cons_usd_total": 1.263252,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 567.1,
+        "gpu_mean_s": 23.63,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 6.51
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.00523,
+            "cached_usd_per_att": 0.004974,
+            "req_per_att": 1.5,
+            "mean_wall_s": null,
+            "mean_gpu_s": 22.2
+          },
+          "hard": {
+            "n": 12,
+            "pass": 11,
+            "pass_rate": 0.9167,
+            "std_usd_per_att": 0.014059,
+            "cached_usd_per_att": 0.012206,
+            "req_per_att": 2.583,
+            "mean_wall_s": null,
+            "mean_gpu_s": 30.29
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9167,
+          "std_usd_per_att": 0.007716,
+          "cached_usd_per_att": 0.006872,
+          "req_per_att": 1.633,
+          "mean_gpu_s": 22.3,
+          "savings_vs_b_std_pct": 31.77,
+          "savings_vs_b_cached_pct": 27.89,
+          "savings_vs_bguard_std_pct": 15.75,
+          "savings_vs_bguard_cached_pct": 17.36
+        },
+        "savings_vs_b_std_pct": 27.59,
+        "savings_vs_b_cached_pct": 23.64,
+        "savings_vs_bguard_std_pct": 12.06,
+        "savings_vs_bguard_cached_pct": 13.42
+      }
+    }
+  },
+  "phase2_disjoint_20_monday_shape_s2108": {
+    "label": "Disjoint 20-task Monday-shape prefix (4E/8M/8H), seed 2108",
+    "arms": {
+      "B-live": {
+        "n": 20,
+        "pass": 18,
+        "pass_rate": 0.9,
+        "requests_total": 64,
+        "req_per_att": 3.2,
+        "std_usd_total": 0.205628,
+        "std_usd_per_att": 0.010281,
+        "std_usd_per_pass": 0.011424,
+        "cached_usd_total": 0.170015,
+        "cached_usd_per_att": 0.008501,
+        "cached_usd_per_pass": 0.009445,
+        "cons_usd_total": 1.233768,
+        "wall_mean_s": 10.66,
+        "wall_p50_s": 9.31,
+        "wall_p90_s": 13.969,
+        "gpu_total_s": 0.0,
+        "gpu_mean_s": 0.0,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.005479,
+            "cached_usd_per_att": 0.005479,
+            "req_per_att": 3.0,
+            "mean_wall_s": 8.12,
+            "mean_gpu_s": 0.0
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.009387,
+            "cached_usd_per_att": 0.007751,
+            "req_per_att": 3.0,
+            "mean_wall_s": 9.89,
+            "mean_gpu_s": 0.0
+          },
+          "hard": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.013577,
+            "cached_usd_per_att": 0.010762,
+            "req_per_att": 3.5,
+            "mean_wall_s": 12.7,
+            "mean_gpu_s": 0.0
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9,
+          "std_usd_per_att": 0.010281,
+          "cached_usd_per_att": 0.008501,
+          "req_per_att": 3.2,
+          "mean_gpu_s": 0.0,
+          "savings_vs_b_std_pct": 0.0,
+          "savings_vs_b_cached_pct": 0.0,
+          "savings_vs_bguard_std_pct": -26.19,
+          "savings_vs_bguard_cached_pct": -17.55
+        },
+        "savings_vs_b_std_pct": 0.0,
+        "savings_vs_b_cached_pct": 0.0,
+        "savings_vs_bguard_std_pct": -26.19,
+        "savings_vs_bguard_cached_pct": -17.55
+      },
+      "B-Guard": {
+        "n": 20,
+        "pass": 18,
+        "pass_rate": 0.9,
+        "requests_total": 45,
+        "req_per_att": 2.25,
+        "std_usd_total": 0.162936,
+        "std_usd_per_att": 0.008147,
+        "std_usd_per_pass": 0.009052,
+        "cached_usd_total": 0.144638,
+        "cached_usd_per_att": 0.007232,
+        "cached_usd_per_pass": 0.008035,
+        "cons_usd_total": 0.977616,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 0.0,
+        "gpu_mean_s": 0.0,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.003756,
+            "cached_usd_per_att": 0.003756,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.006961,
+            "cached_usd_per_att": 0.006705,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          },
+          "hard": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.011528,
+            "cached_usd_per_att": 0.009496,
+            "req_per_att": 2.625,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9,
+          "std_usd_per_att": 0.008147,
+          "cached_usd_per_att": 0.007232,
+          "req_per_att": 2.25,
+          "mean_gpu_s": 0.0,
+          "savings_vs_b_std_pct": 20.76,
+          "savings_vs_b_cached_pct": 14.93,
+          "savings_vs_bguard_std_pct": 0.0,
+          "savings_vs_bguard_cached_pct": 0.0
+        },
+        "guard_fired": 19,
+        "same_hash_as_final_b": 20,
+        "savings_vs_b_std_pct": 20.76,
+        "savings_vs_b_cached_pct": 14.93,
+        "savings_vs_bguard_std_pct": 0.0,
+        "savings_vs_bguard_cached_pct": 0.0
+      },
+      "H-R": {
+        "n": 20,
+        "pass": 18,
+        "pass_rate": 0.9,
+        "requests_total": 43,
+        "req_per_att": 2.15,
+        "std_usd_total": 0.146174,
+        "std_usd_per_att": 0.007309,
+        "std_usd_per_pass": 0.008121,
+        "cached_usd_total": 0.125326,
+        "cached_usd_per_att": 0.006266,
+        "cached_usd_per_pass": 0.006963,
+        "cons_usd_total": 0.877044,
+        "wall_mean_s": 30.52,
+        "wall_p50_s": 27.613,
+        "wall_p90_s": 54.197,
+        "gpu_total_s": 398.39,
+        "gpu_mean_s": 19.92,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": 10.6,
+            "mean_gpu_s": 6.49
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.006834,
+            "cached_usd_per_att": 0.005437,
+            "req_per_att": 2.25,
+            "mean_wall_s": 32.42,
+            "mean_gpu_s": 22.16
+          },
+          "hard": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.011438,
+            "cached_usd_per_att": 0.010229,
+            "req_per_att": 3.125,
+            "mean_wall_s": 38.58,
+            "mean_gpu_s": 24.4
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9,
+          "std_usd_per_att": 0.007309,
+          "cached_usd_per_att": 0.006266,
+          "req_per_att": 2.15,
+          "mean_gpu_s": 19.92,
+          "savings_vs_b_std_pct": 28.91,
+          "savings_vs_b_cached_pct": 26.29,
+          "savings_vs_bguard_std_pct": 10.29,
+          "savings_vs_bguard_cached_pct": 13.36
+        },
+        "local_accepted": 6,
+        "local_accepted_hidden_pass": 6,
+        "local_accepted_wrong": 0,
+        "frontier_escalated": 14,
+        "frontier_guard_fired": 0,
+        "paired_b_wins": 0,
+        "paired_b_losses": 0,
+        "savings_vs_b_std_pct": 28.91,
+        "savings_vs_b_cached_pct": 26.29,
+        "savings_vs_bguard_std_pct": 10.29,
+        "savings_vs_bguard_cached_pct": 13.36
+      },
+      "H-R (matched-B variance-reduced)": {
+        "n": 20,
+        "pass": 18,
+        "pass_rate": 0.9,
+        "requests_total": 46,
+        "req_per_att": 2.3,
+        "std_usd_total": 0.164936,
+        "std_usd_per_att": 0.008247,
+        "std_usd_per_pass": 0.009163,
+        "cached_usd_total": 0.133422,
+        "cached_usd_per_att": 0.006671,
+        "cached_usd_per_pass": 0.007412,
+        "cons_usd_total": 0.989616,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 398.39,
+        "gpu_mean_s": 19.92,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 6.49
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.00704,
+            "cached_usd_per_att": 0.005916,
+            "req_per_att": 2.25,
+            "mean_wall_s": null,
+            "mean_gpu_s": 22.16
+          },
+          "hard": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.013577,
+            "cached_usd_per_att": 0.010762,
+            "req_per_att": 3.5,
+            "mean_wall_s": null,
+            "mean_gpu_s": 24.4
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9,
+          "std_usd_per_att": 0.008247,
+          "cached_usd_per_att": 0.006671,
+          "req_per_att": 2.3,
+          "mean_gpu_s": 19.92,
+          "savings_vs_b_std_pct": 19.78,
+          "savings_vs_b_cached_pct": 21.53,
+          "savings_vs_bguard_std_pct": -1.23,
+          "savings_vs_bguard_cached_pct": 7.76
+        },
+        "savings_vs_b_std_pct": 19.78,
+        "savings_vs_b_cached_pct": 21.53,
+        "savings_vs_bguard_std_pct": -1.23,
+        "savings_vs_bguard_cached_pct": 7.76
+      },
+      "H-P": {
+        "n": 20,
+        "pass": 18,
+        "pass_rate": 0.9,
+        "requests_total": 29,
+        "req_per_att": 1.45,
+        "std_usd_total": 0.113932,
+        "std_usd_per_att": 0.005697,
+        "std_usd_per_pass": 0.00633,
+        "cached_usd_total": 0.107128,
+        "cached_usd_per_att": 0.005356,
+        "cached_usd_per_pass": 0.005952,
+        "cons_usd_total": 0.683592,
+        "wall_mean_s": 29.47,
+        "wall_p50_s": 25.47,
+        "wall_p90_s": 53.869,
+        "gpu_total_s": 398.4,
+        "gpu_mean_s": 19.92,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": 10.72,
+            "mean_gpu_s": 6.51
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.005181,
+            "cached_usd_per_att": 0.004669,
+            "req_per_att": 1.5,
+            "mean_wall_s": 31.59,
+            "mean_gpu_s": 22.2
+          },
+          "hard": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.009061,
+            "cached_usd_per_att": 0.008722,
+            "req_per_att": 2.125,
+            "mean_wall_s": 36.72,
+            "mean_gpu_s": 24.35
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9,
+          "std_usd_per_att": 0.005697,
+          "cached_usd_per_att": 0.005356,
+          "req_per_att": 1.45,
+          "mean_gpu_s": 19.92,
+          "savings_vs_b_std_pct": 44.59,
+          "savings_vs_b_cached_pct": 37.0,
+          "savings_vs_bguard_std_pct": 30.07,
+          "savings_vs_bguard_cached_pct": 25.94
+        },
+        "local_accepted": 6,
+        "local_accepted_hidden_pass": 6,
+        "local_accepted_wrong": 0,
+        "frontier_escalated": 14,
+        "frontier_guard_fired": 13,
+        "paired_b_wins": 0,
+        "paired_b_losses": 0,
+        "savings_vs_b_std_pct": 44.59,
+        "savings_vs_b_cached_pct": 37.0,
+        "savings_vs_bguard_std_pct": 30.07,
+        "savings_vs_bguard_cached_pct": 25.94
+      },
+      "H-P (matched-B variance-reduced)": {
+        "n": 20,
+        "pass": 18,
+        "pass_rate": 0.9,
+        "requests_total": 33,
+        "req_per_att": 1.65,
+        "std_usd_total": 0.13406,
+        "std_usd_per_att": 0.006703,
+        "std_usd_per_pass": 0.007448,
+        "cached_usd_total": 0.115762,
+        "cached_usd_per_att": 0.005788,
+        "cached_usd_per_pass": 0.006431,
+        "cons_usd_total": 0.80436,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 398.4,
+        "gpu_mean_s": 19.92,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 6.51
+          },
+          "medium": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.00523,
+            "cached_usd_per_att": 0.004974,
+            "req_per_att": 1.5,
+            "mean_wall_s": null,
+            "mean_gpu_s": 22.2
+          },
+          "hard": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.011528,
+            "cached_usd_per_att": 0.009496,
+            "req_per_att": 2.625,
+            "mean_wall_s": null,
+            "mean_gpu_s": 24.35
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.9,
+          "std_usd_per_att": 0.006703,
+          "cached_usd_per_att": 0.005788,
+          "req_per_att": 1.65,
+          "mean_gpu_s": 19.92,
+          "savings_vs_b_std_pct": 34.8,
+          "savings_vs_b_cached_pct": 31.91,
+          "savings_vs_bguard_std_pct": 17.72,
+          "savings_vs_bguard_cached_pct": 19.97
+        },
+        "savings_vs_b_std_pct": 34.8,
+        "savings_vs_b_cached_pct": 31.91,
+        "savings_vs_bguard_std_pct": 17.72,
+        "savings_vs_bguard_cached_pct": 19.97
+      }
+    }
+  },
+  "phase2_disjoint_16_prereg_s2108": {
+    "label": "Pre-registered 16-task disjoint panel (4E/6M/6H), seed 2108",
+    "arms": {
+      "B-live": {
+        "n": 16,
+        "pass": 14,
+        "pass_rate": 0.875,
+        "requests_total": 48,
+        "req_per_att": 3.0,
+        "std_usd_total": 0.129948,
+        "std_usd_per_att": 0.008122,
+        "std_usd_per_pass": 0.009282,
+        "cached_usd_total": 0.11711,
+        "cached_usd_per_att": 0.007319,
+        "cached_usd_per_pass": 0.008365,
+        "cons_usd_total": 0.779688,
+        "wall_mean_s": 9.05,
+        "wall_p50_s": 8.439,
+        "wall_p90_s": 11.657,
+        "gpu_total_s": 0.0,
+        "gpu_mean_s": 0.0,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.005479,
+            "cached_usd_per_att": 0.005479,
+            "req_per_att": 3.0,
+            "mean_wall_s": 8.12,
+            "mean_gpu_s": 0.0
+          },
+          "medium": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.009202,
+            "cached_usd_per_att": 0.007735,
+            "req_per_att": 3.0,
+            "mean_wall_s": 9.25,
+            "mean_gpu_s": 0.0
+          },
+          "hard": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.008803,
+            "cached_usd_per_att": 0.008131,
+            "req_per_att": 3.0,
+            "mean_wall_s": 9.47,
+            "mean_gpu_s": 0.0
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.8666,
+          "std_usd_per_att": 0.008298,
+          "cached_usd_per_att": 0.007442,
+          "req_per_att": 3.0,
+          "mean_gpu_s": 0.0,
+          "savings_vs_b_std_pct": 0.0,
+          "savings_vs_b_cached_pct": 0.0,
+          "savings_vs_bguard_std_pct": -35.54,
+          "savings_vs_bguard_cached_pct": -24.32
+        },
+        "savings_vs_b_std_pct": 0.0,
+        "savings_vs_b_cached_pct": 0.0,
+        "savings_vs_bguard_std_pct": -35.93,
+        "savings_vs_bguard_cached_pct": -25.18
+      },
+      "B-Guard": {
+        "n": 16,
+        "pass": 14,
+        "pass_rate": 0.875,
+        "requests_total": 32,
+        "req_per_att": 2.0,
+        "std_usd_total": 0.095592,
+        "std_usd_per_att": 0.005975,
+        "std_usd_per_pass": 0.006828,
+        "cached_usd_total": 0.093548,
+        "cached_usd_per_att": 0.005847,
+        "cached_usd_per_pass": 0.006682,
+        "cons_usd_total": 0.573552,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 0.0,
+        "gpu_mean_s": 0.0,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.003756,
+            "cached_usd_per_att": 0.003756,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          },
+          "medium": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.006822,
+            "cached_usd_per_att": 0.006481,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          },
+          "hard": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.006606,
+            "cached_usd_per_att": 0.006606,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.8666,
+          "std_usd_per_att": 0.006122,
+          "cached_usd_per_att": 0.005986,
+          "req_per_att": 2.0,
+          "mean_gpu_s": 0.0,
+          "savings_vs_b_std_pct": 26.22,
+          "savings_vs_b_cached_pct": 19.56,
+          "savings_vs_bguard_std_pct": 0.0,
+          "savings_vs_bguard_cached_pct": 0.0
+        },
+        "guard_fired": 16,
+        "same_hash_as_final_b": 16,
+        "savings_vs_b_std_pct": 26.43,
+        "savings_vs_b_cached_pct": 20.11,
+        "savings_vs_bguard_std_pct": 0.0,
+        "savings_vs_bguard_cached_pct": 0.0
+      },
+      "H-R": {
+        "n": 16,
+        "pass": 14,
+        "pass_rate": 0.875,
+        "requests_total": 33,
+        "req_per_att": 2.062,
+        "std_usd_total": 0.09791,
+        "std_usd_per_att": 0.006119,
+        "std_usd_per_pass": 0.006994,
+        "cached_usd_total": 0.086886,
+        "cached_usd_per_att": 0.00543,
+        "cached_usd_per_pass": 0.006206,
+        "cons_usd_total": 0.58746,
+        "wall_mean_s": 29.72,
+        "wall_p50_s": 28.526,
+        "wall_p90_s": 51.511,
+        "gpu_total_s": 327.13,
+        "gpu_mean_s": 20.45,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": 10.6,
+            "mean_gpu_s": 6.49
+          },
+          "medium": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.007472,
+            "cached_usd_per_att": 0.005986,
+            "req_per_att": 2.5,
+            "mean_wall_s": 36.5,
+            "mean_gpu_s": 26.23
+          },
+          "hard": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.008846,
+            "cached_usd_per_att": 0.008495,
+            "req_per_att": 3.0,
+            "mean_wall_s": 35.69,
+            "mean_gpu_s": 23.97
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.8666,
+          "std_usd_per_att": 0.006527,
+          "cached_usd_per_att": 0.005792,
+          "req_per_att": 2.2,
+          "mean_gpu_s": 21.38,
+          "savings_vs_b_std_pct": 21.34,
+          "savings_vs_b_cached_pct": 22.17,
+          "savings_vs_bguard_std_pct": -6.62,
+          "savings_vs_bguard_cached_pct": 3.24
+        },
+        "local_accepted": 5,
+        "local_accepted_hidden_pass": 5,
+        "local_accepted_wrong": 0,
+        "frontier_escalated": 11,
+        "frontier_guard_fired": 0,
+        "paired_b_wins": 0,
+        "paired_b_losses": 0,
+        "savings_vs_b_std_pct": 24.66,
+        "savings_vs_b_cached_pct": 25.81,
+        "savings_vs_bguard_std_pct": -2.41,
+        "savings_vs_bguard_cached_pct": 7.13
+      },
+      "H-R (matched-B variance-reduced)": {
+        "n": 16,
+        "pass": 14,
+        "pass_rate": 0.875,
+        "requests_total": 33,
+        "req_per_att": 2.062,
+        "std_usd_total": 0.09953,
+        "std_usd_per_att": 0.006221,
+        "std_usd_per_pass": 0.007109,
+        "cached_usd_total": 0.088729,
+        "cached_usd_per_att": 0.005546,
+        "cached_usd_per_pass": 0.006338,
+        "cons_usd_total": 0.59718,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 327.13,
+        "gpu_mean_s": 20.45,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 6.49
+          },
+          "medium": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.007785,
+            "cached_usd_per_att": 0.006657,
+            "req_per_att": 2.5,
+            "mean_wall_s": null,
+            "mean_gpu_s": 26.23
+          },
+          "hard": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.008803,
+            "cached_usd_per_att": 0.008131,
+            "req_per_att": 3.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 23.97
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.8666,
+          "std_usd_per_att": 0.006635,
+          "cached_usd_per_att": 0.005915,
+          "req_per_att": 2.2,
+          "mean_gpu_s": 21.38,
+          "savings_vs_b_std_pct": 20.04,
+          "savings_vs_b_cached_pct": 20.52,
+          "savings_vs_bguard_std_pct": -8.38,
+          "savings_vs_bguard_cached_pct": 1.19
+        },
+        "savings_vs_b_std_pct": 23.41,
+        "savings_vs_b_cached_pct": 24.22,
+        "savings_vs_bguard_std_pct": -4.12,
+        "savings_vs_bguard_cached_pct": 5.15
+      },
+      "H-P": {
+        "n": 16,
+        "pass": 14,
+        "pass_rate": 0.875,
+        "requests_total": 22,
+        "req_per_att": 1.375,
+        "std_usd_total": 0.074554,
+        "std_usd_per_att": 0.00466,
+        "std_usd_per_pass": 0.005325,
+        "cached_usd_total": 0.070465,
+        "cached_usd_per_att": 0.004404,
+        "cached_usd_per_pass": 0.005033,
+        "cons_usd_total": 0.447324,
+        "wall_mean_s": 28.88,
+        "wall_p50_s": 26.206,
+        "wall_p90_s": 50.686,
+        "gpu_total_s": 326.89,
+        "gpu_mean_s": 20.43,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": 10.72,
+            "mean_gpu_s": 6.51
+          },
+          "medium": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.005706,
+            "cached_usd_per_att": 0.005025,
+            "req_per_att": 1.667,
+            "mean_wall_s": 35.64,
+            "mean_gpu_s": 26.22
+          },
+          "hard": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.006719,
+            "cached_usd_per_att": 0.006719,
+            "req_per_att": 2.0,
+            "mean_wall_s": 34.23,
+            "mean_gpu_s": 23.92
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.8666,
+          "std_usd_per_att": 0.00497,
+          "cached_usd_per_att": 0.004698,
+          "req_per_att": 1.467,
+          "mean_gpu_s": 21.36,
+          "savings_vs_b_std_pct": 40.11,
+          "savings_vs_b_cached_pct": 36.87,
+          "savings_vs_bguard_std_pct": 18.82,
+          "savings_vs_bguard_cached_pct": 21.52
+        },
+        "local_accepted": 5,
+        "local_accepted_hidden_pass": 5,
+        "local_accepted_wrong": 0,
+        "frontier_escalated": 11,
+        "frontier_guard_fired": 11,
+        "paired_b_wins": 0,
+        "paired_b_losses": 0,
+        "savings_vs_b_std_pct": 42.62,
+        "savings_vs_b_cached_pct": 39.83,
+        "savings_vs_bguard_std_pct": 22.01,
+        "savings_vs_bguard_cached_pct": 24.68
+      },
+      "H-P (matched-B variance-reduced)": {
+        "n": 16,
+        "pass": 14,
+        "pass_rate": 0.875,
+        "requests_total": 22,
+        "req_per_att": 1.375,
+        "std_usd_total": 0.074514,
+        "std_usd_per_att": 0.004657,
+        "std_usd_per_pass": 0.005322,
+        "cached_usd_total": 0.07247,
+        "cached_usd_per_att": 0.004529,
+        "cached_usd_per_pass": 0.005176,
+        "cons_usd_total": 0.447084,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 326.89,
+        "gpu_mean_s": 20.43,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 6.51
+          },
+          "medium": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.005813,
+            "cached_usd_per_att": 0.005473,
+            "req_per_att": 1.667,
+            "mean_wall_s": null,
+            "mean_gpu_s": 26.22
+          },
+          "hard": {
+            "n": 6,
+            "pass": 5,
+            "pass_rate": 0.8333,
+            "std_usd_per_att": 0.006606,
+            "cached_usd_per_att": 0.006606,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 23.92
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.8666,
+          "std_usd_per_att": 0.004968,
+          "cached_usd_per_att": 0.004832,
+          "req_per_att": 1.467,
+          "mean_gpu_s": 21.36,
+          "savings_vs_b_std_pct": 40.13,
+          "savings_vs_b_cached_pct": 35.07,
+          "savings_vs_bguard_std_pct": 18.85,
+          "savings_vs_bguard_cached_pct": 19.28
+        },
+        "savings_vs_b_std_pct": 42.66,
+        "savings_vs_b_cached_pct": 38.12,
+        "savings_vs_bguard_std_pct": 22.06,
+        "savings_vs_bguard_cached_pct": 22.54
+      }
+    }
+  },
+  "phase2_disjoint_10_2seeds": {
+    "label": "Disjoint 10-task Monday-ratio panel (2E/4M/4H), seeds 2108+2109",
+    "arms": {
+      "B-live": {
+        "n": 20,
+        "pass": 20,
+        "pass_rate": 1.0,
+        "requests_total": 60,
+        "req_per_att": 3.0,
+        "std_usd_total": 0.154154,
+        "std_usd_per_att": 0.007708,
+        "std_usd_per_pass": 0.007708,
+        "cached_usd_total": 0.146008,
+        "cached_usd_per_att": 0.0073,
+        "cached_usd_per_pass": 0.0073,
+        "cons_usd_total": 0.924924,
+        "wall_mean_s": 8.79,
+        "wall_p50_s": 8.32,
+        "wall_p90_s": 11.28,
+        "gpu_total_s": 0.0,
+        "gpu_mean_s": 0.0,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.00579,
+            "cached_usd_per_att": 0.00579,
+            "req_per_att": 3.0,
+            "mean_wall_s": 9.25,
+            "mean_gpu_s": 0.0
+          },
+          "medium": {
+            "n": 8,
+            "pass": 8,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.007621,
+            "cached_usd_per_att": 0.007117,
+            "req_per_att": 3.0,
+            "mean_wall_s": 8.15,
+            "mean_gpu_s": 0.0
+          },
+          "hard": {
+            "n": 8,
+            "pass": 8,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.008753,
+            "cached_usd_per_att": 0.008239,
+            "req_per_att": 3.0,
+            "mean_wall_s": 9.2,
+            "mean_gpu_s": 0.0
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 1.0,
+          "std_usd_per_att": 0.007708,
+          "cached_usd_per_att": 0.0073,
+          "req_per_att": 3.0,
+          "mean_gpu_s": 0.0,
+          "savings_vs_b_std_pct": 0.0,
+          "savings_vs_b_cached_pct": 0.0,
+          "savings_vs_bguard_std_pct": -38.21,
+          "savings_vs_bguard_cached_pct": -30.89
+        },
+        "savings_vs_b_std_pct": 0.0,
+        "savings_vs_b_cached_pct": 0.0,
+        "savings_vs_bguard_std_pct": -38.21,
+        "savings_vs_bguard_cached_pct": -30.89
+      },
+      "B-Guard": {
+        "n": 20,
+        "pass": 20,
+        "pass_rate": 1.0,
+        "requests_total": 40,
+        "req_per_att": 2.0,
+        "std_usd_total": 0.111548,
+        "std_usd_per_att": 0.005577,
+        "std_usd_per_pass": 0.005577,
+        "cached_usd_total": 0.111548,
+        "cached_usd_per_att": 0.005577,
+        "cached_usd_per_pass": 0.005577,
+        "cons_usd_total": 0.669288,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 0.0,
+        "gpu_mean_s": 0.0,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.003962,
+            "cached_usd_per_att": 0.003962,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          },
+          "medium": {
+            "n": 8,
+            "pass": 8,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.005456,
+            "cached_usd_per_att": 0.005456,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          },
+          "hard": {
+            "n": 8,
+            "pass": 8,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.006506,
+            "cached_usd_per_att": 0.006506,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 1.0,
+          "std_usd_per_att": 0.005577,
+          "cached_usd_per_att": 0.005577,
+          "req_per_att": 2.0,
+          "mean_gpu_s": 0.0,
+          "savings_vs_b_std_pct": 27.65,
+          "savings_vs_b_cached_pct": 23.6,
+          "savings_vs_bguard_std_pct": 0.0,
+          "savings_vs_bguard_cached_pct": 0.0
+        },
+        "guard_fired": 20,
+        "same_hash_as_final_b": 20,
+        "savings_vs_b_std_pct": 27.65,
+        "savings_vs_b_cached_pct": 23.6,
+        "savings_vs_bguard_std_pct": 0.0,
+        "savings_vs_bguard_cached_pct": 0.0
+      },
+      "H-P": {
+        "n": 20,
+        "pass": 19,
+        "pass_rate": 0.95,
+        "requests_total": 30,
+        "req_per_att": 1.5,
+        "std_usd_total": 0.08945,
+        "std_usd_per_att": 0.004473,
+        "std_usd_per_pass": 0.004708,
+        "cached_usd_total": 0.08945,
+        "cached_usd_per_att": 0.004473,
+        "cached_usd_per_pass": 0.004708,
+        "cons_usd_total": 0.5367,
+        "wall_mean_s": 30.12,
+        "wall_p50_s": 25.005,
+        "wall_p90_s": 51.243,
+        "gpu_total_s": 432.5,
+        "gpu_mean_s": 21.63,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": 11.69,
+            "mean_gpu_s": 6.54
+          },
+          "medium": {
+            "n": 8,
+            "pass": 8,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.005497,
+            "cached_usd_per_att": 0.005497,
+            "req_per_att": 2.0,
+            "mean_wall_s": 40.02,
+            "mean_gpu_s": 30.45
+          },
+          "hard": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.005685,
+            "cached_usd_per_att": 0.005685,
+            "req_per_att": 1.75,
+            "mean_wall_s": 29.44,
+            "mean_gpu_s": 20.34
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.95,
+          "std_usd_per_att": 0.004473,
+          "cached_usd_per_att": 0.004473,
+          "req_per_att": 1.5,
+          "mean_gpu_s": 21.62,
+          "savings_vs_b_std_pct": 41.97,
+          "savings_vs_b_cached_pct": 38.73,
+          "savings_vs_bguard_std_pct": 19.8,
+          "savings_vs_bguard_cached_pct": 19.8
+        },
+        "local_accepted": 5,
+        "local_accepted_hidden_pass": 4,
+        "local_accepted_wrong": 1,
+        "frontier_escalated": 15,
+        "frontier_guard_fired": 15,
+        "paired_b_wins": 0,
+        "paired_b_losses": 1,
+        "savings_vs_b_std_pct": 41.97,
+        "savings_vs_b_cached_pct": 38.73,
+        "savings_vs_bguard_std_pct": 19.8,
+        "savings_vs_bguard_cached_pct": 19.8
+      },
+      "H-P (matched-B variance-reduced)": {
+        "n": 20,
+        "pass": 19,
+        "pass_rate": 0.95,
+        "requests_total": 30,
+        "req_per_att": 1.5,
+        "std_usd_total": 0.089538,
+        "std_usd_per_att": 0.004477,
+        "std_usd_per_pass": 0.004713,
+        "cached_usd_total": 0.089538,
+        "cached_usd_per_att": 0.004477,
+        "cached_usd_per_pass": 0.004713,
+        "cons_usd_total": 0.537228,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 432.5,
+        "gpu_mean_s": 21.63,
+        "by_difficulty": {
+          "easy": {
+            "n": 4,
+            "pass": 4,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 6.54
+          },
+          "medium": {
+            "n": 8,
+            "pass": 8,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.005456,
+            "cached_usd_per_att": 0.005456,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 30.45
+          },
+          "hard": {
+            "n": 8,
+            "pass": 7,
+            "pass_rate": 0.875,
+            "std_usd_per_att": 0.005736,
+            "cached_usd_per_att": 0.005736,
+            "req_per_att": 1.75,
+            "mean_wall_s": null,
+            "mean_gpu_s": 20.34
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 0.95,
+          "std_usd_per_att": 0.004477,
+          "cached_usd_per_att": 0.004477,
+          "req_per_att": 1.5,
+          "mean_gpu_s": 21.62,
+          "savings_vs_b_std_pct": 41.92,
+          "savings_vs_b_cached_pct": 38.67,
+          "savings_vs_bguard_std_pct": 19.72,
+          "savings_vs_bguard_cached_pct": 19.72
+        },
+        "savings_vs_b_std_pct": 41.92,
+        "savings_vs_b_cached_pct": 38.67,
+        "savings_vs_bguard_std_pct": 19.72,
+        "savings_vs_bguard_cached_pct": 19.72
+      }
+    }
+  },
+  "phase2_fidelity_4_s2108": {
+    "label": "Historical 4-task fidelity check, seed 2108",
+    "arms": {
+      "B-live": {
+        "n": 4,
+        "pass": 4,
+        "pass_rate": 1.0,
+        "requests_total": 14,
+        "req_per_att": 3.5,
+        "std_usd_total": 0.099372,
+        "std_usd_per_att": 0.024843,
+        "std_usd_per_pass": 0.024843,
+        "cached_usd_total": 0.069346,
+        "cached_usd_per_att": 0.017337,
+        "cached_usd_per_pass": 0.017337,
+        "cons_usd_total": 0.596232,
+        "wall_mean_s": 18.75,
+        "wall_p50_s": 9.571,
+        "wall_p90_s": 37.3,
+        "gpu_total_s": 0.0,
+        "gpu_mean_s": 0.0,
+        "by_difficulty": {
+          "easy": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.003788,
+            "cached_usd_per_att": 0.003788,
+            "req_per_att": 3.0,
+            "mean_wall_s": 10.42,
+            "mean_gpu_s": 0.0
+          },
+          "medium": {
+            "n": 2,
+            "pass": 2,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.00645,
+            "cached_usd_per_att": 0.00645,
+            "req_per_att": 3.0,
+            "mean_wall_s": 7.88,
+            "mean_gpu_s": 0.0
+          },
+          "hard": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.082684,
+            "cached_usd_per_att": 0.052658,
+            "req_per_att": 5.0,
+            "mean_wall_s": 48.82,
+            "mean_gpu_s": 0.0
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 1.0,
+          "std_usd_per_att": 0.036411,
+          "cached_usd_per_att": 0.024401,
+          "req_per_att": 3.8,
+          "mean_gpu_s": 0.0,
+          "savings_vs_b_std_pct": 0.0,
+          "savings_vs_b_cached_pct": 0.0,
+          "savings_vs_bguard_std_pct": -2.77,
+          "savings_vs_bguard_cached_pct": -4.19
+        },
+        "savings_vs_b_std_pct": 0.0,
+        "savings_vs_b_cached_pct": 0.0,
+        "savings_vs_bguard_std_pct": -5.19,
+        "savings_vs_bguard_cached_pct": -7.61
+      },
+      "B-Guard": {
+        "n": 4,
+        "pass": 4,
+        "pass_rate": 1.0,
+        "requests_total": 11,
+        "req_per_att": 2.75,
+        "std_usd_total": 0.09447,
+        "std_usd_per_att": 0.023617,
+        "std_usd_per_pass": 0.023617,
+        "cached_usd_total": 0.064444,
+        "cached_usd_per_att": 0.016111,
+        "cached_usd_per_pass": 0.016111,
+        "cons_usd_total": 0.56682,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 0.0,
+        "gpu_mean_s": 0.0,
+        "by_difficulty": {
+          "easy": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.00252,
+            "cached_usd_per_att": 0.00252,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          },
+          "medium": {
+            "n": 2,
+            "pass": 2,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.004633,
+            "cached_usd_per_att": 0.004633,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          },
+          "hard": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.082684,
+            "cached_usd_per_att": 0.052658,
+            "req_per_att": 5.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 0.0
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 1.0,
+          "std_usd_per_att": 0.035431,
+          "cached_usd_per_att": 0.02342,
+          "req_per_att": 3.2,
+          "mean_gpu_s": 0.0,
+          "savings_vs_b_std_pct": 2.69,
+          "savings_vs_b_cached_pct": 4.02,
+          "savings_vs_bguard_std_pct": 0.0,
+          "savings_vs_bguard_cached_pct": 0.0
+        },
+        "guard_fired": 3,
+        "same_hash_as_final_b": 4,
+        "savings_vs_b_std_pct": 4.93,
+        "savings_vs_b_cached_pct": 7.07,
+        "savings_vs_bguard_std_pct": 0.0,
+        "savings_vs_bguard_cached_pct": 0.0
+      },
+      "H-R": {
+        "n": 4,
+        "pass": 4,
+        "pass_rate": 1.0,
+        "requests_total": 9,
+        "req_per_att": 2.25,
+        "std_usd_total": 0.046846,
+        "std_usd_per_att": 0.011711,
+        "std_usd_per_pass": 0.011711,
+        "cached_usd_total": 0.044118,
+        "cached_usd_per_att": 0.011029,
+        "cached_usd_per_pass": 0.011029,
+        "cons_usd_total": 0.281076,
+        "wall_mean_s": 41.65,
+        "wall_p50_s": 37.52,
+        "wall_p90_s": 71.321,
+        "gpu_total_s": 98.82,
+        "gpu_mean_s": 24.71,
+        "by_difficulty": {
+          "easy": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": 12.51,
+            "mean_gpu_s": 5.38
+          },
+          "medium": {
+            "n": 2,
+            "pass": 2,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.006521,
+            "cached_usd_per_att": 0.006521,
+            "req_per_att": 3.0,
+            "mean_wall_s": 37.52,
+            "mean_gpu_s": 25.57
+          },
+          "hard": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.033804,
+            "cached_usd_per_att": 0.031076,
+            "req_per_att": 3.0,
+            "mean_wall_s": 79.05,
+            "mean_gpu_s": 42.3
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 1.0,
+          "std_usd_per_att": 0.01613,
+          "cached_usd_per_att": 0.015039,
+          "req_per_att": 2.4,
+          "mean_gpu_s": 28.22,
+          "savings_vs_b_std_pct": 55.7,
+          "savings_vs_b_cached_pct": 38.37,
+          "savings_vs_bguard_std_pct": 54.47,
+          "savings_vs_bguard_cached_pct": 35.79
+        },
+        "local_accepted": 1,
+        "local_accepted_hidden_pass": 1,
+        "local_accepted_wrong": 0,
+        "frontier_escalated": 3,
+        "frontier_guard_fired": 0,
+        "paired_b_wins": 0,
+        "paired_b_losses": 0,
+        "savings_vs_b_std_pct": 52.86,
+        "savings_vs_b_cached_pct": 36.38,
+        "savings_vs_bguard_std_pct": 50.41,
+        "savings_vs_bguard_cached_pct": 31.54
+      },
+      "H-R (matched-B variance-reduced)": {
+        "n": 4,
+        "pass": 4,
+        "pass_rate": 1.0,
+        "requests_total": 11,
+        "req_per_att": 2.75,
+        "std_usd_total": 0.095584,
+        "std_usd_per_att": 0.023896,
+        "std_usd_per_pass": 0.023896,
+        "cached_usd_total": 0.065558,
+        "cached_usd_per_att": 0.01639,
+        "cached_usd_per_pass": 0.01639,
+        "cons_usd_total": 0.573504,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 98.82,
+        "gpu_mean_s": 24.71,
+        "by_difficulty": {
+          "easy": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 5.38
+          },
+          "medium": {
+            "n": 2,
+            "pass": 2,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.00645,
+            "cached_usd_per_att": 0.00645,
+            "req_per_att": 3.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 25.57
+          },
+          "hard": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.082684,
+            "cached_usd_per_att": 0.052658,
+            "req_per_att": 5.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 42.3
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 1.0,
+          "std_usd_per_att": 0.035654,
+          "cached_usd_per_att": 0.023643,
+          "req_per_att": 3.2,
+          "mean_gpu_s": 28.22,
+          "savings_vs_b_std_pct": 2.08,
+          "savings_vs_b_cached_pct": 3.11,
+          "savings_vs_bguard_std_pct": -0.63,
+          "savings_vs_bguard_cached_pct": -0.95
+        },
+        "savings_vs_b_std_pct": 3.81,
+        "savings_vs_b_cached_pct": 5.46,
+        "savings_vs_bguard_std_pct": -1.18,
+        "savings_vs_bguard_cached_pct": -1.73
+      },
+      "H-P": {
+        "n": 4,
+        "pass": 4,
+        "pass_rate": 1.0,
+        "requests_total": 14,
+        "req_per_att": 3.5,
+        "std_usd_total": 0.12747,
+        "std_usd_per_att": 0.031867,
+        "std_usd_per_pass": 0.031867,
+        "cached_usd_total": 0.076616,
+        "cached_usd_per_att": 0.019154,
+        "cached_usd_per_pass": 0.019154,
+        "cons_usd_total": 0.76482,
+        "wall_mean_s": 50.21,
+        "wall_p50_s": 35.581,
+        "wall_p90_s": 97.478,
+        "gpu_total_s": 98.87,
+        "gpu_mean_s": 24.72,
+        "by_difficulty": {
+          "easy": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": 12.29,
+            "mean_gpu_s": 5.4
+          },
+          "medium": {
+            "n": 2,
+            "pass": 2,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.004641,
+            "cached_usd_per_att": 0.004641,
+            "req_per_att": 2.0,
+            "mean_wall_s": 35.58,
+            "mean_gpu_s": 25.65
+          },
+          "hard": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.118188,
+            "cached_usd_per_att": 0.067334,
+            "req_per_att": 10.0,
+            "mean_wall_s": 117.39,
+            "mean_gpu_s": 42.15
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 1.0,
+          "std_usd_per_att": 0.049132,
+          "cached_usd_per_att": 0.02879,
+          "req_per_att": 4.8,
+          "mean_gpu_s": 28.2,
+          "savings_vs_b_std_pct": -34.94,
+          "savings_vs_b_cached_pct": -17.99,
+          "savings_vs_bguard_std_pct": -38.67,
+          "savings_vs_bguard_cached_pct": -22.93
+        },
+        "local_accepted": 1,
+        "local_accepted_hidden_pass": 1,
+        "local_accepted_wrong": 0,
+        "frontier_escalated": 3,
+        "frontier_guard_fired": 2,
+        "paired_b_wins": 0,
+        "paired_b_losses": 0,
+        "savings_vs_b_std_pct": -28.27,
+        "savings_vs_b_cached_pct": -10.48,
+        "savings_vs_bguard_std_pct": -34.93,
+        "savings_vs_bguard_cached_pct": -18.89
+      },
+      "H-P (matched-B variance-reduced)": {
+        "n": 4,
+        "pass": 4,
+        "pass_rate": 1.0,
+        "requests_total": 9,
+        "req_per_att": 2.25,
+        "std_usd_total": 0.09195,
+        "std_usd_per_att": 0.022987,
+        "std_usd_per_pass": 0.022987,
+        "cached_usd_total": 0.061924,
+        "cached_usd_per_att": 0.015481,
+        "cached_usd_per_pass": 0.015481,
+        "cons_usd_total": 0.5517,
+        "wall_mean_s": null,
+        "wall_p50_s": null,
+        "wall_p90_s": null,
+        "gpu_total_s": 98.87,
+        "gpu_mean_s": 24.72,
+        "by_difficulty": {
+          "easy": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.0,
+            "cached_usd_per_att": 0.0,
+            "req_per_att": 0.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 5.4
+          },
+          "medium": {
+            "n": 2,
+            "pass": 2,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.004633,
+            "cached_usd_per_att": 0.004633,
+            "req_per_att": 2.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 25.65
+          },
+          "hard": {
+            "n": 1,
+            "pass": 1,
+            "pass_rate": 1.0,
+            "std_usd_per_att": 0.082684,
+            "cached_usd_per_att": 0.052658,
+            "req_per_att": 5.0,
+            "mean_wall_s": null,
+            "mean_gpu_s": 42.15
+          }
+        },
+        "monday_reweighted": {
+          "pass_rate": 1.0,
+          "std_usd_per_att": 0.034927,
+          "cached_usd_per_att": 0.022916,
+          "req_per_att": 2.8,
+          "mean_gpu_s": 28.2,
+          "savings_vs_b_std_pct": 4.08,
+          "savings_vs_b_cached_pct": 6.09,
+          "savings_vs_bguard_std_pct": 1.42,
+          "savings_vs_bguard_cached_pct": 2.15
+        },
+        "savings_vs_b_std_pct": 7.47,
+        "savings_vs_b_cached_pct": 10.71,
+        "savings_vs_bguard_std_pct": 2.67,
+        "savings_vs_bguard_cached_pct": 3.91
+      }
+    }
+  },
+  "t_probe_6": {
+    "created_utc": "2026-12-13T06:08:30Z",
+    "n": 6,
+    "mean_std_usd": 0.006042,
+    "mean_cached_usd": 0.006042,
+    "mean_prompt_tokens": 2330.0,
+    "mean_output_tokens": 138.2,
+    "false_keeps": 1,
+    "true_keeps": 3,
+    "pphf_rescued_by_replace": 2
+  },
+  "t_probe_rows": [
+    {
+      "task_id": "lcb-atcoder-abc360_d",
+      "difficulty": "medium",
+      "orig_hidden_pass": false,
+      "verdict": "REPLACE",
+      "finish_reason": "stop",
+      "cache_hit": false,
+      "prompt_tokens": 3710,
+      "cached_tokens": 0,
+      "output_tokens": 178,
+      "reasoning_tokens": 0,
+      "std_usd": 0.0092,
+      "cached_usd": 0.0092,
+      "latency_seconds": 3.12,
+      "repl_pub_pass": true,
+      "repl_hid_pass": true
+    },
+    {
+      "task_id": "lcb-atcoder-abc357_d",
+      "difficulty": "medium",
+      "orig_hidden_pass": true,
+      "verdict": "KEEP",
+      "finish_reason": "stop",
+      "cache_hit": false,
+      "prompt_tokens": 905,
+      "cached_tokens": 0,
+      "output_tokens": 74,
+      "reasoning_tokens": 64,
+      "std_usd": 0.00255,
+      "cached_usd": 0.00255,
+      "latency_seconds": 2.39,
+      "repl_pub_pass": null,
+      "repl_hid_pass": null
+    },
+    {
+      "task_id": "lcb-atcoder-abc380_c",
+      "difficulty": "medium",
+      "orig_hidden_pass": true,
+      "verdict": "KEEP",
+      "finish_reason": "stop",
+      "cache_hit": false,
+      "prompt_tokens": 4200,
+      "cached_tokens": 0,
+      "output_tokens": 4,
+      "reasoning_tokens": 0,
+      "std_usd": 0.00844,
+      "cached_usd": 0.00844,
+      "latency_seconds": 0.94,
+      "repl_pub_pass": null,
+      "repl_hid_pass": null
+    },
+    {
+      "task_id": "lcb-atcoder-abc377_c",
+      "difficulty": "medium",
+      "orig_hidden_pass": true,
+      "verdict": "KEEP",
+      "finish_reason": "stop",
+      "cache_hit": false,
+      "prompt_tokens": 1596,
+      "cached_tokens": 0,
+      "output_tokens": 4,
+      "reasoning_tokens": 0,
+      "std_usd": 0.003232,
+      "cached_usd": 0.003232,
+      "latency_seconds": 0.75,
+      "repl_pub_pass": null,
+      "repl_hid_pass": null
+    },
+    {
+      "task_id": "lcb-atcoder-abc376_e",
+      "difficulty": "hard",
+      "orig_hidden_pass": false,
+      "verdict": "KEEP",
+      "finish_reason": "stop",
+      "cache_hit": false,
+      "prompt_tokens": 2417,
+      "cached_tokens": 0,
+      "output_tokens": 4,
+      "reasoning_tokens": 0,
+      "std_usd": 0.004874,
+      "cached_usd": 0.004874,
+      "latency_seconds": 1.11,
+      "repl_pub_pass": null,
+      "repl_hid_pass": null
+    },
+    {
+      "task_id": "lcb-atcoder-abc388_f",
+      "difficulty": "hard",
+      "orig_hidden_pass": false,
+      "verdict": "REPLACE",
+      "finish_reason": "stop",
+      "cache_hit": false,
+      "prompt_tokens": 1152,
+      "cached_tokens": 0,
+      "output_tokens": 565,
+      "reasoning_tokens": 96,
+      "std_usd": 0.007954,
+      "cached_usd": 0.007954,
+      "latency_seconds": 7.31,
+      "repl_pub_pass": true,
+      "repl_hid_pass": true
+    }
+  ],
+  "c_plus_smoke_summary": {
+    "tasks": []
+  },
+  "h2_ast_complexity_diagnostic": [
+    {
+      "source": "phase1_s2108",
+      "task_id": "lcb-atcoder-abc376_a",
+      "difficulty": "easy",
+      "hidden_pass": true,
+      "first_reply_tokens": 205,
+      "code_lines": 28,
+      "max_loop_depth": 1,
+      "max_constraint_log10": 3.0,
+      "flagged_nested_largeN": false
+    },
+    {
+      "source": "phase1_s2108",
+      "task_id": "lcb-atcoder-abc361_a",
+      "difficulty": "easy",
+      "hidden_pass": true,
+      "first_reply_tokens": 209,
+      "code_lines": 26,
+      "max_loop_depth": 0,
+      "max_constraint_log10": 0.0,
+      "flagged_nested_largeN": false
+    },
+    {
+      "source": "phase1_s2108",
+      "task_id": "lcb-atcoder-abc400_b",
+      "difficulty": "easy",
+      "hidden_pass": true,
+      "first_reply_tokens": 222,
+      "code_lines": 28,
+      "max_loop_depth": 1,
+      "max_constraint_log10": 9.0,
+      "flagged_nested_largeN": false
+    },
+    {
+      "source": "phase1_s2108",
+      "task_id": "lcb-atcoder-abc356_a",
+      "difficulty": "easy",
+      "hidden_pass": true,
+      "first_reply_tokens": 160,
+      "code_lines": 18,
+      "max_loop_depth": 0,
+      "max_constraint_log10": 0.0,
+      "flagged_nested_largeN": false
+    },
+    {
+      "source": "phase1_s2108",
+      "task_id": "lcb-atcoder-abc390_c",
+      "difficulty": "medium",
+      "hidden_pass": true,
+      "first_reply_tokens": 475,
+      "code_lines": 49,
+      "max_loop_depth": 2,
+      "max_constraint_log10": 3.0,
+      "flagged_nested_largeN": false
+    },
+    {
+      "source": "phase1_s2108",
+      "task_id": "lcb-atcoder-abc383_c",
+      "difficulty": "medium",
+      "hidden_pass": true,
+      "first_reply_tokens": 421,
+      "code_lines": 53,
+      "max_loop_depth": 2,
+      "max_constraint_log10": 3.0,
+      "flagged_nested_largeN": false
+    },
+    {
+      "source": "phase1_s2108",
+      "task_id": "lcb-atcoder-abc360_c",
+      "difficulty": "medium",
+      "hidden_pass": true,
+      "first_reply_tokens": 453,
+      "code_lines": 45,
+      "max_loop_depth": 2,
+      "max_constraint_log10": 5.0,
+      "flagged_nested_largeN": true
+    },
+    {
+      "source": "phase1_s2108",
+      "task_id": "lcb-atcoder-abc394_c",
+      "difficulty": "medium",
+      "hidden_pass": true,
+      "first_reply_tokens": 186,
+      "code_lines": 19,
+      "max_loop_depth": 1,
+      "max_constraint_log10": 5.48,
+      "flagged_nested_largeN": false
+    },
+    {
+      "source": "phase2_s2109",
+      "task_id": "lcb-atcoder-abc376_a",
+      "difficulty": "easy",
+      "hidden_pass": true,
+      "first_reply_tokens": 217,
+      "code_lines": 28,
+      "max_loop_depth": 1,
+      "max_constraint_log10": 3.0,
+      "flagged_nested_largeN": false
+    },
+    {
+      "source": "phase2_s2109",
+      "task_id": "lcb-atcoder-abc361_a",
+      "difficulty": "easy",
+      "hidden_pass": true,
+      "first_reply_tokens": 204,
+      "code_lines": 26,
+      "max_loop_depth": 0,
+      "max_constraint_log10": 0.0,
+      "flagged_nested_largeN": false
+    },
+    {
+      "source": "phase2_s2109",
+      "task_id": "lcb-atcoder-abc356_e",
+      "difficulty": "hard",
+      "hidden_pass": false,
+      "first_reply_tokens": 373,
+      "code_lines": 44,
+      "max_loop_depth": 2,
+      "max_constraint_log10": 6.0,
+      "flagged_nested_largeN": true
+    }
+  ],
+  "ledger_reconciliation": {
+    "profile": "h1",
+    "max_requests": 350,
+    "max_conservative_usd": 60.0,
+    "requests_used": 261,
+    "requests_remaining": 89,
+    "total_std_usd": 1.125384,
+    "total_cached_usd": 0.946953,
+    "total_cons_usd": 6.752304,
+    "conservative_usd_remaining": 53.247696,
+    "by_condition": {
+      "C+": {
+        "requests": 2,
+        "completed": 2,
+        "failed": 0,
+        "input_tokens": 4177,
+        "cached_tokens": 0,
+        "output_tokens": 60,
+        "reasoning_tokens": 46,
+        "std_usd": 0.008954,
+        "cached_usd": 0.008954,
+        "cons_usd": 0.053724
+      },
+      "B": {
+        "requests": 253,
+        "completed": 253,
+        "failed": 0,
+        "input_tokens": 287265,
+        "cached_tokens": 93911,
+        "output_tokens": 50565,
+        "reasoning_tokens": 19979,
+        "std_usd": 1.08018,
+        "cached_usd": 0.901749,
+        "cons_usd": 6.48108
+      },
+      "T-probe": {
+        "requests": 6,
+        "completed": 6,
+        "failed": 0,
+        "input_tokens": 13980,
+        "cached_tokens": 0,
+        "output_tokens": 829,
+        "reasoning_tokens": 160,
+        "std_usd": 0.03625,
+        "cached_usd": 0.03625,
+        "cons_usd": 0.2175
+      }
+    }
+  }
+}
