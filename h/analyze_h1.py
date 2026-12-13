@@ -12,6 +12,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import pathlib
 import re
 from collections import Counter, defaultdict
@@ -19,7 +20,7 @@ from collections import Counter, defaultdict
 from guided_agent.common import REPO, utc_now
 from h import policies
 
-STUDY = pathlib.Path(r'E:\CSC2108Local\h1-study')
+STUDY = pathlib.Path(os.environ.get('CSC2108_STUDY_ROOT') or r'E:\CSC2108Local\h1-study')
 OUT_DIR = REPO / 'h/docs/h1/exports'
 
 RATE_IN = 2.0 / 1_000_000.0
@@ -43,9 +44,10 @@ def percentile(values, p):
 
 
 def call_costs(calls):
+    calls = [call for call in calls if call.get('ledger_index') is not None]
     std = cached = cons = 0.0
     in_tok = c_tok = out_tok = r_tok = 0
-    for c in calls or []:
+    for c in calls:
         u = c.get('usage') or {}
         pt = int(u.get('prompt_tokens') or 0)
         ct = int(((u.get('prompt_tokens_details') or {}).get('cached_tokens')) or 0)
@@ -57,9 +59,9 @@ def call_costs(calls):
         r_tok += rt
         std += pt * RATE_IN + ot * RATE_OUT
         cached += max(0, pt - ct) * RATE_IN + ct * RATE_CACHED + ot * RATE_OUT
-        cons += float(c.get('cost_usd_conservative') or (6.0 * (pt * RATE_IN + ot * RATE_OUT)))
+        cons += float(c.get('conservative_usd') or 0.0)
     return {
-        'requests': len(calls or []),
+        'requests': len(calls),
         'input_tokens': in_tok,
         'cached_tokens': c_tok,
         'output_tokens': out_tok,
@@ -136,29 +138,43 @@ def load_live_rows(batch: str, tasks, modes, seeds):
             for seed in seeds:
                 d = STUDY / 'runs' / batch / mode / f'{tid}-s{seed}'
                 rec = json.loads((d / 'record.json').read_text(encoding='utf-8'))
-                sc = json.loads((d / 'hidden-score.json').read_text(encoding='utf-8'))
+                score_path = d / 'hidden-score.json'
+                sc = json.loads(score_path.read_text(encoding='utf-8')) if score_path.is_file() else {}
                 scores = sc.get('scores') or {}
                 sub_v = (scores.get('submission') or {}).get('verdict') or {}
                 loc = rec.get('local') or {}
                 fr = rec.get('frontier') or {}
                 calls = fr.get('calls') or []
                 costs = call_costs(calls)
+                accounting = rec.get('accounting') or {}
 
                 shadow = rec.get('b_guard_shadow') or fr.get('b_guard_shadow') or {}
                 shadow_fired = bool(shadow or ('b_guard_shadow' in scores))
                 shadow_pass = None
                 shadow_costs = None
                 shadow_same_hash = None
+                shadow_status = None
+                shadow_source_sha = shadow.get('source_sha256')
+                shadow_verdict_source = None
                 if mode == 'B-live':
                     if shadow_fired:
-                        sv = (scores.get('b_guard_shadow') or scores.get('submission') or {}).get('verdict') or {}
-                        shadow_pass = sv.get('status') == 'pass'
+                        shadow_same_hash = bool(shadow_source_sha and shadow_source_sha == rec.get('submission_sha256'))
+                        sv = (scores.get('b_guard_shadow') or {}).get('verdict') or {}
+                        if shadow_source_sha and sv.get('code_sha256') == shadow_source_sha:
+                            shadow_verdict_source = 'hash_identical' if shadow_same_hash else 'separately_scored'
+                        elif shadow_same_hash and sub_v.get('code_sha256') == shadow_source_sha:
+                            sv = sub_v
+                            shadow_verdict_source = 'final_verdict_reused'
+                        else:
+                            sv = {}
+                        shadow_status = sv.get('status')
                         shadow_costs = call_costs(calls[:2])
-                        shadow_same_hash = (shadow.get('source_sha256') == rec.get('submission_sha256'))
                     else:
-                        shadow_pass = sub_v.get('status') == 'pass'
+                        shadow_status = sub_v.get('status')
                         shadow_costs = costs
-                        shadow_same_hash = True
+                        shadow_verdict_source = 'no_fire_fallthrough'
+                    if shadow_status in ('pass', 'candidate_failure'):
+                        shadow_pass = shadow_status == 'pass'
 
                 # Check AST / strict diagnostics if local accepted
                 code_lines = None
@@ -175,15 +191,33 @@ def load_live_rows(batch: str, tasks, modes, seeds):
                     'exit_status': rec.get('exit_status'), 'error_category': rec.get('error_category'),
                     'accepted_stage': rec.get('accepted_stage'),
                     'infra_retries': rec.get('infra_retries', 0),
+                    'stage2_entered': bool(fr) if mode != 'B-live' else None,
                     'local_actions': loc.get('actions'),
+                    'local_repairs': loc.get('repairs'),
+                    'local_exit_status': loc.get('exit_status'),
+                    'local_escalation_reason': loc.get('escalation_reason'),
                     'local_first_reply_tokens': loc.get('first_reply_tokens'),
                     'local_elapsed_seconds': round(float(loc.get('elapsed_seconds') or 0.0), 3),
                     'local_inference_seconds': round(float(loc.get('inference_seconds') or 0.0), 3),
                     'frontier_exit': fr.get('exit_status'),
-                    'frontier_guard_fired': bool(fr.get('exit_status') == 'GuardedEarlyStop' or (fr.get('guard') or {}).get('fired')),
+                    'frontier_guard_fired': fr.get('exit_status') == 'GuardedEarlyStop',
+                    'frontier_elapsed_seconds': fr.get('elapsed_seconds'),
+                    'frontier_api_wait_seconds': accounting.get('frontier_api_wait_seconds'),
+                    'frontier_fresh_requests': accounting.get('frontier_fresh_requests'),
+                    'frontier_replay_requests': accounting.get('frontier_cache_hits'),
+                    'frontier_failed_requests': sum(c.get('state') == 'failed' for c in calls),
+                    'frontier_pending_requests': sum(c.get('state') == 'pending' for c in calls),
+                    'frontier_refusals': sum(c.get('error_category') == 'ledger_refusal' for c in calls),
+                    'frontier_missing_usage_requests': sum(
+                        c.get('ledger_index') is not None and not c.get('usage') for c in calls
+                    ),
+                    'ledger_receipt_indices': ' '.join(str(c['ledger_index']) for c in calls
+                                                       if c.get('ledger_index') is not None),
                     'outer_wall_seconds': round(float(rec.get('outer_wall_seconds') or 0.0), 3),
                     'submission_sha256': rec.get('submission_sha256'),
-                    'hidden_pass': sub_v.get('status') == 'pass',
+                    'hidden_status': sub_v.get('status'),
+                    'hidden_pass': sub_v['status'] == 'pass' if sub_v.get('status') in ('pass', 'candidate_failure') else None,
+                    'hidden_tests_sha256': sub_v.get('tests_sha256'),
                     'hidden_passed': sub_v.get('passed'),
                     'hidden_total': sub_v.get('total'),
                     'verdict_counts': sub_v.get('verdict_counts'),
@@ -194,13 +228,16 @@ def load_live_rows(batch: str, tasks, modes, seeds):
                     'shadow_fired': shadow_fired,
                     'shadow_pass': shadow_pass,
                     'shadow_same_hash': shadow_same_hash,
+                    'shadow_source_sha256': shadow_source_sha,
+                    'shadow_status': shadow_status,
+                    'shadow_verdict_source': shadow_verdict_source,
                     'shadow_costs': shadow_costs,
                 })
         by_mode[mode] = rows
     return by_mode
 
 
-def summarize_live_panel(by_mode, label: str):
+def summarize_live_panel(by_mode, label: str, *, source: str, new_cells: int):
     """Compute raw, per-difficulty, Monday-reweighted, and variance-reduced matched-B summaries."""
     b_rows = {(r['task_id'], r['seed']): r for r in by_mode['B-live']}
     arms = {}
@@ -257,6 +294,15 @@ def summarize_live_panel(by_mode, label: str):
             'by_difficulty': by_diff,
             'monday_reweighted': mon,
         }
+        pairs = [(pass_fn(r), b_rows[(r['task_id'], r['seed'])]['hidden_pass']) for r in rows]
+        resolved = [(arm, base) for arm, base in pairs if arm is not None and base is not None]
+        res.update({
+            'paired_b_cells': len(pairs),
+            'paired_b_wins': sum(arm and not base for arm, base in resolved),
+            'paired_b_losses': sum(base and not arm for arm, base in resolved),
+            'paired_b_ties': sum(arm == base for arm, base in resolved),
+            'paired_b_unresolved': len(pairs) - len(resolved),
+        })
         if extra_fn:
             res.update(extra_fn(rows))
         return res
@@ -274,13 +320,14 @@ def summarize_live_panel(by_mode, label: str):
     arms['B-Guard'] = _agg(
         by_mode['B-live'],
         cost_fn=lambda r: r['shadow_costs'],
-        pass_fn=lambda r: bool(r['shadow_pass']),
+        pass_fn=lambda r: r['shadow_pass'],
         req_fn=lambda r: r['shadow_costs']['requests'],
         wall_fn=lambda r: None,
         gpu_fn=lambda r: 0.0,
         extra_fn=lambda rows: {
             'guard_fired': sum(1 for r in rows if r['shadow_fired']),
-            'same_hash_as_final_b': sum(1 for r in rows if r['shadow_same_hash']),
+            'same_hash_as_final_b': sum(1 for r in rows if r['shadow_fired'] and r['shadow_same_hash']),
+            'no_fire_fallthroughs': sum(1 for r in rows if not r['shadow_fired']),
         },
     )
 
@@ -299,11 +346,9 @@ def summarize_live_panel(by_mode, label: str):
             extra_fn=lambda rs: {
                 'local_accepted': sum(1 for r in rs if r['accepted_stage'] == 'local'),
                 'local_accepted_hidden_pass': sum(1 for r in rs if r['accepted_stage'] == 'local' and r['hidden_pass']),
-                'local_accepted_wrong': sum(1 for r in rs if r['accepted_stage'] == 'local' and not r['hidden_pass']),
-                'frontier_escalated': sum(1 for r in rs if r['accepted_stage'] == 'frontier'),
+                'local_accepted_wrong': sum(1 for r in rs if r['accepted_stage'] == 'local' and r['hidden_pass'] is False),
+                'frontier_escalated': sum(1 for r in rs if r['stage2_entered']),
                 'frontier_guard_fired': sum(1 for r in rs if r['frontier_guard_fired']),
-                'paired_b_wins': sum(1 for r in rs if r['hidden_pass'] and not b_rows[(r['task_id'], r['seed'])]['hidden_pass']),
-                'paired_b_losses': sum(1 for r in rs if (not r['hidden_pass']) and b_rows[(r['task_id'], r['seed'])]['hidden_pass']),
             },
         )
         # Variance-reduced matched-B counterfactual: keep live Stage 1 decision & local outcome;
@@ -320,7 +365,7 @@ def summarize_live_panel(by_mode, label: str):
             pass_fn=lambda r, us=use_shadow: (
                 r['hidden_pass']
                 if r['accepted_stage'] == 'local'
-                else (bool(b_rows[(r['task_id'], r['seed'])]['shadow_pass']) if us else b_rows[(r['task_id'], r['seed'])]['hidden_pass'])
+                else b_rows[(r['task_id'], r['seed'])]['shadow_pass' if us else 'hidden_pass']
             ),
             req_fn=lambda r, us=use_shadow: (
                 0 if r['accepted_stage'] == 'local'
@@ -350,63 +395,80 @@ def summarize_live_panel(by_mode, label: str):
             v['monday_reweighted']['savings_vs_bguard_std_pct'] = round(100.0 * (1.0 - v['monday_reweighted']['std_usd_per_att'] / mbg_s), 2)
             v['monday_reweighted']['savings_vs_bguard_cached_pct'] = round(100.0 * (1.0 - v['monday_reweighted']['cached_usd_per_att'] / mbg_c), 2)
 
-    return {'label': label, 'arms': arms}
+    return {'label': label, 'source': source, 'new_task_seed_cells': new_cells, 'arms': arms}
 
 
 def reconcile_ledger():
     ledger = json.loads((STUDY / 'api-ledger-h1.json').read_text(encoding='utf-8'))
     reqs = ledger.get('requests') or []
-    by_cond = defaultdict(lambda: {'requests': 0, 'completed': 0, 'failed': 0, 'input_tokens': 0, 'cached_tokens': 0, 'output_tokens': 0, 'reasoning_tokens': 0, 'std_usd': 0.0, 'cached_usd': 0.0, 'cons_usd': 0.0})
+    by_cond = defaultdict(list)
+    by_mode = defaultdict(list)
     sanitized_entries = []
     tot_std = tot_cac = tot_cons = 0.0
     for i, r in enumerate(reqs):
         cond = r.get('condition') or r.get('arm') or 'unknown'
+        mode = r.get('mode') or cond
         u = r.get('usage') or {}
-        pt = int(u.get('prompt_tokens') or 0)
-        ct = int(((u.get('prompt_tokens_details') or {}).get('cached_tokens')) or 0)
-        ot = int(u.get('completion_tokens') or 0)
-        rt = int(((u.get('completion_tokens_details') or {}).get('reasoning_tokens')) or 0)
-        std = float(r.get('cost_usd_standard') or 0.0)
-        cac = max(0, pt - ct) * RATE_IN + ct * RATE_CACHED + ot * RATE_OUT
-        cons = float(r.get('cost_usd_conservative') or r.get('bound_usd_conservative') or 0.0)
-        tot_std += std
-        tot_cac += cac
-        tot_cons += cons
+        pt = u.get('prompt_tokens')
+        ct = (u.get('prompt_tokens_details') or {}).get('cached_tokens')
+        ot = u.get('completion_tokens')
+        rt = (u.get('completion_tokens_details') or {}).get('reasoning_tokens')
+        std = r.get('cost_usd_standard')
+        cac = None
+        if pt is not None and ot is not None and ct is not None:
+            cac = max(0, pt - ct) * RATE_IN + ct * RATE_CACHED + ot * RATE_OUT
+        cons = r.get('cost_usd_conservative')
+        if cons is None:
+            cons = r.get('bound_usd_conservative')
+        tot_std += std or 0
+        tot_cac += cac or 0
+        tot_cons += cons or 0
 
-        g = by_cond[cond]
-        g['requests'] += 1
-        if r.get('state') == 'completed':
-            g['completed'] += 1
-        else:
-            g['failed'] += 1
-        g['input_tokens'] += pt
-        g['cached_tokens'] += ct
-        g['output_tokens'] += ot
-        g['reasoning_tokens'] += rt
-        g['std_usd'] = round(g['std_usd'] + std, 6)
-        g['cached_usd'] = round(g['cached_usd'] + cac, 6)
-        g['cons_usd'] = round(g['cons_usd'] + cons, 6)
-
-        sanitized_entries.append({
+        entry = {
             'index': i,
             'condition': cond,
+            'mode': mode,
+            'batch': r.get('batch'),
+            'stage': r.get('stage'),
+            'turn': r.get('turn'),
             'kind': r.get('kind'),
             'purpose': r.get('purpose'),
             'task_id': r.get('task_id'),
             'seed': r.get('seed'),
             'state': r.get('state'),
             'observed_model': r.get('observed_model'),
+            'requested_effort': r.get('reasoning_effort'),
             'observed_effort': r.get('observed_reasoning_effort'),
             'finish_reason': r.get('finish_reason'),
             'prompt_tokens': pt,
             'cached_tokens': ct,
             'output_tokens': ot,
             'reasoning_tokens': rt,
-            'cost_usd_standard': round(std, 6),
-            'cost_usd_cached': round(cac, 6),
-            'cost_usd_conservative': round(cons, 6),
+            'cost_usd_standard': std,
+            'cost_usd_cached': round(cac, 7) if cac is not None else None,
+            'cost_usd_conservative': cons,
             'request_id_sha256': hashlib.sha256(str(r.get('request_id') or '').encode('utf-8')).hexdigest()[:16] if r.get('request_id') else None,
-        })
+        }
+        sanitized_entries.append(entry)
+        by_cond[cond].append(entry)
+        by_mode[mode].append(entry)
+
+    def summarize(rows):
+        counts = Counter(row['state'] for row in rows)
+        return {
+            'requests': len(rows),
+            'completed': counts['completed'],
+            'failed': counts['failed'],
+            'pending': counts['pending'],
+            'missing_usage': sum(row['prompt_tokens'] is None or row['output_tokens'] is None for row in rows),
+            'input_tokens': sum(row['prompt_tokens'] or 0 for row in rows),
+            'cached_tokens': sum(row['cached_tokens'] or 0 for row in rows),
+            'output_tokens': sum(row['output_tokens'] or 0 for row in rows),
+            'reasoning_tokens': sum(row['reasoning_tokens'] or 0 for row in rows),
+            'std_usd': round(math.fsum(row['cost_usd_standard'] or 0 for row in rows), 6),
+            'cached_usd': round(math.fsum(row['cost_usd_cached'] or 0 for row in rows), 7),
+            'cons_usd': round(math.fsum(row['cost_usd_conservative'] or 0 for row in rows), 6),
+        }
 
     return {
         'profile': ledger.get('profile'),
@@ -418,7 +480,8 @@ def reconcile_ledger():
         'total_cached_usd': round(tot_cac, 6),
         'total_cons_usd': round(tot_cons, 6),
         'conservative_usd_remaining': round(float(ledger.get('max_conservative_usd') or 60.0) - tot_cons, 6),
-        'by_condition': dict(by_cond),
+        'by_condition': {name: summarize(rows) for name, rows in by_cond.items()},
+        'by_run_mode': {name: summarize(rows) for name, rows in by_mode.items()},
         'entries': sanitized_entries,
     }
 
@@ -463,6 +526,44 @@ def ast_diagnostic_on_phase1_and_seed2109():
     return rows
 
 
+def summarize_c_plus_smoke(smoke):
+    tasks = []
+    verdict_fields = ('status', 'passed', 'total')
+    token_fields = ('input_tokens', 'cached_input_tokens', 'output_tokens', 'reasoning_tokens')
+    for row in smoke['tasks']:
+        tokens = {field: row['token_usage'][field] for field in token_fields}
+        std = row['cost_usd_standard']
+        cached = std - tokens['cached_input_tokens'] * (RATE_IN - RATE_CACHED)
+        tasks.append({
+            **{field: row[field] for field in (
+                'task_id', 'difficulty', 'seed', 'triggered', 'decision', 'delivered',
+                'actions', 'repairs', 'wall_seconds', 'frontier_wait_seconds', 'fresh_requests',
+            )},
+            'public_final': {field: row['public_final'][field] for field in verdict_fields},
+            'hidden_final': {field: row['hidden_final'][field] for field in verdict_fields},
+            'token_usage': tokens,
+            'std_usd': std,
+            'cached_usd': round(cached, 7),
+            'cons_usd': row['cost_usd_conservative'],
+        })
+    ledger = smoke['ledger']
+    return {
+        'task_count': len(tasks),
+        'triggered': sum(row['triggered'] for row in tasks),
+        'keep': sum(row['decision'] == 'KEEP' for row in tasks),
+        'delivered': sum(row['delivered'] for row in tasks),
+        'hidden_pass': sum(row['hidden_final']['status'] == 'pass' for row in tasks),
+        'upfront_plan_requests': ledger['upfront_plan_requests'],
+        'fresh_requests': ledger['requests_used'],
+        'ledger_reconciled': ledger['reconciled'],
+        'token_usage': {field: ledger['token_usage'][field] for field in token_fields},
+        'std_usd': ledger['standard_usd_used'],
+        'cached_usd': round(math.fsum(row['cached_usd'] for row in tasks), 7),
+        'cons_usd': ledger['conservative_usd_used'],
+        'tasks': tasks,
+    }
+
+
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     m24 = json.loads((STUDY / 'work/phase0/h1_phase2_live_24.json').read_text(encoding='utf-8'))
@@ -493,6 +594,31 @@ def main():
     ledger_rec = reconcile_ledger()
     ast_diag = ast_diagnostic_on_phase1_and_seed2109()
 
+    # The views overlap. Count and export each physical live run once.
+    panels = {
+        'phase2_disjoint_24_s2108': (
+            live_24, 'Disjoint 24 tasks (4E/8M/12H), seed 2108', 'Subset of the 42 Phase 1 tasks.', 24),
+        'phase2_disjoint_20_monday_shape_s2108': (
+            live_20_mon, 'Disjoint 20-task Monday-shape prefix (4E/8M/8H), seed 2108', 'Reuses main-panel runs.', 0),
+        'phase2_disjoint_16_prereg_s2108': (
+            live_16, 'Pre-registered 16-task disjoint panel (4E/6M/6H), seed 2108', 'Reuses main-panel runs.', 0),
+        'phase2_disjoint_10_2seeds': (
+            live_10_2s, 'Disjoint 10-task Monday-ratio panel (2E/4M/4H), seeds 2108+2109',
+            'Seed 2108 reuses ten main-panel task–seed pairs for B-live and H-P. Seed 2109 adds ten pairs.', 10),
+        'phase2_fidelity_4_s2108': (
+            live_fid4, 'Historical 4-task fidelity check, seed 2108', 'Live reruns on four historical tasks.', 4),
+    }
+    live_cells = {}
+    memberships = defaultdict(list)
+    for panel, (modes, _, _, _) in panels.items():
+        for rows in modes.values():
+            for row in rows:
+                key = (row['batch'], row['mode'], row['task_id'], row['seed'])
+                live_cells[key] = row
+                memberships[key].append(panel)
+
+    disjoint_hp = [r for r in live_cells.values() if r['batch'] == 'phase2-disjoint' and r['mode'] == 'H-P']
+    local_accepts = [r for r in disjoint_hp if r['accepted_stage'] == 'local']
     master = {
         'generated_utc': utc_now(),
         'policy_sha256': {name: policies.policy_sha256(name) for name in policies.POLICY_DEFINITIONS},
@@ -502,33 +628,19 @@ def main():
             'cuts': p1['cuts'],
             'skip_ablation': p1['skip_ablation'],
         },
-        'phase2_disjoint_24_s2108': summarize_live_panel(live_24, 'Disjoint 24 tasks (4E/8M/12H), seed 2108'),
-        'phase2_disjoint_20_monday_shape_s2108': summarize_live_panel(live_20_mon, 'Disjoint 20-task Monday-shape prefix (4E/8M/8H), seed 2108'),
-        'phase2_disjoint_16_prereg_s2108': summarize_live_panel(live_16, 'Pre-registered 16-task disjoint panel (4E/6M/6H), seed 2108'),
-        'phase2_disjoint_10_2seeds': summarize_live_panel(live_10_2s, 'Disjoint 10-task Monday-ratio panel (2E/4M/4H), seeds 2108+2109'),
-        'phase2_fidelity_4_s2108': summarize_live_panel(live_fid4, 'Historical 4-task fidelity check, seed 2108'),
+        **{key: summarize_live_panel(modes, label, source=source, new_cells=new_cells)
+           for key, (modes, label, source, new_cells) in panels.items()},
+        'phase2_unique_live_rows': len(live_cells),
+        'phase2_disjoint_live_hp_local_precision': {
+            'accepted': len(local_accepts),
+            'hidden_pass': sum(r['hidden_pass'] is True for r in local_accepts),
+        },
         't_probe_6': {k: v for k, v in t_probe.items() if k != 'rows'},
         't_probe_rows': [
             {k: v for k, v in r.items() if k != 'request_id'}
             for r in t_probe.get('rows', [])
         ],
-        'c_plus_smoke_summary': {
-            'tasks': [
-                {
-                    'task_id': r.get('task_id'),
-                    'difficulty': r.get('difficulty'),
-                    'triggered': r.get('trigger_observed', r.get('triggered')),
-                    'decision': r.get('decision'),
-                    'delivered': r.get('delivered'),
-                    'actions': r.get('actions'),
-                    'public_pass': r.get('public_pass'),
-                    'hidden_pass': r.get('hidden_pass'),
-                    'wall_seconds': r.get('wall_seconds'),
-                    'std_usd': r.get('cost_usd_standard', r.get('std_usd')),
-                }
-                for r in (c_plus.get('cells') or c_plus.get('results') or c_plus.get('rows') or [])
-            ]
-        },
+        'c_plus_smoke_summary': summarize_c_plus_smoke(c_plus),
         'h2_ast_complexity_diagnostic': ast_diag,
         'ledger_reconciliation': {k: v for k, v in ledger_rec.items() if k != 'entries'},
     }
@@ -537,15 +649,8 @@ def main():
     (OUT_DIR / 'h1_ledger_sanitized.json').write_text(json.dumps(ledger_rec, indent=2) + '\n', encoding='utf-8')
 
     # Write flat sanitized CSV of all live H1 cells
-    flat_rows = []
-    for rows_map in (live_24, live_10_2s, live_fid4):
-        for mode, rows in rows_map.items():
-            for r in rows:
-                key = (r['batch'], r['mode'], r['task_id'], r['seed'])
-                flat_rows.append((key, r))
-    dedup = {}
-    for k, r in flat_rows:
-        dedup[k] = r
+    shadow_prefix_fields = ('requests', 'input_tokens', 'cached_tokens', 'output_tokens',
+                            'reasoning_tokens', 'std_usd', 'cached_usd', 'cons_usd')
     csv_fields = [
         'batch', 'mode', 'task_id', 'seed', 'difficulty', 'accepted_stage', 'exit_status', 'error_category',
         'infra_retries', 'hidden_pass', 'hidden_passed', 'hidden_total',
@@ -553,12 +658,17 @@ def main():
         'frontier_exit', 'frontier_guard_fired', 'outer_wall_seconds',
         'requests', 'input_tokens', 'cached_tokens', 'output_tokens', 'reasoning_tokens',
         'std_usd', 'cached_usd', 'cons_usd', 'shadow_fired', 'shadow_pass', 'submission_sha256',
+        'panel_memberships', 'stage2_entered', 'local_repairs', 'local_exit_status', 'local_escalation_reason',
+        'frontier_elapsed_seconds', 'frontier_api_wait_seconds', 'frontier_fresh_requests',
+        'frontier_replay_requests', 'frontier_failed_requests', 'frontier_pending_requests', 'frontier_refusals',
+        'frontier_missing_usage_requests', 'ledger_receipt_indices', 'hidden_status', 'hidden_tests_sha256',
+        'shadow_same_hash', 'shadow_source_sha256', 'shadow_status', 'shadow_verdict_source',
+        *(f'shadow_prefix_{field}' for field in shadow_prefix_fields),
     ]
     with (OUT_DIR / 'h1_live_cells.csv').open('w', encoding='utf-8', newline='') as f:
         w = csv.DictWriter(f, fieldnames=csv_fields)
         w.writeheader()
-        for k in sorted(dedup):
-            r = dedup[k]
+        for k, r in sorted(live_cells.items()):
             c = r['costs']
             w.writerow({
                 **{fld: r.get(fld) for fld in csv_fields if fld in r},
@@ -566,6 +676,9 @@ def main():
                 'cached_tokens': c['cached_tokens'], 'output_tokens': c['output_tokens'],
                 'reasoning_tokens': c['reasoning_tokens'],
                 'std_usd': c['std_usd'], 'cached_usd': c['cached_usd'], 'cons_usd': c['cons_usd'],
+                'panel_memberships': ' '.join(memberships[k]),
+                **{f'shadow_prefix_{field}': r['shadow_costs'][field]
+                   for field in shadow_prefix_fields if r['shadow_fired'] and r['shadow_costs']},
             })
 
     # Print crisp verification summary

@@ -8,13 +8,13 @@
 
 ## Executive Summary
 
-1. **Firewall locked before development:** Designated the 20-task independent validation cohort (`4` easy / `8` medium / `8` hard, seeds `2108–2110`) outcome-blind from the 103-task holdout reservation (`0` overlap with all `169` consumed tasks). Restricted manifest SHA-256: `efddf6e55e1232b022069c8a4d6222e5c0184be54f99c8996ac96c0e3af53249`. Held back **43 prepared disjoint consumed tasks** (`h2_disjoint_reserve_43.json`) completely untouched for Sunday's H2 session.
-2. **Condition C+ complete and live smoke-tested:** Implemented lightweight generic-replanning control in `h/c_plus.py` and `h/runner_c_plus.py` matching frozen `G3-replan` trigger, guards, timing, and delivery with strict prompt isolation (statement + original plan + generic public-failure notice only). `16/16` unit/scripted tests pass; 3-task live smoke completed cleanly (`abc387_a` no-trigger 40/40; `abc400_d` and `arc190_d` triggered, prompt-isolated, returned `KEEP`).
+1. **Validation cohort designated before development:** The H1 firewall attestation records an outcome-blind 20-task validation selection (4 easy / 8 medium / 8 hard, intended seeds 2108–2110), zero overlap with 169 consumed tasks, and restricted manifest SHA-256 `efddf6e55e1232b022069c8a4d6222e5c0184be54f99c8996ac96c0e3af53249`. The handoff records a separate 43-task consumed H2 panel withheld from H1 execution.
+2. **C+ implementation and smoke:** C+ uses the strict G3 public-failure trigger, local-budget guard and delivery wrapper. Both paid calls received only the public statement, original plan and generic failure notice and returned KEEP. The three smoke cells yielded one hidden pass (`abc387_a`, no trigger) and two hidden failures. All 16 C+ tests passed. The Monday plan, authorization and freeze wiring remain open.
 3. **Condition H candidates implemented and tested live on disjoint consumed tasks:** Built `H-R` (strict bounded local cascade → clean frozen B) as the pure-collaboration reference and `H-P` (`H-R` + host-enforced guarded frontier early termination after Action 2) as the main contender, paired with passive shadow `B-Guard` from live frozen `B`.
    - **Phase 1 (42 disjoint tasks, `$0` API):** `H-R` achieved **8/8 (100.0%) prospective precision** (`0` wrong accepts), rejecting all `4` disjoint PPHF cases including an `11.35 s` clean hard public pass (`abc388_f`, `572` first-reply tokens). Both time-only cuts (`H-R30`, `H-R-Clean30`) failed the pre-registered kill criterion with `2` wrong hard accepts each.
-   - **Phase 2 (24 disjoint tasks `4E/8M/12H`, seed `2108`, live paired):** `B-live`, `B-Guard`, `H-R`, and `H-P` all matched identically at **22/24 (91.7%, 0 losses vs B)**. On Monday-reweighted (`20%/40%/40%`) variance-reduced matched-B spend, `H-R` saved **18.0% undiscounted / 19.2% cached** vs B (`+7.4%` cached vs `B-Guard`), and `H-P` saved **31.8% undiscounted / 27.9% cached** vs B (**15.8% undiscounted / 17.4% cached** incremental over `B-Guard`), cutting API requests by **49.4%** (`77 → 39`). Observed live savings were even larger (`H-P` `-40.9%` std / `-35.0%` cached on Monday weights).
-   - **Multi-seed stability check (10 disjoint tasks `2E/4M/4H`, seeds `2108+2109`):** Uncovered **1 high-value failure mode** on `abc356_e@2109` (hard): Qwen wrote a 373-token, 44-line naive $O(U^2)$ double-loop brute force that passed tiny public samples in `9.8 s` and timed out (`16/20 TLE`) on hidden tests. Pre-registered `H-R-Strict` (`≤320` tokens) and a zero-cost AST nested-loop + large-$N$ complexity gate both catch this exact failure mode — giving Sunday's H2 a focused, testable refinement on the untouched 43-task H2 disjoint reserve.
-   - **Deferred candidate `T` empirically falsified (6 live low-effort audits):** Mean low-effort audit cost was `$0.00604` (`87%` of `H-P`'s full Guarded-B cost `$0.00692`, exceeding Opus's `40%` break-even threshold by >2×) with `1` false `KEEP` (`abc376_e`). Killed before H2.
+   - **Phase 2 (24 consumed development tasks drawn from Phase 1, `4E/8M/12H`, seed `2108`):** B-live, B-Guard, H-R and H-P each passed 22/24 (91.7%) on the same cells with zero paired losses vs B-live. The Monday-shaped 20-task subset was 18/20 and the preregistered 16-task core was 14/16, both with zero paired losses. Monday-reweighted matched-B estimates were 18.0% standard / 19.2% cached savings for H-R vs B (7.4% cached vs B-Guard) and 31.8% / 27.9% for H-P vs B (15.8% / 17.4% vs B-Guard). Observed H-P savings were 40.9% standard / 35.0% cached on Monday weights. On the unweighted 24-task panel, live requests fell from 77 to 39 (49.4%).
+   - **Two-seed stability check (10 consumed tasks from the 24-task panel, `2E/4M/4H`):** B-live and B-Guard passed 20/20. H-P passed 19/20, with one paired loss. On `abc356_e@2109` a 373-token, 44-line quadratic candidate passed public in 9.8 s and timed out on 16/20 hidden cases. The strict cap and a retrospective AST/constraint rule flagged this candidate. H2 compares a static veto with a conditional timing check.
+   - **Candidate T spend screen:** Six live low-effort audit calls averaged $0.006042, 87.4% of the $0.00691433 mean of the six paired guarded H-P runs. The preregistered screen was 40% of the expected medium B-Guard price (~$0.007, or ~$0.0028). One KEEP failed hidden scoring on the confirmed `abc376_e@2108` stdout-cap defect. T was dropped before H2.
 
 ## API Authorization & Complete H1 Ledger Reconciliation
 
@@ -23,12 +23,14 @@ Authorized H1 development ceilings: **350 requests** | **USD $60.00 conservative
 | Condition / Lane | Requests | Completed / Failed | Input Tokens | Cached Tokens | Output Tokens | Reasoning Tokens | Standard USD | Cached USD ($0.10/M) | Conservative USD (6×) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `C+` live smoke (3 tasks) | 2 | 2 / 0 | 4,177 | 0 | 60 | 46 | $0.008954 | $0.008954 | $0.053724 |
-| `B` / `H-R` / `H-P` frontier coder (`fidelity` + `24-task s2108` + `10-task s2109`) | 253 | 253 / 0 | 287,265 | 93,911 | 50,565 | 19,979 | $1.080180 | $0.901749 | $6.481080 |
+| `B-live` | 121 | 121 / 0 | 134,130 | 42,578 | 19,762 | 7,704 | $0.465880 | $0.3849818 | $2.795280 |
+| `H-R` | 65 | 65 / 0 | 65,872 | 17,798 | 13,500 | 5,702 | $0.266744 | $0.2329278 | $1.600464 |
+| `H-P` | 67 | 67 / 0 | 87,263 | 33,535 | 17,303 | 6,573 | $0.347556 | $0.2838395 | $2.085336 |
 | `T-probe` low-effort audit falsification (6 tasks) | 6 | 6 / 0 | 13,980 | 0 | 829 | 160 | $0.036250 | $0.036250 | $0.217500 |
 | **H1 Total Spent** | **261** | **261 / 0** | **305,422** | **93,911** | **51,454** | **20,185** | **$1.125384** | **$0.946953** | **$6.752304** |
 | **Remaining H1 Ceiling Headroom** | **89 (25.4%)** | — | — | — | — | — | — | — | **$53.247696 (88.7%)** |
 
-Zero provider failures, zero ledger refusals, zero unresolved cells, zero double-billed retries. Reconciled directly from `exports/h1_ledger_sanitized.json`.
+All 261 exported ledger reservations completed, and the 104 exported Phase 2 live cells have scored candidates and no recorded error category or infrastructure retry. Those cells account for the 253 coder calls. The C+ and T records account for the other eight. Unreserved refusals and payment duplication outside the export require independent log or provider reconciliation. Paid H2 work requires explicit H2 authorization or an explicitly approved cap within the remaining 89 requests and $53.247696 conservative. [Revised H2 plan](08_H1_CRITICAL_ASSESSMENT_AND_H2_ADDENDUM.md#5-h2-preregistration-and-eight-hour-plan)
 
 ## Milestones & Commits
 
@@ -49,14 +51,14 @@ Zero provider failures, zero ledger refusals, zero unresolved cells, zero double
   ```powershell
   $env:PYTHONUTF8 = '1'
   <VENV_PYTHON> -m unittest h.test_h h.test_c_plus
-  <VENV_PYTHON> -m unittest discover -s fg -p "test_*.py"
+  <VENV_PYTHON> -m unittest discover -s fg -t . -p "test_*.py"
   ```
 - **Reproduce H1 sanitized exports & tables (from repo root):**
   ```powershell
   $env:PYTHONUTF8 = '1'; $env:CSC2108_STUDY_ROOT = '<H1_STUDY_ROOT>'
   <VENV_PYTHON> -m h.analyze_h1
   ```
-- **Resume / launch an H queue safely (never double-bills completed cells):**
+- **Run or resume the development H queue:** Reuses bound terminal results and available ledger receipts. The same batch and study bindings must be preserved, and infrastructure or pending-payment outcomes require review before a rerun.
   ```powershell
   $env:PYTHONUTF8 = '1'; $env:CSC2108_STUDY_ROOT = '<H1_STUDY_ROOT>'
   $env:CSC2108_OLLAMA_BASE = 'http://127.0.0.1:11435'; $env:OLLAMA_HOST = '127.0.0.1:11435'

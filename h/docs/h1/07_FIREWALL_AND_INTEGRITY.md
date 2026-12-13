@@ -15,11 +15,11 @@ Before any H1 development, model execution, or threshold inspection began, the 2
 | `test6.jsonl` / `test5.jsonl` / `test4.jsonl` / `test3.jsonl` | `3` / `15` / `2` / `0` | `0` / `43` / `26` / `10` |
 | Screen pass / Screen fail | `20` / `0` | `79` / `0` |
 
-- **Zero-overlap & zero-exposure attestation:**
+- **Scope of H1 firewall attestation and export scan:**
   - Consumed task union across all prior project studies (`final-study`, `fg-study`, `fg2-study`, `fg3-study`, `fg4`, `fg5`, `enhanced_de`, `reasoning-effectiveness`, `eval-v2`, `lcb-v1`): **169 tasks**.
   - Overlap between all `169` consumed tasks and all `103` reserved tasks: **`0`**.
-  - Overlap between all H1 manifests (`h1_phase1_disjoint_42`, `h2_disjoint_reserve_43`, `h1_phase2_live_16`, `h1_phase2_live_24`, `h1_phase2_seed2109_10`, `h1_fidelity_4`, C+ smoke) and all `103` reserved tasks: **`0`**.
-  - Reserved tasks staged, queried, read, or run during H1: **`0`**.
+  - The H1 handoff attests zero overlap between the listed development task sets (including the withheld H2 set) and the 103 reserved tasks. The published aggregate JSON attests selected/consumed and reserved/consumed zero overlap. The locked manifests and raw task contents are intentionally omitted from public evidence.
+  - H1 records zero reserved-task staging, execution or content access during development. The selection and scan used reservation IDs and census metadata.
   - Reserved task IDs appearing anywhere in `h/` or `h/docs/h1/`: **`0`** (verified by automated scan).
 
 ## 2. Canonical A–G Baseline Integrity
@@ -27,11 +27,11 @@ Before any H1 development, model execution, or threshold inspection began, the 2
 - **Canonical anchor preserved unchanged:** `feat/csc2108-h` branched cleanly from `feat/csc2108-fg3-final` (`aac8eb55d0e9296bb4b08effcd1a46723a547659`).
 - **Zero modifications to frozen directories:** Verified `git diff aac8eb55d0e9296bb4b08effcd1a46723a547659 -- fg guided_agent local_eval_v2 local_baseline local_agent local_optimization judge planning_frontier contract_frontier enhanced_de results FINALIZATION_MANIFEST.json` is **completely empty** (all H1 additions live exclusively under `h/`).
 - **Pre-existing historical archive note:** As documented in `machine_readiness.md`, all 38 `local_optimization/final_selection.json` runtime hashes, all 106 FG3 freeze execution file hashes, and all 11 prompt hashes match `aac8eb55` byte-for-byte. (Three `guided_agent` files — `providers.py`, `test_guided.py`, `test_pass3.py` — already differed at `aac8eb55` relative to the earlier official A–E commit `fcc554c2` due to FG3 additions and were untouched by H1.)
-- **Regression test verification:** `61/61` H + C+ tests (`h.test_h`, `h.test_c_plus`) and `245/245` FG tests pass cleanly.
+- **Regression tests:** 61 H and C+ tests passed. With package-qualified FG discovery, 262 tests were collected, 246 passed and 16 were skipped.
 
 ## 3. Export Sanitization & Repository Organization
 
-- **Sanitization scan (`h/audit_h1_export.py`):** Verified zero occurrences of any of the 103 reserved IDs, zero raw local drive or user-home paths, zero API keys/secrets, zero raw hidden test suites, and zero unredacted provider payloads in `h/docs/h1/` and `h/docs/h1/exports/`.
+- **Export audit:** `h/audit_h1_export.py` checks for reserved IDs and the configured local-path and secret patterns, confirms the frozen-path Git diff and checks ledger count, ceiling and standard-cost reconciliation. The exported schemas omit raw prompt/response bodies and test-suite contents.
 - **Branch & worktree hygiene:**
   - Single H integration branch `feat/csc2108-h` checked out in dedicated worktree `ar-h`, leaving all prior canonical branches (`master`, `feat/csc2108-fg3-final`, `feat/csc2108-fg5-f`, `feat/csc2108-final-evaluation`) and existing study roots untouched.
   - No destructive cleanup performed. Cleanup proposal for post-benchmark archival remains unchanged from `BRANCH_INVENTORY.md`.

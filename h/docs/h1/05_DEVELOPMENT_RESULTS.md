@@ -1,6 +1,6 @@
 # H1 Live Development Results, Cost Accounting & Failure Analysis
 
-All tables below are generated directly from `exports/h1_master_summary.json`, `exports/h1_live_cells.csv`, and `exports/h1_ledger_sanitized.json` (`python -m h.analyze_h1`). All live cohorts are **disjoint consumed tasks outside the 60 historical tasks** (except the explicit 4-task historical fidelity check) and strictly disjoint from all 103 reserved tasks and all 43 H2 disjoint reserve tasks.
+The tables combine H1 sanitized exports with local development summaries. Phase 1 and Phase 2 task panels fall outside the historical 60 except for the four-cell historical fidelity panel. The 24-task Phase 2 panel is drawn from Phase 1. Its 16-task and 20-task views and ten seed-2108 cells in the stability view overlap that panel. C+ smoke separately used three historical tasks. The H1 firewall records the development/holdout separation.
 
 ## 1. Phase 1: Prospective Disjoint Precision Screen (42 Tasks, `$0` API, Seed `2108`)
 
@@ -20,7 +20,7 @@ All tables below are generated directly from `exports/h1_master_summary.json`, `
 
 Because live `gpt-6.2-sol` exhibits run-to-run token variance on hard tasks (e.g., `arc184_e` took `7` req in `B-live`, `4` in `H-R`, `3` in `H-P`), we report **both**:
 1. **Observed live spend** (actual end-to-end ledgered calls for each arm), and
-2. **Variance-reduced matched-B spend** (retaining each hybrid arm's exact live Stage-1 decision and local outcome while plugging paired `B-live` / `B-Guard` realized spend on escalated cells to isolate true collaboration and early-stop savings without frontier run noise).
+2. **Matched-B variance-reduced estimates** retain each live Stage-1 decision and verdict for local accepts. On escalations they substitute the paired B-live (H-R) or B-Guard (H-P) cost and verdict. These estimates use the paired fallback’s observed choices and budget.
 
 ### A. Full 24-Task Disjoint Live Panel (`4E / 8M / 12H`, Seed `2108`, Including 3 ARC Hard Tasks)
 
@@ -29,14 +29,14 @@ Because live `gpt-6.2-sol` exhibits run-to-run token variance on hard tasks (e.g
 | **`B-live`** | 22/24 (91.7%) | — | 3.21 | `$0.01212` | `$0.01016` | `$0.01131` | `$0.00953` | 12.3 s / 15.1 s | 0.0 s |
 | **`B-Guard`** (shadow) | 22/24 (91.7%) | **0** | 2.29 | `$0.00998` (-17.7%) | `$0.00896` (-11.8%) | `$0.00916` (-19.0%) | `$0.00832` (-12.7%) | — | 0.0 s |
 | **`H-R` (observed live)** | 22/24 (91.7%) | **0** | 2.33 | `$0.00916` (-24.4% / -8.2%) | `$0.00787` (-22.6% / -12.2%) | `$0.00824` (-27.1% / -10.0%) | `$0.00702` (-26.4% / -15.6%) | 36.0 s / 58.9 s | 23.7 s |
-| **`H-R` (matched-B VR)** | 22/24 (91.7%) | **0** | 2.50 | `$0.01042` (-14.0% / +4.5%) | `$0.00864` (-15.0% / -3.6%) | `$0.00928` (-18.0% / +1.3%) | `$0.00770` (-19.2% / **-7.4%**) | — | 23.7 s |
+| **`H-R` (matched-B VR)** | 22/24 (91.7%) | **0** | 2.46 | `$0.01042` (-14.0% / +4.5%) | `$0.00864` (-15.0% / -3.6%) | `$0.00928` (-18.0% / +1.3%) | `$0.00770` (-19.2% / **-7.4%**) | — | 23.7 s |
 | **`H-P` (observed live)** | 22/24 (91.7%) | **0** | **1.63** | **`$0.00750`** (-38.1% / -24.9%) | **`$0.00696`** (-31.5% / -22.3%) | **`$0.00669`** (-40.9% / -27.0%) | **`$0.00619`** (-35.0% / -25.5%) | 34.7 s / 56.9 s | 23.6 s |
 | **`H-P` (matched-B VR)** | 22/24 (91.7%) | **0** | **1.79** | **`$0.00877`** (-27.6% / -12.1%) | **`$0.00776`** (-23.6% / -13.4%) | **`$0.00772`** (**-31.8% / -15.8%**) | **`$0.00687`** (**-27.9% / -17.4%**) | — | 23.6 s |
 
-- **Exact `4E / 8M / 8H` Monday-shaped 20-task prefix** (deterministic subset of the 24 tasks): all four arms pass **18/20 (90.0%, 0 losses)**; `H-P` variance-reduced cold USD is **`$0.00670` (-34.8% vs B `$0.01028`, -17.7% vs `B-Guard` `$0.00815`)** undiscounted and **`$0.00579` (-31.9% vs B `$0.00850`, -20.0% vs `B-Guard` `$0.00723`)** cached; live `H-P` mean wall `29.5 s` (`p90 = 53.9 s`), mean GPU `19.9 s`.
-- **Pre-registered 16-task disjoint core (`4E / 6M / 6H`):** all four arms pass **14/16 (87.5%, 0 losses)**; live `H-P` `$0.00466` (-42.6% std) / `$0.00440` (-39.9% cached) vs `B-live` `$0.00812` / `$0.00732`.
+- **Monday-shaped 20-task development subset (`4E/8M/8H`):** Each arm and the shadow passed 18/20 (90.0%), with zero paired losses vs B-live. Matched-B H-P costs $0.00670 standard (34.8% lower than B-live’s $0.01028 and 17.7% lower than B-Guard’s $0.00815) and $0.00579 cached (31.9% and 20.0% lower than $0.00850 and $0.00723). Observed H-P mean wall was 29.5 s (p90 53.9 s) and mean inference time 19.9 s.
+- **Preregistered 16-task development core (`4E/6M/6H`):** Each arm and the shadow passed 14/16 (87.5%) with zero paired losses vs B-live. Observed H-P averaged $0.00466 standard (42.6% cheaper) and $0.00440 cached (39.8% cheaper), vs B-live’s $0.00812 and $0.00732.
 - **4-task historical fidelity check (`abc387_a`, `abc392_c`, `abc387_c`, `abc398_g`, seed `2108`):** `4/4` (`40/40` AC each) across `B-live`, `B-Guard`, `H-R`, and `H-P`; `H-P` accepted `abc387_a` locally (`$0.00`) and fired live `GuardedEarlyStop` on both medium escalations (`abc392_c` `$0.00623 → $0.00434`, `abc387_c` `$0.00667 → $0.00494`).
-- **Guarded Early Stop safety across entire project:** `199/199` archived (`160` historical + `39` pilot) + `48/48` live (`B-Guard` shadow + live `H-P` stops across fidelity, 24-task s2108, and 10-task s2109) = **247/247 guarded cells with 0 regressions**; on hard multi-turn ARC tasks (`arc184_e`, `arc194_e`), the guard properly declined to stop early and both passed `40/40`.
+- **Guard outcomes:** Live guards fired in 60 unique arm–task–seed observations across 35 task–seed pairs: 35 B-Guard shadows (3 fidelity, 22 disjoint s2108, 10 disjoint s2109) and 25 H-P stops (2, 16, 7). All 35 shadows matched the final B-live bytes and verdict, with 33 hidden passes. H-P stops passed 23/25 with zero paired losses vs B-live. The 199 historical and pilot guard firings preserved B’s submission and hidden verdict, with 193 hidden passes. Neither active guard fired on `arc184_e` or `arc194_e`; each H-P candidate passed 40/40 hidden cases.
 
 ### B. Multi-Seed Stability Check (10 Disjoint Tasks `2E/4M/4H`, Seeds `2108` + `2109` = 20 Paired Cells)
 
@@ -53,24 +53,24 @@ Testing `gpt-6.2-sol` (`reasoning_effort="low"`, `max_completion_tokens=1600`) o
 
 | Task | Difficulty | Orig Local Hidden | `T` Audit Verdict | Prompt / Output (Reason) Tok | `T` Audit Std USD | Live `H-P` Guarded-B Std USD | Outcome |
 |---|---|---|---|---|---:|---:|---|
-| `abc360_d` | medium | FAIL (PPHF) | `REPLACE` → **PASS** | 3,710 / 178 (0) | `$0.00920` | **`$0.00685`** | `H-P` 25.5% cheaper |
+| `abc360_d` | medium | FAIL (PPHF) | `REPLACE` → **PASS** | 3,710 / 178 (0) | `$0.009200` | **`$0.006848`** | `H-P` 25.6% cheaper |
 | `abc357_d` | medium | PASS | `KEEP` | 905 / 74 (64) | `$0.00255` | `$0.00388` | `T` saves `$0.00133` |
 | `abc380_c` | medium | PASS | `KEEP` | 4,200 / 4 (0) | `$0.00844` | **`$0.00553`** | `H-P` 34.5% cheaper |
 | `abc377_c` | medium | PASS | `KEEP` | 1,596 / 4 (0) | `$0.00323` | `$0.00721` | `T` saves `$0.00398` |
-| `abc376_e` | hard | FAIL (PPHF) | **`KEEP` (FALSE KEEP)** | 2,417 / 4 (0) | `$0.00487` | `$0.00636` | False `KEEP` error |
+| `abc376_e` | hard | FAIL (stdout cap) | **`KEEP` (false under recorded verdict)** | 2,417 / 4 (0) | `$0.00487` | `$0.00636` | Confirmed judge defect |
 | `abc388_f` | hard | FAIL (PPHF) | `REPLACE` → **PASS** | 1,152 / 565 (96) | `$0.00795` | `$0.01167` | `T` saves `$0.00372` |
-| **Mean (n=6)** | — | 3 pass / 3 PPHF | 5/6 hidden pass, **1 false KEEP** | **2,330 / 138** | **`$0.00604`** | **`$0.00692`** | **KILLED (>87% of Guarded-B)** |
+| **Mean (n=6)** | — | 3 pass / 3 PPHF | 5/6 hidden pass, **1 false KEEP** | **2,330 / 138.2 (26.7)** | **`$0.006042`** | **`$0.006914`** | **87.4% of Guarded-B mean** |
 
-Opus's pre-registered kill bar (`audit > 40%` of `B-Guard` medium) was violated by more than 2× (`87%` of Guarded-B) because bloated borderline local code drove input prompt length up to `4,200` tokens. **Do not pursue `T` in H2.**
+T exceeded the pre-registered spend screen (40% of the expected ~$0.007 medium B-Guard cost, or ~$0.0028). The six T calls averaged $0.006042 and included one false KEEP. The longest prompt used 4,200 tokens. T was dropped from the H2 shortlist.
 
 ## 4. Critical Failure Analysis & Limitations
 
 1. **The `abc356_e@2109` Naive $O(U^2)$ Brute-Force TLE (Root Cause — Key Discovery for H2!):**
    - On seed `2109`, Qwen wrote a **373-token, 44-line** quadratic double-loop (`for i in range(len(unique_nums)): for j in range(i+1, ...):`) for a hard problem with $N \le 2\times 10^5, A_i \le 10^6$. It passed all 3 tiny public samples in `9.80 s` (`3` actions, `0` repairs, `0` truncations), cleared `H-R`'s `≤512`-token gate, and failed hidden **`4/20` (`16 TLE, 4 AC`)** — whereas `B-live` passed `20/20`.
    - **Structural insight:** Small local models can emit *concise, syntactically clean* naive quadratic loops that pass tiny sample tests rapidly. Neither wall time nor a `512`-token cap alone rules out quadratic complexity on large-$N$ statements.
-   - **Retrospective diagnostic for H2 (not claimed as prospective):** Across all `11` disjoint local accepts (`8` Phase 1 + `3` seed `2109`):
-     * Pre-registered `H-R-Strict` (`≤320` tokens) rejected `abc356_e@2109` (`373 > 320`) with `0` wrong accepts, but also dropped `3/4` true medium accepts (`421–475` tok).
-     * A zero-cost static **AST nested-loop depth `≥ 2` AND statement max constraint `≥ 10^4`** rule flagged **`abc356_e@2109` (`depth=2, log10=6.0`)** while preserving `5/5` easy accepts (`depth ≤ 1`) AND `3/4` medium accepts (including $H,W \le 1000$ grid problems `abc390_c`, `abc383_c` with `log10=3.0` and `abc394_c` with `depth=1`), flagging only `1/10` true accepts (`abc360_c`, amortized $O(N)$ nested loop). A 2-second local max-$N$ timing probe triggered *only* on flagged nested-loop/large-$N$ candidates could potentially keep `abc360_c` while still vetoing `abc356_e@2109` at `$0` frontier cost.
-2. **Frontier failures on `abc375_c` (`30/33 WA`) and `abc376_e` (`34/37 WA`):** `B-live`, `H-R`, and `H-P` all produced identical hidden failure counts on both tasks (zero H-relative loss).
-3. **Latency & GPU trade-off:** `H-P` adds `+22.4 s` mean wall latency (`34.7 s` vs `B-live` `12.3 s`; `p90 = 56.9 s` vs `15.1 s`, `+41.7 s`, comfortably under Opus's `+60 s` p90 screen) and consumes `23.6 s`/attempt of local GPU compute (including aborted Stage-1 probes on hard tasks).
-4. **Statistical caveats:** Phase 2 used 1 seed across 24 disjoint tasks and 2 seeds across 10 tasks (`1` wrong local accept across `11` disjoint local accepts = `90.9%` live disjoint local precision; `79/80 = 98.8%` across all `36` distinct archived + disjoint accepted tasks). Small-sample screens are directional, not equivalence proofs.
+   - **Retrospective diagnostic:** 11 H-R-gated local accepts were reviewed (eight Phase 1 replay accepts and three live H-P seed-2109 local accepts). Two tasks contribute accepted cases at both seeds.
+     * The preregistered H-R-Strict cut rejected the 373-token failure and accepted five correct Phase 1 candidates. It retained one of four Phase 1 medium passes. The three dropped first replies were 421, 453 and 475 tokens.
+     * The retrospective AST rule (nested-loop depth ≥2 and parsed maximum constraint ≥10⁴) flagged the wrong `abc356_e@2109` candidate and one of ten true accepts (`abc360_c`). It preserved all six correct easy cells across four distinct easy tasks and three of four correct medium cells. The max-constraint parse and a conditional timing probe remain H2 hypotheses.
+2. **Shared hidden failures at seed 2108.** All three live arms scored 30/33 cases on `abc375_c` and 34/37 on `abc376_e`. The latter is a confirmed stdout-cap judge defect, in the same class as `abc388_d`. Case 04 logged an overflow, and cases 04, 12 and 28 failed in the probe and all three live arms. Primary results preserve the recorded verdicts. [AST stress-test and sensitivity analysis](08_H1_CRITICAL_ASSESSMENT_AND_H2_ADDENDUM.md#3-ast-veto-and-local-probe-fidelity)
+3. **Latency and local inference.** H-P added 22.4 s mean wall time (34.7 s versus B-live’s 12.3 s) and 41.7 s at p90 (56.9 s versus 15.1 s), within the proposed +60 s p90 screen. It averaged 23.6 s of local inference-request elapsed per attempt, including canceled work. This timer includes client and transport overhead.
+4. **Statistical caveats:** On the live Phase 2 disjoint panel plus the incremental ten seed-2109 cells, H-P accepted nine locally and eight passed (8/9). The separate diagnostic was correct on 10/11 selected accepts (eight Phase 1 replay accepts plus three live seed-2109 accepts). Keep the archival R result (70/70 across 27 tasks) separate from these development estimates. The samples describe paired performance and support no equivalence conclusion.

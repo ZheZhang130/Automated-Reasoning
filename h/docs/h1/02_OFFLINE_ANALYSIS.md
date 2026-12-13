@@ -6,7 +6,9 @@ Offline analysis was executed on the 60 consumed historical tasks (`180` cells p
 
 Undiscounted standard token rates: `$2/M` input, `$10/M` output including reasoning. Project cached-input rate (from original A–E report): `$0.10/M` cached input (`95%` discount).
 
-| Arm | Easy Pass / Cold USD | Medium Pass / Cold USD | Hard Pass / Cold USD | Historical (20/20/20) Pass & Cold / Amort. | Monday (20/40/40) Pass & Cold / Amort. |
+Pass denominators use scored rows for the historical and stratum entries. Monday F/G ranges treat unresolved assignments as failures or successes. USD means use assigned cells.
+
+| Arm | Easy Pass / Cold USD | Medium Pass / Cold USD | Hard Pass / Cold USD | Historical (20/20/20) Pass & Cold / Amort. | Monday mix (20%/40%/40%) Pass & Cold / Amort. |
 |---|---:|---:|---:|---:|---:|
 | **A** (local) | 59/60 · `$0.00000` | 32/60 · `$0.00000` | 5/60 · `$0.00000` | 53.3% · `$0.00000` / `$0.00000` | 44.3% · `$0.00000` / `$0.00000` |
 | **B** (frontier) | 60/60 · `$0.00519` | 57/60 · `$0.00881` | 57/60 · `$0.02165` | 96.7% (100% clean) · `$0.01188` | 96.0% (100% clean) · `$0.01322` |
@@ -18,13 +20,13 @@ Undiscounted standard token rates: `$2/M` input, `$10/M` output including reason
 
 ### Key Structural Findings
 
-1. **Severe B Cost Skew Drives a 22.0% Routing Ceiling:** B averages `$0.00519` (easy, `3.00` req), `$0.00881` (medium, `3.05` req), and `$0.02165` (hard, `3.47` req, `633` reasoning tokens). Paired against A's outcome:
+1. **B Cost Skew and the Historical A-to-Full-B Savings Oracle:** B averages `$0.00519` (easy, `3.00` req), `$0.00881` (medium, `3.05` req), and `$0.02165` (hard, `3.47` req, `633` reasoning tokens). Paired against archived A’s outcomes:
    - Cells where A passed hidden (`n=96`): B averaged **`$0.00615`** (`10.75 s`).
    - Cells where A was PPHF (`n=18`): B averaged **`$0.01520`** (`26.63 s`).
    - Cells where A failed at/before public (`n=66`): B averaged **`$0.01932`** (`33.46 s`).
-   - Consequently, even an **omniscient oracle selecting every hidden-correct A cell** and routing all others to full official B avoids at most `$0.00291 / $0.01322 = 22.0%` on Monday's `4E/8M/8H` mix.
+   - A hindsight selector accepting each observed hidden-correct archived A cell and running full official B on every other cell avoids `$0.00291 / $0.01322 = 22.0%` of standard B dollars under `4E/8M/8H` reweighting. Both the observed A trajectories and the full B fallback are fixed in this calculation.
 2. **Optimistic Hindsight Oracle (All A–G Observed Arms, Nondeployable):** Reaches `96.0%` (`100.0%` judge-clean) at `$0.00912` cold (`$0.00673` 3-seed amortized) on Monday weights before charging futile B attempts (`$0.00946` cold with futile B). B covers every observed F or G success (`B-only = 16` cells; `F-only ex B = 3`; `G-only ex B = 16`; `0` cells solved by any arm where B failed).
-3. **Direct B Dominates G-Style Code Review on A Failures:** On `29` matched A-non-public cells with an observed paid G review, B passed **29/29** (`$0.02272` mean) while G passed **20/28** (`1` unscored) with review alone averaging **`$0.01693`** — far above the **`$0.01179`** break-even ceiling even before charging upfront `plan-v1` or local repair GPU time!
+3. **Direct B Has Better Observed Economics on the Matched A-Failure Review Subset:** B passed 29/29 at $0.02272 mean. G passed 20/28 scored cells (one unresolved), with mean review-only cost $0.01693 across all 29. The hindsight G-review-then-B fallback breaks even at $0.01179 per review before plan authoring or GPU time.
 4. **A's Failure Taxonomy & Early-Abort Survival:**
    - Of `180` A cells: `95` true accepts (+`1` hidden-pass without public check), **`18` PPHF false accepts (`18/113 = 15.9%` of public passes: `0` easy, `7` medium, `11` hard; `13/18` passed on first public run!)**, `17` public-fail (`192.7 s` mean wall), and `50` pre-public stalls/truncations (`0.8` mean actions, **`127.5 s` mean wall**!).
    - An action-only cap (`≤6` actions) saves only `22.3` non-public wall minutes because pre-public stalls burn time inside Turn 1. A **30–45 s interruptible time cap** saves **110.6–127.3 wall minutes** (`98.9–115.4` GPU minutes) while retaining `78–86/95` true accepts.
@@ -37,7 +39,7 @@ Undiscounted standard token rates: `$2/M` input, `$10/M` output including reason
 
 To verify Opus's methodological conditions for `P` (`H-R` + guarded early stop) and its free `B-Guard` ablation on Monday:
 
-1. **Exact reconstructability from unmodified frozen `B` logs:** Across both `180` historical B cells and `39` FG3 pilot B cells, unmodified frozen B recorded all four guard inputs and the full action-2 `source_sha256`. The guard fired in **`160/180` historical + `39/39` pilot = `199/199` cells**, and **`199/199` guarded digests matched the final submission bytes and hidden evaluation digest identically**. The only `2/172` historical action-2 checks whose digest differed from final submission both exceeded the `1,024`-token Turn-1 cutoff (so the guard did not fire), and both intermediate files were exactly recoverable from Turn-1 heredocs.
+1. **Archive reconstructability:** The guard fired on 160/180 historical B cells and 39/39 pilot B cells. All 199 firings had an action-2 digest identical to the final submission and hidden-scored code digest (193 passes, six candidate failures). Of 172 historical action-2 checks, two differed from the final submission and both exceeded the 1,024-token Turn-1 cutoff. Both earlier files were recovered from Turn-1 heredocs.
 2. **Undiscounted vs Project Cached-Input Pricing (`$0.10/M` cached, `95%` discount):**
 
 | Historical Replay Mix | Pricing Model | Frozen `B` | `B-Guard` (vs B) | `R` (vs B) | `P` (vs B / vs `B-Guard`) |
