@@ -36,7 +36,11 @@ TIER2_TOKEN_RANGE = (513, 1024)
 TIER2_DIFF_CAP_SECONDS = 5.0
 DIFF_INPUT_COUNT = 8
 ATTEMPT2_SEED_OFFSET = 10007
-ATTEMPT2_LIMITS = {'max_actions': 3, 'max_seconds': 15.0, 'max_first_tokens': 1024, 'repairs': 0}
+# `max_seconds` is the local *coding clock* (agent-session time from the first model query to the last turn; it
+# excludes runtime verification, judge container start/stop and sandbox startup). `outer_wall_seconds` is a separate,
+# looser safety cap on the whole attempt (setup and teardown included) so Docker latency can never kill a fast attempt.
+ATTEMPT2_LIMITS = {'max_actions': 3, 'max_seconds': 15.0, 'max_first_tokens': 1024, 'repairs': 0,
+                   'outer_wall_seconds': 45.0}
 TRIGGER_MIN_CONSTRAINT = 10 ** 4
 TRIGGER_MIN_PRODUCT = 10 ** 6
 SINGLE_LOOP_MIN_BOUND = 10 ** 6
@@ -2087,7 +2091,7 @@ def infer_grammar(statement_text: str, *, require_deterministic: bool = True) ->
 _LOOPS = (ast.For, ast.AsyncFor, ast.While)
 _COMPS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
 _SCAN_FUNCS = {'sum', 'min', 'max', 'sorted', 'list', 'set', 'tuple', 'reversed', 'any', 'all'}
-_HASHED_CTORS = {'set', 'dict', 'frozenset', 'defaultdict', 'Counter', 'OrderedDict', 'deque'}
+_HASHED_CTORS = {'set', 'dict', 'frozenset', 'defaultdict', 'Counter', 'OrderedDict'}  # deque membership is O(n)
 _MEMO_NAMES = re.compile(r'memo|cache|seen|visited|dp', re.I)
 
 
@@ -2139,19 +2143,77 @@ def ast_nested_loop_veto(code: str, statement_text: str) -> dict:
             'max_loop_depth': depth, 'max_constraint_log10': info.max_constraint_log10}
 
 
-def _scan_patterns(tree) -> set:
+def _logarithmic_while(node: ast.While) -> bool:
+    """`while n: n //= 2` / `n >>= 1` style loops halve their own test variable (log-bounded)."""
+    names = {part.id for part in ast.walk(node.test) if isinstance(part, ast.Name)}
+    for statement in node.body:
+        if any(isinstance(part, ast.Continue) for part in ast.walk(statement)):
+            return False
+        if isinstance(statement, ast.AugAssign):
+            target, op, value = statement.target, statement.op, statement.value
+        elif (isinstance(statement, ast.Assign) and len(statement.targets) == 1
+              and isinstance(statement.targets[0], ast.Name) and isinstance(statement.value, ast.BinOp)
+              and isinstance(statement.value.left, ast.Name)
+              and statement.targets[0].id == statement.value.left.id):
+            target, op, value = statement.targets[0], statement.value.op, statement.value.right
+        else:
+            continue
+        if isinstance(target, ast.Name) and target.id in names and isinstance(value, ast.Constant):
+            if type(value.value) is int and (isinstance(op, ast.FloorDiv) and value.value >= 2
+                                           or isinstance(op, ast.RShift) and value.value >= 1):
+                return True
+    return False
+
+
+def _scan_patterns(tree, bounds: dict | None = None) -> set:
+    """Suspicious-scaling patterns; `bounds` maps Constraints-only variable names to their upper bounds."""
+    bounds = bounds or {}
     hashed: set = set()
+    list_names: set = set()
+    stores: dict[str, int] = {}
+    assignments: dict[str, ast.expr] = {}
     for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            stores[node.id] = stores.get(node.id, 0) + 1
+        elif isinstance(node, ast.arg):
+            stores[node.arg] = stores.get(node.arg, 0) + 1
         if isinstance(node, (ast.Assign, ast.AnnAssign)):
             value = node.value
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            assignments.update((target.id, value) for target in targets if isinstance(target, ast.Name))
+            if (isinstance(value, (ast.List, ast.ListComp))
+                    or isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == 'list'):
+                list_names.update(t.id for t in targets if isinstance(t, ast.Name))
             is_hashed = (isinstance(value, (ast.Set, ast.SetComp, ast.Dict, ast.DictComp))
                          or (isinstance(value, ast.Call) and (
                              (isinstance(value.func, ast.Name) and value.func.id in _HASHED_CTORS)
                              or (isinstance(value.func, ast.Attribute) and value.func.attr in _HASHED_CTORS))))
             if is_hashed:
                 hashed.update(t.id for t in targets if isinstance(t, ast.Name))
+    hashed = {name for name in hashed if stores.get(name) == 1}  # rebinding to a list voids the O(1) claim
     patterns: set = set()
+
+    def range_bound(expr, seen=frozenset()):
+        """Best-effort integer upper bound of a range() stop expression (literal, alias, max(A), A+B, 10**k)."""
+        if isinstance(expr, ast.Constant) and type(expr.value) is int:
+            return expr.value
+        if isinstance(expr, ast.Name) and expr.id not in seen:
+            alias = range_bound(assignments.get(expr.id), seen | {expr.id}) if expr.id in assignments else None
+            return alias if alias is not None else bounds.get(expr.id, bounds.get(expr.id.upper()))
+        if (isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name) and expr.func.id == 'max'
+                and len(expr.args) == 1 and isinstance(expr.args[0], ast.Name)):
+            name = expr.args[0].id.upper()  # loops bounded by an array's *values*, e.g. range(max(A))
+            return bounds.get(name + '_i', bounds.get(name))
+        if isinstance(expr, ast.BinOp) and isinstance(expr.op, (ast.Add, ast.Sub, ast.Pow)):
+            left, right = range_bound(expr.left, seen), range_bound(expr.right, seen)
+            if left is not None and right is not None:
+                if isinstance(expr.op, ast.Add):
+                    return left + right
+                if isinstance(expr.op, ast.Sub):
+                    return left - right
+                if abs(left) <= 10 ** 18 and 0 <= right <= 30:
+                    return left ** right
+        return None
 
     def membership_is_risky(right) -> bool:
         if isinstance(right, (ast.Set, ast.SetComp, ast.Dict, ast.DictComp)):
@@ -2164,7 +2226,8 @@ def _scan_patterns(tree) -> set:
             return right.id not in hashed
         if isinstance(right, ast.Call):
             if isinstance(right.func, ast.Attribute) and right.func.attr in ('keys', 'values', 'items'):
-                return right.func.attr == 'values'
+                return (right.func.attr == 'values' or not isinstance(right.func.value, ast.Name)
+                        or right.func.value.id not in hashed)
             return not (isinstance(right.func, ast.Name) and right.func.id in _HASHED_CTORS | {'range'})
         return True
 
@@ -2177,10 +2240,17 @@ def _scan_patterns(tree) -> set:
             if counted and loops >= 1:
                 patterns.add('nested_loop')
             if isinstance(node, ast.While):
-                patterns.add('while_loop')
+                if not _logarithmic_while(node):
+                    patterns.add('while_loop')
             elif isinstance(node.iter, ast.Call) and isinstance(node.iter.func, ast.Name) and node.iter.func.id == 'range' \
                     and not _small_iter(node.iter):
                 patterns.add('range_loop')
+                if 1 <= len(node.iter.args) <= 3:
+                    stop = node.iter.args[min(len(node.iter.args) - 1, 1)]
+                    bound = range_bound(stop)
+                    if bound is not None and (abs(bound) >= 10 ** 7 or abs(bound) >= SINGLE_LOOP_MIN_BOUND
+                                              and not isinstance(stop, ast.Constant)):
+                        patterns.add('large_range')
         if isinstance(node, _COMPS):
             big = any(not _small_iter(gen.iter) for gen in node.generators)
             if big and loops >= 1:
@@ -2211,16 +2281,24 @@ def _scan_patterns(tree) -> set:
                     and isinstance(node.value, ast.BinOp) and isinstance(node.value.op, ast.Add):
                 name = node.targets[0].id
                 operands = (node.value.left, node.value.right)
-                if any(isinstance(item, ast.Name) and item.id == name for item in operands) and any(
-                        isinstance(item, (ast.List, ast.ListComp, ast.Subscript)) for item in operands):
+                known_list = name in list_names or any(
+                    isinstance(item, (ast.List, ast.ListComp, ast.Subscript)) for item in operands)
+                if any(isinstance(item, ast.Name) and item.id == name for item in operands) and known_list:
                     patterns.add('list_rebuild_in_loop')
             if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Slice):
                 patterns.add('slice_in_loop')
         if isinstance(node, ast.Call) and function is not None and isinstance(node.func, ast.Name) \
                 and node.func.id == function.name:
             decorators = {ast.unparse(item).split('(')[0].split('.')[-1] for item in function.decorator_list}
-            memo_used = any(isinstance(inner, ast.Name) and _MEMO_NAMES.search(inner.id)
-                            for inner in ast.walk(function))
+            reads, writes = set(), set()  # a container both read and written by subscript is a memo table
+            for inner in ast.walk(function):
+                if isinstance(inner, ast.Subscript) and isinstance(inner.value, ast.Name):
+                    if isinstance(inner.ctx, ast.Load):
+                        reads.add(inner.value.id)
+                    elif isinstance(inner.ctx, ast.Store):
+                        writes.add(inner.value.id)
+            memo_used = bool(reads & writes) or any(isinstance(inner, ast.Name) and _MEMO_NAMES.search(inner.id)
+                                                    for inner in ast.walk(function))
             if not decorators & {'cache', 'lru_cache'} and not memo_used:
                 patterns.add('unmemoized_recursion')
         next_loops = loops + (1 if counted else 0)
@@ -2241,6 +2319,11 @@ class RiskResult:
     large_scalar: int
     patterns: list
     max_loop_depth: int | None
+    parsed_constraints: dict = field(default_factory=dict)
+
+    @property
+    def should_trigger(self) -> bool:
+        return self.triggered
 
     def public(self) -> dict:
         return asdict(self)
@@ -2259,7 +2342,7 @@ def evaluate_static_complexity_risk(code: str, statement_text: str) -> RiskResul
     except SyntaxError:
         return RiskResult(True, ['unparsable_source'], info.max_constraint, info.max_constraint_log10, True,
                           info.max_constraint, [], None)
-    patterns = _scan_patterns(tree)
+    patterns = _scan_patterns(tree, info.var_upper)
     scale_large = info.max_constraint >= TRIGGER_MIN_CONSTRAINT or info.max_n * info.max_m >= TRIGGER_MIN_PRODUCT
     large_scalar = info.max_constraint
     try:
@@ -2271,53 +2354,60 @@ def evaluate_static_complexity_risk(code: str, statement_text: str) -> RiskResul
     reasons = []
     if scale_large:
         reasons.extend(sorted(patterns & _NESTING_PATTERNS))
-    if large_scalar >= SINGLE_LOOP_MIN_BOUND and patterns & {'while_loop', 'range_loop'}:
+    if (large_scalar >= SINGLE_LOOP_MIN_BOUND and patterns & {'while_loop', 'range_loop'}) \
+            or (scale_large and patterns & {'large_range', 'while_loop'}):
         reasons.append('single_loop_over_large_bound')
     try:
         depth = max_loop_depth(code)
     except SyntaxError:
         depth = None
     return RiskResult(bool(reasons), reasons, info.max_constraint, info.max_constraint_log10, scale_large,
-                      large_scalar, sorted(patterns), depth)
+                      large_scalar, sorted(patterns), depth, dict(info.var_upper))
 
 
 # --------------------------------------------------------------------------------------------------
 # Output normalization and deterministic V1 / V2 input banks
 # --------------------------------------------------------------------------------------------------
 
-def normalize_output(text: str | bytes) -> str:
-    """Normalize stdout consistently with the frozen judge (strip outer & per-line whitespace)."""
+def _stripped_lines(text: str | bytes) -> list[str]:
+    """Mirror `judge/container/judge.py::_stripped_lines` (csc2108-judge 0.2.1): strip the whole output, then each line."""
     if isinstance(text, bytes):
         text = text.decode('utf-8', errors='replace')
-    stripped = text.replace('\r\n', '\n').replace('\r', '\n').strip()
-    if not stripped:
-        return ''
-    return '\n'.join(line.strip() for line in stripped.split('\n'))
+    return [line.strip() for line in text.strip().split('\n')]
+
+
+def normalize_output(text: str | bytes) -> str:
+    """Judge-equivalent normal form: whole-output strip, then per-line strip (no newline rewriting)."""
+    return '\n'.join(_stripped_lines(text))
 
 
 def _line_decimals(line: str):
+    """Whitespace-separated exact `Decimal`s, or None. NEVER lossy IEEE float; NaN/sNaN/Infinity fail closed.
+
+    The judge also accepts equal non-finite spellings via list equality; here a non-finite token never earns the
+    Decimal-equivalence fallback (only an exact string match does), so V2 can only err toward escalation.
+    """
     try:
-        return [Decimal(token) for token in line.split()]
+        values = [Decimal(token) for token in line.split()]
     except (InvalidOperation, ValueError):
         return None
+    return values if all(value.is_finite() for value in values) else None
 
 
 def outputs_match(a: str | bytes, b: str | bytes) -> bool:
-    """Exact normalized stdout match (with Decimal-equivalent line fallback matching judge.py)."""
-    na, nb = normalize_output(a), normalize_output(b)
-    if na == nb:
-        return True
-    la, lb = na.split('\n'), nb.split('\n')
-    if len(la) != len(lb):
+    """Judge-contract comparison: equal line counts; per line, exact match or equal exact-Decimal token lists.
+
+    Same decision as `judge.py::outputs_match` (so `1.50` == `1.5`, `007` == `7`, `1  2` == `1 2`), except that
+    non-finite numbers are never treated as equivalent unless the stripped lines are identical strings.
+    """
+    got, want = _stripped_lines(a), _stripped_lines(b)
+    if len(got) != len(want):
         return False
-    for x, y in zip(la, lb):
+    for x, y in zip(got, want):
         if x == y:
             continue
         dx, dy = _line_decimals(x), _line_decimals(y)
-        try:
-            if dx is None or dy is None or dx != dy:
-                return False
-        except InvalidOperation:
+        if dx is None or dy is None or dx != dy:
             return False
     return True
 
@@ -2411,32 +2501,25 @@ import hashlib, json, subprocess, sys, time, zlib
 from decimal import Decimal, InvalidOperation
 
 def norm_out(data):
-    text = data.decode('utf-8', errors='replace').replace('\r\n', '\n').replace('\r', '\n').strip()
-    if not text:
-        return ''
-    return '\n'.join(line.strip() for line in text.split('\n'))
+    text = data.decode('utf-8', errors='replace')
+    return '\n'.join(line.strip() for line in text.strip().split('\n'))
 
 def line_dec(line):
     try:
-        return [Decimal(tok) for tok in line.split()]
+        values = [Decimal(tok) for tok in line.split()]
     except (InvalidOperation, ValueError):
         return None
+    return values if all(v.is_finite() for v in values) else None
 
 def out_match(a, b):
-    na, nb = norm_out(a), norm_out(b)
-    if na == nb:
-        return True
-    la, lb = na.split('\n'), nb.split('\n')
-    if len(la) != len(lb):
+    got, want = norm_out(a).split('\n'), norm_out(b).split('\n')
+    if len(got) != len(want):
         return False
-    for x, y in zip(la, lb):
+    for x, y in zip(got, want):
         if x == y:
             continue
         dx, dy = line_dec(x), line_dec(y)
-        try:
-            if dx is None or dy is None or dx != dy:
-                return False
-        except InvalidOperation:
+        if dx is None or dy is None or dx != dy:
             return False
     return True
 
@@ -2795,8 +2878,15 @@ def tier2_eligible(stage: dict) -> tuple[bool, str]:
         return False, 'tokens_outside_tier2_range'
     if stage.get('repairs', 0):
         return False, 'repair_started'
-    if stage.get('truncations', 0):
+    if stage.get('truncations', 0) or stage.get('truncated'):
         return False, 'truncation'
+    if stage.get('error_category'):
+        return False, 'local_error'
+    actions, elapsed = stage.get('actions'), stage.get('elapsed_seconds')
+    if type(actions) is not int or not 0 <= actions <= 3:
+        return False, 'action_limit'
+    if type(elapsed) not in (int, float) or not 0 <= elapsed <= 45.0:
+        return False, 'local_deadline'
     if stage.get('format_errors', 0):
         return False, 'format_error'
     if stage.get('public_failures', 0):
@@ -2851,10 +2941,19 @@ def run_tier2_diff_verification(
         'attempt2_gpu_s': 0.0,
         'attempt2_wall_s': 0.0,
         'attempt2_tokens': None,
+        'attempt2_coding_s': 0.0,
+        'attempt2_outer_wall_s': 0.0,
+        'attempt2_actions': None,
+        'attempt2_hash': None,
+        'attempt2_passed_public': False,
         'attempt2': None,
         'hash_identical': None,
+        'eligible': False,
+        'grammar_supported': None,
+        'v2_order': 'v1_then_v2_grammar',
         'diff_matches': 0,
         'diff_total': DIFF_INPUT_COUNT,
+        'diff_inputs_count': 0,
         'exec_seconds': 0.0,
         'container_overhead_seconds': 0.0,
         'outer_wall_seconds': 0.0,
@@ -2865,14 +2964,39 @@ def run_tier2_diff_verification(
 
     if stage is not None:
         ok, why = tier2_eligible(stage)
+        if ok and hashlib.sha256(src1_bytes).hexdigest() != stage.get('submission_sha256'):
+            ok, why = False, 'submission_hash_mismatch'
         if not ok:
             result['reason'] = f'not_tier2_eligible:{why}'
             result['abstention_reason'] = why
+            return result
+    result['eligible'] = True
+
+    # ORDER (Astra/H2 plan): V1 timing runs BEFORE any V2 grammar rejection, so a scaling failure on a statement V2 cannot
+    # difference-test is still caught and labelled `v1_failed:*` (trigger T1-V1) instead of `unsupported_grammar`.
+    if not skip_v1:
+        v1 = run_timing_verification(
+            src1, statement_text, cap_seconds=timing_cap_seconds, sandbox_runner=sandbox_runner,
+        )
+        result['v1'] = v1
+        result['trigger_reasons'] = list(v1.get('trigger_reasons') or [])
+        result['exec_seconds'] = round(result['exec_seconds'] + float(v1.get('exec_seconds') or 0.0), 6)
+        result['container_overhead_seconds'] = round(
+            result['container_overhead_seconds'] + float(v1.get('container_overhead_seconds') or 0.0), 6
+        )
+        result['outer_wall_seconds'] = round(
+            result['outer_wall_seconds'] + float(v1.get('outer_wall_seconds') or 0.0), 6
+        )
+        if v1['decision'] != 'accept':
+            result['reason'] = f"v1_failed:{v1['reason']}"
+            result['abstention_reason'] = v1.get('abstention_reason')
+            result['error'] = v1.get('error')
             return result
 
     # Fail closed BEFORE calling Ollama if the statement grammar or determinism is unsupported.
     gram = infer_grammar(statement_text, require_deterministic=True)
     result['grammar'] = gram.public()
+    result['grammar_supported'] = gram.supported
     if not gram.supported or gram.model is None:
         result['reason'] = 'unsupported_grammar'
         result['abstention_reason'] = gram.reason
@@ -2892,39 +3016,28 @@ def run_tier2_diff_verification(
                 diff_inputs.append((wname, validated))
     expected_total = len(diff_inputs)
     result['diff_total'] = expected_total
-
-    # Candidate 1 must pass V1 timing verification; check before spending Attempt 2 GPU compute.
-    if not skip_v1:
-        v1 = run_timing_verification(
-            src1, statement_text, cap_seconds=timing_cap_seconds, sandbox_runner=sandbox_runner, grammar=gram,
-        )
-        result['v1'] = v1
-        result['trigger_reasons'] = list(v1.get('trigger_reasons') or [])
-        result['exec_seconds'] = round(result['exec_seconds'] + float(v1.get('exec_seconds') or 0.0), 6)
-        result['container_overhead_seconds'] = round(
-            result['container_overhead_seconds'] + float(v1.get('container_overhead_seconds') or 0.0), 6
-        )
-        result['outer_wall_seconds'] = round(
-            result['outer_wall_seconds'] + float(v1.get('outer_wall_seconds') or 0.0), 6
-        )
-        if v1['decision'] != 'accept':
-            result['reason'] = f"v1_failed:{v1['reason']}"
-            result['abstention_reason'] = v1.get('abstention_reason')
-            result['error'] = v1.get('error')
-            return result
+    result['diff_inputs_count'] = expected_total
 
     # Independent fresh no-history 2nd-seed local Qwen solve.
     result['attempt2_ran'] = True
+    attempt_started = time.perf_counter()
     try:
         a2 = attempt2_runner(attempt2_seed)
     except Exception as error:
         result['reason'] = 'attempt2_error'
         result['error'] = f'{type(error).__name__}: {error}'
+        result['attempt2_outer_wall_s'] = round(time.perf_counter() - attempt_started, 6)
+        result['attempt2_wall_s'] = result['attempt2_outer_wall_s']
         return result
 
+    outer_s = a2.get('outer_wall_seconds', a2.get('wall_seconds'))
+    coding_s = a2.get('coding_seconds', a2.get('wall_seconds'))
     result['attempt2_gpu_s'] = round(float(a2.get('gpu_seconds') or 0.0), 6)
     result['attempt2_wall_s'] = round(float(a2.get('wall_seconds') or 0.0), 6)
+    result['attempt2_outer_wall_s'] = round(float(outer_s or 0.0), 6)
+    result['attempt2_coding_s'] = round(float(coding_s or 0.0), 6)
     result['attempt2_tokens'] = a2.get('first_reply_tokens')
+    result['attempt2_actions'] = a2.get('actions')
     result['attempt2'] = {k: v for k, v in a2.items() if k != 'source'}
 
     if not a2.get('accepted') or a2.get('source') is None:
@@ -2936,7 +3049,27 @@ def run_tier2_diff_verification(
     src2 = src2_bytes.decode('utf-8', errors='replace')
     sha1 = hashlib.sha256(src1_bytes).hexdigest()
     sha2 = hashlib.sha256(src2_bytes).hexdigest()
+    result['attempt2_hash'] = sha2
     result['hash_identical'] = (sha1 == sha2)
+    if a2.get('source_sha256') is not None and sha2 != a2.get('source_sha256'):
+        result['reason'] = 'attempt2_rejected:submission_hash_mismatch'
+        return result
+    result['attempt2_passed_public'] = True
+    if stage is not None:
+        limits = ATTEMPT2_LIMITS
+        actions, tokens = a2.get('actions'), a2.get('first_reply_tokens')
+        # The 15 s limit binds the local CODING clock; the 45 s outer wall is only a safety cap on the whole attempt.
+        if type(coding_s) not in (int, float) or not 0 <= coding_s <= limits['max_seconds']:
+            result['reason'] = 'attempt2_rejected:coding_clock_limit'
+            return result
+        if type(outer_s) not in (int, float) or not 0 <= outer_s <= limits['outer_wall_seconds']:
+            result['reason'] = 'attempt2_rejected:outer_wall_limit'
+            return result
+        if (type(actions) is not int or not 0 <= actions <= limits['max_actions']
+                or type(tokens) is not int or not 0 <= tokens <= limits['max_first_tokens']
+                or a2.get('repairs') != limits['repairs']):
+            result['reason'] = 'attempt2_rejected:attempt_limits'
+            return result
 
     runner = sandbox_runner or run_sandbox_batch
     diff_res = runner(
@@ -2957,6 +3090,7 @@ def run_tier2_diff_verification(
     result['outer_wall_seconds'] = round(
         result['outer_wall_seconds'] + float(diff_res.get('outer_wall_seconds') or 0.0), 6
     )
+    result['diff_exec_s'] = float(diff_res.get('exec_seconds') or 0.0)
     result['error'] = diff_res.get('error')
 
     if diff_res.get('status') == 'mismatch':

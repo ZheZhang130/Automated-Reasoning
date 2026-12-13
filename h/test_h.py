@@ -3,6 +3,7 @@ import asyncio
 import contextlib
 import importlib
 import os
+import re
 import sys
 import tempfile
 import time
@@ -12,9 +13,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from guided_agent import backend
-from guided_agent.common import REPO, read_json, sha256_bytes, write_json
+from guided_agent.common import REPO, read_json, sha256_bytes, sha256_text, write_json
 
-from . import ledger_h, policies, queue_h, runner_h
+from . import ledger_h, policies, queue_h, reasoning_assist, runner_h
 from .firewall import Firewall, FirewallError
 
 TASK = 'lcb-atcoder-consumed'
@@ -150,6 +151,119 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(len({policies.policy_sha256(name) for name in policies.POLICY_DEFINITIONS}), 8)
 
 
+FROZEN_H1_POLICY_SHAS = {
+    'H-R': 'a2e1c666549f76db924bd11532bdae4267f15b9ede84c27ba2a894b1795b25cc',
+    'H-P': '23411ad1c4e8d2348073b59d7f374ce7f5279b46db67b8b5618aad0300851768',
+    'B-live': '5dc7a0bfba9c1fd85a7e00e42221c2857b122838a88dfc8ddb7dd305cfc8e9f0',
+    'local-probe': '7768abcf967eca95d2a8a737f81db45faade75324b52f7a509965a26c6d0911b',
+    'H-R-Strict': 'f7fc742668adbd52aed8578f54ff0b6811afec64cc97b87c5336e99ab82c272f',
+    'H-R30': 'df2ef6d302308b338097b02987d0f90e2cb7df7438ec4c4349f89831a9eec68d',
+    'H-R-Clean30': '2438e710d93dfbbc4b7c5d010da171149de91f854763b33da858262e4b4b724b',
+    'H-P-Skip': '12906694590aa1c71ae51421be1097c7844b81c2dee49cc9dca48a25d64e7081',
+}
+
+
+class H2ModePolicyTest(unittest.TestCase):
+    def test_all_eight_frozen_h1_hashes_are_invariant(self):
+        for name, digest in FROZEN_H1_POLICY_SHAS.items():
+            with self.subTest(policy=name):
+                self.assertEqual(policies.policy_sha256(name), digest)
+        self.assertEqual(set(policies.POLICY_DEFINITIONS), set(FROZEN_H1_POLICY_SHAS))
+
+    def test_new_h2_modes_are_registered_everywhere(self):
+        for mode in ('H-P-Strict', 'h2-probe', 'R0'):
+            with self.subTest(mode=mode):
+                self.assertIn(mode, policies.MODES)
+                self.assertIn(mode, policies.H2_ALL_MODES)
+                self.assertIn(mode, policies.H2_POLICY_DEFINITIONS)
+                self.assertIn(mode, policies.H2_LOCAL_CUTS)
+                self.assertEqual(len(policies.policy_sha256(mode)), 64)
+        self.assertEqual(len(set(policies.policy_sha256(m) for m in policies.MODES)), len(policies.MODES))
+        self.assertTrue(set(policies.MODES) >= {'local-probe', 'H-R', 'H-P', 'B-live'} | set(policies.H2_POLICY_DEFINITIONS))
+
+    def test_h_p_strict_is_h_p_with_the_strict_cut(self):
+        defn = policies.policy_definition('H-P-Strict')
+        self.assertEqual(defn['parent'], 'H-P')
+        self.assertEqual((defn['local']['max_first_tokens'], defn['local']['max_seconds'],
+                          defn['local']['max_actions'], defn['local']['max_code_lines']), (320, 30.0, 3, 45))
+        self.assertEqual(policies.H2_LOCAL_CUTS['H-P-Strict'], policies.LOCAL_CUTS['H-R-Strict'])
+        self.assertEqual(defn['frontier_guard_mode'], 'active')
+        self.assertTrue(policies.has_frontier_guard('H-P-Strict'))
+
+    def test_h2_probe_definition_keeps_local_probe_untouched(self):
+        defn = policies.policy_definition('h2-probe')
+        self.assertEqual((defn['local']['max_actions'], defn['local']['max_seconds']), (6, 60.0))
+        self.assertEqual(defn['stage1_turn1_num_predict'], 1025)
+        self.assertTrue(defn['save_every_public_pass'])
+        self.assertTrue(defn['zero_api'])
+        self.assertEqual(policies.stage1_turn1_num_predict('h2-probe'), 1025)
+        self.assertEqual(policies.policy_definition('local-probe')['local']['max_seconds'], 90.0)
+        self.assertEqual(policies.policy_sha256('local-probe'), FROZEN_H1_POLICY_SHAS['local-probe'])
+        self.assertIn('h2-probe', policies.PROBE_MODES)
+
+    def test_r0_definition_matches_the_repair_comparator_contract(self):
+        defn = policies.policy_definition('R0')
+        repair = defn['r0_repair']
+        self.assertTrue(defn['zero_api'])
+        self.assertEqual((repair['repair_max_actions'], repair['repair_max_repair_groups'], repair['repair_max_seconds']),
+                         (4, 1, 45.0))
+        self.assertEqual(tuple(repair['post_repair_gates']), ('G1', 'G2', 'G3', 'G4'))
+        self.assertEqual(defn['parent'], 'H-P-Verify-EA')
+        self.assertEqual(defn['stage1_turn1_num_predict'], 1025)
+        self.assertEqual(set(defn['verification']), {'v1_timing', 'v2_tier2_diff'})
+        self.assertNotIn('frontier', defn)
+        self.assertTrue(policies.is_r0_mode('R0'))
+        self.assertFalse(policies.is_har_mode('R0'))
+        self.assertTrue(policies.stage1_telemetry('R0'))
+        self.assertEqual(policies.verification_kind('R0'), 'v2_verify')
+
+    def test_has_frontier_guard_reads_the_definition_not_mode_membership(self):
+        expected = {'H-P': True, 'B-live': True, 'H-P-Strict': True, 'H-P-Verify-EA': True, 'H-AR-Verify-Gated': True,
+                    'H-R': False, 'local-probe': False, 'h2-probe': False, 'R0': False}
+        for mode, value in expected.items():
+            with self.subTest(mode=mode):
+                self.assertEqual(policies.has_frontier_guard(mode), value)
+        self.assertFalse(policies.has_frontier_guard('not-a-mode'))
+
+    def test_zero_api_modes(self):
+        for mode in policies.MODES:
+            with self.subTest(mode=mode):
+                self.assertEqual(policies.zero_api(mode), mode in ('local-probe', 'h2-probe', 'R0'))
+
+    def test_h2_local_cuts_are_scored_with_first_reply_tokens_and_turns_in_the_prefix(self):
+        def turn(index, tokens, actions, elapsed, check=None):
+            return {'turn_index': index, 'actions_used': actions, 'repairs': 0, 'elapsed_seconds_end': elapsed,
+                    'finish_reason': 'stop', 'is_format_error': False, 'public_check_result': check,
+                    'completion_tokens': tokens}
+
+        good = passing(GOOD, action=2) | {'snapshot': 'snapshots/x.py'}
+        for first_tokens, expected in ((900, True), (1024, True), (1025, False), (2048, False)):
+            with self.subTest(first_tokens=first_tokens):
+                stage = {'turns': [turn(1, first_tokens, 1, 5.0), turn(2, 40, 2, 9.0, good)],
+                         'first_reply_tokens': first_tokens}
+                result = policies.evaluate_local_policy_cut({'local': stage}, 'H2-Attempt2')
+                self.assertEqual(result['accepted'], expected)
+                if not expected:
+                    self.assertEqual(result['reason'], 'first_completion_tokens')
+        # first_reply_tokens falls back to the first turn's completion tokens when the stage field is absent
+        stage = {'turns': [turn(1, 1500, 1, 5.0), turn(2, 40, 2, 9.0, good)]}
+        self.assertFalse(policies.evaluate_local_policy_cut({'local': stage}, 'H2-Attempt2')['accepted'])
+        self.assertTrue(policies.evaluate_local_policy_cut(
+            {'local': {'turns': [turn(1, 300, 1, 5.0), turn(2, 40, 2, 9.0, good)]}}, 'H2-Attempt2')['accepted'])
+        # H1 prefix cuts are unaffected (no first-token cap)
+        stage = {'turns': [turn(1, 3000, 1, 5.0), turn(2, 40, 2, 9.0, good)]}
+        self.assertTrue(policies.evaluate_local_policy_cut({'local': stage}, 'H-R30')['accepted'])
+        # a require_submission H2 cut routes through local_acceptance
+        submitted = clean_stage(first_reply_tokens=900, public_checks=[passing(GOOD, 2)])
+        self.assertTrue(policies.evaluate_local_policy_cut({'local': submitted}, 'H-P-Verify')['accepted'])
+        self.assertFalse(policies.evaluate_local_policy_cut(
+            {'local': clean_stage(first_reply_tokens=1025, public_checks=[passing(GOOD, 2)])}, 'H-P-Verify')['accepted'])
+
+    def test_outer_wall_caps_are_separate_from_coding_clocks(self):
+        for key, coding, outer in (('attempt2', 15.0, 45.0), ('g3_assisted', 30.0, 60.0), ('repair', 45.0, 75.0)):
+            self.assertEqual(policies.OUTER_WALL_CAPS[key], {'coding_seconds': coding, 'outer_wall_seconds': outer})
+
+
 class MockJudge:
     def __init__(self, suite):
         self.suite, self.calls, self.hash_override = suite, [], None
@@ -171,8 +285,26 @@ class MockJudge:
         return 0, self.run(args[-1], stdin, timeout)
 
 
+HEREDOC_WRITE = re.compile(r"cat > (?:/workspace/)?solution\.py <<'EOF'\n(.*)\nEOF", re.S)
+
+
+class EvidenceJudge(MockJudge):
+    """MockJudge whose failures carry first-failure evidence bound to the judged bytes (needed for T2 telemetry)."""
+
+    def run(self, task_id, source, timeout=None):
+        result = super().run(task_id, source, timeout=timeout)
+        if result['status'] != 'pass':
+            result['first_failure'] = {'name': '01', 'verdict': 'WA', 'input': '0\n', 'expected': '0',
+                                       'actual': sha256_bytes(source)[:8], 'stderr_tail': ''}
+        return result
+
+
 class MemoryEnvironment:
     instances = []
+
+    def declares_candidate_write(self, command):
+        """The simulated shell's own knowledge of which commands write solution.py (WRITE:x pseudo-commands, heredocs)."""
+        return command.startswith(('WRITE:', 'WRITE_SUBMIT:')) or bool(HEREDOC_WRITE.fullmatch(command))
 
     def __init__(self, *, budget, deadline, evidence, **kwargs):
         self.budget, self.deadline, self.evidence = budget, deadline, evidence
@@ -191,6 +323,8 @@ class MemoryEnvironment:
         before = self.source
         if command.startswith(('WRITE:', 'WRITE_SUBMIT:')):
             self.source = command.split(':', 1)[1].encode() + b'\r\n'
+        elif HEREDOC_WRITE.fullmatch(command):
+            self.source = HEREDOC_WRITE.fullmatch(command).group(1).encode() + b'\r\n'
         self.last_candidate = self.source
         self.budget.changed(before, self.source)
         self.evidence.append({'command': command, 'action': self.budget.actions, 'output': ''})
@@ -325,7 +459,8 @@ class RunnerTest(Fixture):
         log.touch()
 
         def runtime_path(value):
-            return log if value == 'E:/CSC2108Local/logs/ollama-project.stderr.log' else Path(value)
+            path = Path(value)
+            return log if path.name == 'ollama-project.stderr.log' else path
 
         fake_v3 = SimpleNamespace(**(vars(runtime.v3) | {'isolation_preflight': lambda *_: {'image_id': 'fake'}}))
         base = backend.bound_run(runtime.run, runtime.Agent, MemoryEnvironment, {
@@ -623,6 +758,424 @@ class RunnerTest(Fixture):
         self.assertEqual(summary['infra_retries'], 2)
         self.assertEqual(summary['errors'], 1)
         self.assertEqual(len(local.calls), 3)
+
+
+    # ------------------------------------------------------------------ H2: h2-probe, zero-API guard, pause/resume
+    def test_h2_probe_saves_complete_stage1_checkpoint_and_is_zero_api(self):
+        local = LocalScript(('WRITE:good', 600, 'stop'), CHECK, 'WRITE:better', CHECK, SUBMIT)
+        record = self.run_cell('h2-probe', local)
+        self.assertTrue(record['zero_api'])
+        self.assertEqual(self.ledger.summary()['requests'], 0)
+        self.assertEqual(local.calls[0][0]['options']['num_predict'], 1025)  # Turn 1 only
+        self.assertNotIn(1025, [call[0]['options'].get('num_predict') for call in local.calls[1:]])
+        stage = record['local']
+        self.assertEqual(stage['limits'], {'actions': 6, 'repairs': 3, 'seconds': 60.0})
+        self.assertEqual(stage['stage1_turn1_num_predict'], 1025)
+        self.assertFalse(stage['early_aborted'])
+        self.assertIsNone(record['frontier'])
+        out = self.out('h2-probe')
+        checkpoint = read_json(out / 'stage1-checkpoint.json')
+        self.assertEqual(checkpoint['schema'], runner_h.CHECKPOINT_SCHEMA + '+probe')
+        self.assertTrue(checkpoint['zero_api'])
+        self.assertEqual(checkpoint['policy_sha256'], policies.policy_sha256('h2-probe'))
+        self.assertEqual(checkpoint['early_abort']['turn1_num_predict'], 1025)
+        self.assertEqual(len(checkpoint['trajectory']['turns']), 5)
+        self.assertEqual([item['source_sha256'] for item in checkpoint['public_pass_snapshots']],
+                         [sha256_bytes(GOOD), sha256_bytes(b'better\r\n')])
+        for item in checkpoint['public_pass_snapshots']:  # every public-pass snapshot exists and is hash-bound
+            self.assertEqual(sha256_bytes((out / item['snapshot']).read_bytes()), item['source_sha256'])
+        per_turn = checkpoint['timing']['per_turn']
+        self.assertEqual(len(per_turn), 5)
+        for row in per_turn:
+            self.assertGreaterEqual(row['wall_seconds'], 0.0)
+            self.assertGreaterEqual(row['gpu_seconds'], 0.0)  # falls back to inference time without Ollama durations
+            self.assertGreaterEqual(row['cpu_seconds'], 0.0)
+        self.assertEqual(checkpoint['candidate']['candidate_sha256'], sha256_text('better\r\n'))
+        self.assertEqual(checkpoint['candidate']['trigger_kind'], 'none')
+        loaded, source = runner_h.load_stage1_checkpoint(out)
+        self.assertEqual(source, b'better\r\n')
+        self.assertEqual(loaded['stage1_turn1_num_predict'], 1025)
+        scores = runner_h.score_run(out, study=self.study, firewall=self.firewall)['scores']
+        self.assertEqual(scores['H-R30']['submission_sha256'], sha256_bytes(GOOD))
+        self.assertNotIn('H-P-Verify', scores)  # 5 actions: outside the 3-action cut
+
+    def test_h2_probe_records_early_abort_telemetry(self):
+        record = self.run_cell('h2-probe', LocalScript(('WRITE:good', 1025, 'length'), CHECK, SUBMIT))
+        stage = record['local']
+        self.assertTrue(stage['early_aborted'])
+        self.assertEqual(stage['first_reply_tokens'], 1025)
+        self.assertEqual(stage['truncations'], 1)
+        checkpoint = read_json(self.out('h2-probe') / 'stage1-checkpoint.json')
+        self.assertTrue(checkpoint['early_abort']['early_aborted'])
+        self.assertEqual(checkpoint['early_abort']['first_reply_tokens'], 1025)
+        self.assertEqual(checkpoint['early_abort']['truncations'], 1)
+
+    def test_zero_api_guard_is_fail_closed_before_any_ledger_or_network_call(self):
+        for mode in ('local-probe', 'h2-probe', 'R0'):
+            with self.subTest(mode=mode, transport='frontier'):
+                with self.assertRaises(runner_h.ZeroApiViolationError):
+                    self.run_cell(mode, LocalScript(), FrontierScript())
+            with self.subTest(mode=mode, transport='assist'):
+                with self.assertRaises(runner_h.ZeroApiViolationError):
+                    self.run_cell(mode, LocalScript(), assist_transport=lambda *a, **k: None)
+        self.assertTrue(issubclass(runner_h.ZeroApiViolationError, RuntimeError))
+        original = ledger_h.api_chat
+        with runner_h.zero_api_scope():
+            with self.assertRaises(runner_h.ZeroApiViolationError):
+                ledger_h.api_chat(messages=[], entry={}, identity={}, study=self.study)
+        self.assertIs(ledger_h.api_chat, original)  # restored
+        with self.assertRaises(runner_h.ZeroApiViolationError):
+            runner_h.HApiCoder(study=self.study, cell={}, log_path=self.root / 'x.json', zero_api=True)
+        with self.assertRaises(runner_h.ZeroApiViolationError):
+            runner_h._run_session(TASK, None, self.root, self.root, 'H-P', 2108, actions=1, repairs=0, seconds=1,
+                                  coder=object(), zero_api=True)
+        self.assertEqual(self.ledger.summary()['requests'], 0)
+
+    def test_zero_api_flag_blocks_a_paid_fallback_before_it_starts(self):
+        with self.assertRaises(runner_h.ZeroApiViolationError):  # 513 tokens: Stage 1 escalates, fallback is refused
+            self.run_cell('H-P', LocalScript(('WRITE:good', 513, 'stop')), zero_api=True)
+        self.assertEqual(self.ledger.summary()['requests'], 0)
+
+    def test_zero_api_modes_never_enter_the_frontier_fallback(self):
+        record = self.run_cell('R0', LocalScript(('WRITE:good', 513 + 600, 'stop'), CHECK, SUBMIT))
+        self.assertIsNone(record['frontier'])
+        self.assertEqual(record['accounting']['standard_usd'], 0.0)
+        self.assertEqual(self.ledger.summary()['requests'], 0)
+
+    def _pause_manifest(self, seeds=(2108, 2109)):
+        manifest = self.root / 'pause-manifest.json'
+        write_json(manifest, {'tasks': [{'task_id': TASK, 'seed': value} for value in seeds]})
+        return manifest
+
+    def _queue(self, manifest, local, mode='local-probe', **extra):
+        real_run = runner_h.run_task
+        seen = []
+
+        def wrapper(*args, **kwargs):
+            seen.append(kwargs['seed'])
+            return real_run(*args, **kwargs, local_transport=local)
+
+        with patch.object(runner_h, 'run_task', side_effect=wrapper):
+            summary = queue_h.run_batch(manifest, mode, study=self.study, firewall=self.firewall, **extra)
+        return summary, seen
+
+    def test_queue_pause_sentinel_stops_before_new_work_and_resume_skips_completed_cells(self):
+        manifest = self._pause_manifest()
+        queue_dir = self.out('local-probe').parent
+        sentinel = queue_dir / 'PAUSE_REQUESTED'
+        queue_dir.mkdir(parents=True, exist_ok=True)
+        sentinel.write_text('pause\n')
+        local = LocalScript('WRITE:good', CHECK, SUBMIT, 'WRITE:good', CHECK, SUBMIT)
+        summary, seen = self._queue(manifest, local)
+        self.assertEqual(seen, [])
+        self.assertEqual(local.calls, [])
+        self.assertEqual((summary['status'], summary['paused'], summary['completed'], summary['pending']),
+                         ('paused', True, 0, 2))
+        self.assertEqual(summary['pause_file'], str(sentinel))
+        self.assertTrue(summary['paused_utc'])
+        self.assertEqual(read_json(queue_dir / 'summary.json')['status'], 'paused')
+        sentinel.unlink()
+        summary, seen = self._queue(manifest, local)
+        self.assertEqual(seen, [2108, 2109])
+        self.assertEqual((summary['status'], summary['paused'], summary['completed'], summary['pending']),
+                         ('complete', False, 2, 0))
+        self.assertIsNone(summary['pause_file'])
+        calls_after = len(local.calls)
+        summary, seen = self._queue(manifest, local)  # nothing left to do: completed cells are never re-run
+        self.assertEqual(seen, [])
+        self.assertEqual(len(local.calls), calls_after)
+        self.assertEqual(summary['completed'], 2)
+
+    def test_queue_pause_between_cells_is_clean_and_resumable(self):
+        manifest = self._pause_manifest()
+        queue_dir = self.out('local-probe').parent
+        local = LocalScript('WRITE:good', CHECK, SUBMIT, 'WRITE:good', CHECK, SUBMIT)
+        real_run = runner_h.run_task
+        seen = []
+
+        def wrapper(*args, **kwargs):
+            seen.append(kwargs['seed'])
+            record = real_run(*args, **kwargs, local_transport=local)
+            (queue_dir / 'PAUSE_REQUESTED').write_text('stop after this cell\n')
+            return record
+
+        with patch.object(runner_h, 'run_task', side_effect=wrapper):
+            summary = queue_h.run_batch(manifest, 'local-probe', study=self.study, firewall=self.firewall)
+        self.assertEqual(seen, [2108])
+        self.assertEqual((summary['status'], summary['paused'], summary['completed'], summary['pending']),
+                         ('paused', True, 1, 1))
+        self.assertEqual(summary['pending_cells'], [{'task_id': TASK, 'seed': 2109}])
+        self.assertEqual(len((queue_dir / 'progress.jsonl').read_text().splitlines()), 1)
+        (queue_dir / 'PAUSE_REQUESTED').unlink()
+        summary, seen = self._queue(manifest, local)
+        self.assertEqual(seen, [2109])  # the completed 2108 cell is skipped, not re-run
+        self.assertEqual((summary['status'], summary['completed'], summary['pending']), ('complete', 2, 0))
+        self.assertEqual(len((queue_dir / 'progress.jsonl').read_text().splitlines()), 2)
+
+    def test_queue_honors_study_level_and_explicit_pause_files_and_checks_before_retries(self):
+        manifest = self._pause_manifest((2108,))
+        summary, seen = self._queue(manifest, LocalScript(), pause_file=self.root / 'elsewhere' / 'STOP')
+        self.assertEqual(seen, [2108])  # the explicit file is absent and the default sentinel is replaced by it
+        self.assertEqual(summary['status'], 'complete')
+        shutil_path = self.study / 'PAUSE_REQUESTED'
+        manifest2 = self._pause_manifest((2110,))
+        shutil_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil_path.write_text('pause\n')
+        summary, seen = self._queue(manifest2, LocalScript(), pause_file=self.root / 'elsewhere' / 'STOP')
+        self.assertEqual((seen, summary['status'], summary['pause_file']), ([], 'paused', str(shutil_path)))
+        shutil_path.unlink()
+        explicit = self.root / 'elsewhere' / 'STOP'
+        explicit.parent.mkdir(parents=True, exist_ok=True)
+        explicit.write_text('x')
+        summary, seen = self._queue(manifest2, LocalScript(), pause_file=explicit)
+        self.assertEqual((seen, summary['status'], summary['pause_file']), ([], 'paused', str(explicit)))
+        explicit.unlink()
+        # pause requested while a transport error is pending: no infrastructure retry is launched
+        manifest3 = self._pause_manifest((2111,))
+        queue_dir = self.out('local-probe').parent
+        local = LocalScript(ConnectionResetError('fixture'), 'WRITE:good', CHECK, SUBMIT)
+        real_run = runner_h.run_task
+        runs = []
+
+        def wrapper(*args, **kwargs):
+            runs.append(kwargs.get('retry_infrastructure', False))
+            record = real_run(*args, **kwargs, local_transport=local)
+            (queue_dir / 'PAUSE_REQUESTED').write_text('pause before retry\n')
+            return record
+
+        with patch.object(runner_h, 'run_task', side_effect=wrapper):
+            summary = queue_h.run_batch(manifest3, 'local-probe', study=self.study, firewall=self.firewall)
+        self.assertEqual(runs, [False])
+        self.assertEqual((summary['status'], summary['completed'], summary['pending']), ('paused', 1, 1))
+        (queue_dir / 'PAUSE_REQUESTED').unlink()
+        summary, seen = self._queue(manifest3, local)
+        self.assertEqual((summary['status'], summary['infra_retries']), ('complete', 1))
+
+    def test_queue_zero_api_flag_is_fail_closed_and_modes_cover_h1_and_h2(self):
+        manifest = self._pause_manifest((2108,))
+        for mode in ('H-P', 'H-R', 'H-P-Strict', 'H-AR-Verify-Gated', 'B-live'):
+            with self.subTest(mode=mode):
+                with self.assertRaises(runner_h.ZeroApiViolationError):
+                    queue_h.run_batch(manifest, mode, study=self.study, firewall=self.firewall, zero_api=True)
+        parser_modes = set(policies.MODES)
+        self.assertTrue({'local-probe', 'H-R', 'H-P', 'B-live', 'H-P-Strict', 'h2-probe', 'R0',
+                         'H-P-Verify-EA', 'H-AR-Verify-Gated'} <= parser_modes)
+        self.assertTrue(set(policies.H2_LOCAL_CUTS) <= set(queue_h.ALL_CUTS))
+        self.assertTrue(set(policies.LOCAL_CUTS) <= set(queue_h.ALL_CUTS))
+        self._patch(patch.object(queue_h, 'Firewall', side_effect=lambda *a, **k: self.firewall))
+        with patch.object(queue_h, 'run_batch', return_value={'ok': True}) as run_batch:
+            queue_h.main(['run', '--manifest', str(manifest), '--mode', 'R0', '--zero-api',
+                          '--pause-file', str(self.root / 'P')])
+        self.assertTrue(run_batch.call_args.kwargs['zero_api'])
+        self.assertEqual(run_batch.call_args.kwargs['pause_file'], self.root / 'P')
+        for mode in ('h2-probe', 'R0', 'H-P-Strict'):
+            with patch.object(queue_h, 'run_batch', return_value={'ok': True}):
+                queue_h.main(['run', '--manifest', str(manifest), '--mode', mode])
+        with patch.object(queue_h, 'score_batch', return_value=[{'scores': {}}]) as score_batch:
+            queue_h.main(['score', '--manifest', str(manifest), '--mode', 'h2-probe', '--cut', 'H-P-Verify',
+                          '--cut', 'H-R-Strict'])
+        self.assertEqual(score_batch.call_args.kwargs['cuts'], ['H-P-Verify', 'H-R-Strict'])
+
+    # ------------------------------------------------------------------ Hour-0 polish: probe stop, G-03/G-04/G-05
+    def _stage1(self, mode, local, *, statement_chars=None, name='s1'):
+        staged = self.firewall.stage_task(TASK, study=self.study, include_hidden=False)
+        out = self.study / 'runs' / name
+        out.mkdir(parents=True, exist_ok=True)
+        stage, source = runner_h._run_session(
+            TASK, staged, out, out / 'work', mode, 2108, actions=6, repairs=3, seconds=45.0, local_transport=local,
+            turn1_num_predict=1025, har_mode=True, statement_chars=statement_chars)
+        return stage, source, out
+
+    def test_h2_probe_stops_after_turn_one_when_the_first_reply_exceeds_1024_tokens(self):
+        for name, step in (('over', ('WRITE:good', 1025, 'length')), ('plain', ('WRITE:good', 1030, 'stop')),
+                           ('trunc', ('WRITE:good', 900, 'length'))):
+            with self.subTest(name):
+                local = LocalScript(step, CHECK, SUBMIT)
+                record = runner_h.run_task(TASK, 'h2-probe', batch=name, study=self.study, firewall=self.firewall,
+                                           local_transport=local)
+                stage = record['local']
+                self.assertEqual(len(local.calls), 1)  # nothing after Turn 1
+                self.assertEqual(stage['probe_stopped_reason'], 'first_reply_over_1024')
+                self.assertEqual(stage['exit_status'], 'Escalated')
+                self.assertIsNone(stage['error_category'])
+                self.assertTrue(stage['early_aborted'])
+                self.assertEqual(record['exit_status'], 'Escalated')
+                checkpoint = read_json(runner_h.cell_path(self.study, name, 'h2-probe', TASK, 2108) / 'stage1-checkpoint.json')
+                self.assertEqual(checkpoint['probe_stopped_reason'], 'first_reply_over_1024')
+                self.assertEqual(checkpoint['stage_summary']['exit_status'], 'Escalated')
+                self.assertEqual(checkpoint['stage_summary']['probe_stopped_reason'], 'first_reply_over_1024')
+        # a compact first reply (<=1024, finish stop) keeps the full 6-action probe; H1 local-probe never stops early
+        compact = LocalScript(('WRITE:good', 1024, 'stop'), CHECK, SUBMIT)
+        record = runner_h.run_task(TASK, 'h2-probe', batch='compact', study=self.study, firewall=self.firewall,
+                                   local_transport=compact)
+        self.assertEqual(len(compact.calls), 3)
+        self.assertIsNone(record['local']['probe_stopped_reason'])
+        legacy = runner_h.run_task(TASK, 'local-probe', batch='legacy', study=self.study, firewall=self.firewall,
+                                   local_transport=LocalScript(('WRITE:good', 1025, 'length'), 'WRITE:good', CHECK, SUBMIT))
+        self.assertNotIn('probe_stopped_reason', legacy['local'])
+        self.assertNotIn('command_writes', legacy['local'])  # H1 record shape is untouched
+        self.assertEqual(self.ledger.summary()['requests'], 0)
+
+    def test_probe_limits_come_from_the_mode_definition(self):
+        self.assertEqual(runner_h._probe_limits('h2-probe', 6), (6, 60.0))
+        self.assertEqual(runner_h._probe_limits('h2-probe', 3), (3, 60.0))
+        self.assertEqual(runner_h._probe_limits('local-probe', 6), (6, policies.PROBE['max_seconds']))
+        definition = policies.policy_definition('h2-probe')['local']
+        self.assertEqual((definition['max_actions'], definition['max_seconds']), (6, 60.0))
+
+    def test_command_write_detection_separates_writes_from_reads_and_runs(self):
+        writes = ["cat > solution.py <<'EOF'\nprint(1)\nEOF", 'cat >solution.py', 'echo hi >> /workspace/solution.py',
+                  'tee -a solution.py < x', "sed -i 's/a/b/' solution.py", 'cp /tmp/a.py solution.py',
+                  'mv a.py /workspace/solution.py', "python - <<'EOF'\nopen('solution.py', 'w').write('x')\nEOF",
+                  "python3 -c \"from pathlib import Path; Path('solution.py').write_text('x')\"", 'dd if=a of=solution.py']
+        reads = ['cat solution.py', 'python solution.py < sample.txt', 'python3 solution.py < in > out.txt',
+                 'python -I /public/check.py', 'head -n 5 solution.py', 'cp solution.py backup.py',
+                 'diff solution.py old.py', 'python solution.py > solution.py.out', 'ls -la', 'grep -n def solution.py',
+                 'echo solution.py', None]
+        for command in writes:
+            with self.subTest(write=command):
+                self.assertTrue(runner_h.command_writes_solution(command))
+        for command in reads:
+            with self.subTest(read=command):
+                self.assertFalse(runner_h.command_writes_solution(command))
+
+    def test_record_command_extends_write_hashes_only_on_a_real_write(self):
+        session = runner_h._Session(self.root / 'o', self.root / 'w', 'h2-probe', None, 45.0, har_mode=True)
+        source, other = b'a\r\n', b'b\r\n'
+        write = "cat > solution.py <<'EOF'\na\nEOF"
+        self.assertTrue(session.record_command(1, write, None, source))
+        self.assertFalse(session.record_command(2, 'cat solution.py', source, source))
+        self.assertFalse(session.record_command(3, 'python solution.py < sample.txt', source, source))
+        self.assertEqual(session.write_sha256s, [sha256_bytes(source)])
+        self.assertEqual(reasoning_assist.detect_stall(write_sha256s=session.write_sha256s), 'none')
+        self.assertTrue(session.record_command(4, write, source, source))  # identical rewrite is still a write attempt
+        self.assertEqual(reasoning_assist.detect_stall(write_sha256s=session.write_sha256s), 'identical_rewrite')
+        self.assertTrue(session.record_command(5, 'python gen.py', source, other))  # opaque command that changed bytes
+        rows = session.command_writes
+        self.assertEqual([row['is_write'] for row in rows], [True, False, False, True, True])
+        self.assertEqual((rows[0]['sha_before'], rows[0]['sha_after']), (None, sha256_bytes(source)))
+        self.assertEqual((rows[4]['sha_before'], rows[4]['sha_after']), (sha256_bytes(source), sha256_bytes(other)))
+        self.assertEqual([row['by_hash'] for row in rows], [True, False, False, False, True])
+        self.assertEqual([row['by_syntax'] for row in rows], [True, False, False, True, False])
+
+    def test_identical_rewrite_stall_fires_only_on_a_true_identical_rewrite(self):
+        self.public = EvidenceJudge('public')
+        harmless = LocalScript(('WRITE:bad1', 300, 'stop'), CHECK, 'cat solution.py', 'python solution.py < sample.txt',
+                               'cat solution.py', 'python solution.py < sample.txt')
+        stage, _, _ = self._stage1('H-AR-Verify', harmless, name='harmless')
+        self.assertEqual(stage['har_t2_stall'], 'six_actions')  # write + run + cat NEVER trigger identical_rewrite
+        self.assertEqual(len(stage['write_sha256s']), 1)
+        self.assertEqual([row['is_write'] for row in stage['command_writes']], [True, False, False, False, False])
+        cat_only = LocalScript(('WRITE:bad1', 300, 'stop'), CHECK, 'cat solution.py', 'cat solution.py', 'cat solution.py',
+                               'cat solution.py')
+        stage, _, _ = self._stage1('H-AR-Verify', cat_only, name='catonly')
+        self.assertNotEqual(stage['har_t2_stall'], 'identical_rewrite')
+        rewrite = LocalScript(('WRITE:bad1', 300, 'stop'), CHECK, 'WRITE:bad1')  # write A + fail + rewrite identical A
+        stage, _, _ = self._stage1('H-AR-Verify', rewrite, name='rewrite')
+        self.assertEqual(stage['har_t2_stall'], 'identical_rewrite')
+        self.assertEqual(stage['write_sha256s'][0], stage['write_sha256s'][1])
+        heredoc = "cat > solution.py <<'EOF'\nbad1\nEOF"
+        syntax = LocalScript((heredoc, 300, 'stop'), CHECK, heredoc)  # same, through real redirect syntax
+        stage, _, _ = self._stage1('H-AR-Verify', syntax, name='syntax')
+        self.assertEqual(stage['har_t2_stall'], 'identical_rewrite')
+        self.assertTrue(all(row['by_syntax'] for row in stage['command_writes']))
+
+    def test_gated_arm_closes_stage_one_at_the_first_failure_when_the_value_gate_would_skip(self):
+        self.public = EvidenceJudge('public')
+
+        def script():
+            return LocalScript(('WRITE:bad1', 300, 'stop'), CHECK, 'cat solution.py', 'python solution.py < s',
+                               'cat solution.py', 'python solution.py < s')
+
+        short = script()
+        stage, _, _ = self._stage1('H-AR-Verify-Gated', short, statement_chars=300, name='gate-short')
+        self.assertEqual(len(short.calls), 2)  # ZERO extra Stage-1 inference after the first public failure
+        self.assertTrue(stage['har_t2_gate_skipped'])
+        self.assertEqual(stage['escalation_reason'], 'public_failure')
+        self.assertEqual((stage['exit_status'], stage['har_t2_stall']), ('Escalated', 'none'))
+        long_statement = script()
+        stage, _, _ = self._stage1('H-AR-Verify-Gated', long_statement, statement_chars=950, name='gate-long')
+        self.assertEqual(len(long_statement.calls), 6)  # >=950 chars keeps the T2 window open
+        self.assertFalse(stage['har_t2_gate_skipped'])
+        self.assertEqual(stage['har_t2_stall'], 'six_actions')
+        ungated = script()
+        stage, _, _ = self._stage1('H-AR-Verify', ungated, statement_chars=300, name='gate-off')
+        self.assertEqual(len(ungated.calls), 6)  # the ungated arm never reads the gate
+        # an unknown statement length (None) fails open to the old behaviour (window stays open)
+        unknown = script()
+        self._stage1('H-AR-Verify-Gated', unknown, statement_chars=None, name='gate-none')
+        self.assertEqual(len(unknown.calls), 6)
+        # the eligibility row records that Stage 1 was cut by the gate
+        statement = STATEMENT
+        derived = runner_h.derive_stage1_trigger(mode='H-AR-Verify-Gated', local=stage | {'har_t2_gate_skipped': True,
+                                                 'har_t2_stall': 'none'}, source=b'bad1\r\n', statement=statement,
+                                                 value_gate_enabled=True)
+        self.assertFalse(derived['eligibility'].eligible)
+        self.assertEqual(derived['eligibility'].skip_reason, 'value_gate')
+
+    def test_probe_checkpoint_persists_every_judged_source_and_binds_t2_candidate_to_latest_failure(self):
+        self.public = EvidenceJudge('public')
+        local = LocalScript(('WRITE:bad1', 300, 'stop'), CHECK, 'WRITE:bad2', CHECK, 'WRITE:bad3', CHECK, SUBMIT)
+        record = self.run_cell('h2-probe', local)
+        out = self.out('h2-probe')
+        checkpoint = read_json(out / 'stage1-checkpoint.json')
+        judged = checkpoint['judged_sources']
+        self.assertEqual([item['status'] for item in judged], ['failed', 'failed', 'failed'])
+        for item in judged:  # failing sources are snapshotted exactly like passing ones
+            self.assertEqual(sha256_bytes((out / item['snapshot']).read_bytes()), item['source_sha256'])
+        per_turn = checkpoint['solution_after_turn']
+        self.assertGreaterEqual(len(per_turn), 6)
+        self.assertEqual([item['sha256'] for item in per_turn[:6]],
+                         [sha256_bytes(source) for source in (b'bad1\r\n', b'bad1\r\n', b'bad2\r\n', b'bad2\r\n',
+                                                              b'bad3\r\n', b'bad3\r\n')])
+        for item in per_turn:
+            self.assertEqual(sha256_bytes((out / item['snapshot']).read_bytes()), item['sha256'])
+        self.assertEqual([row['is_write'] for row in checkpoint['command_writes']][:3], [True, True, True])
+        self.assertEqual((checkpoint['t2_replay']['stall'], checkpoint['t2_replay']['turn_index']), ('second_failure', 4))
+        candidate = checkpoint['candidate']
+        self.assertEqual(candidate['trigger_kind'], 'T2')
+        # the stall-turn candidate is the latest failure AT the stall (bad2), not the final solution (bad3)
+        self.assertEqual(candidate['candidate_sha256'], sha256_text('bad2\r\n'))
+        self.assertEqual(candidate['evidence_source_sha256'], candidate['candidate_sha256'])
+        self.assertFalse(candidate['evidence_candidate_mismatch'])
+        self.assertEqual(candidate['evidence']['actual'], sha256_bytes(b'bad2\r\n')[:8])
+        self.assertTrue(candidate['eligibility']['predicates']['T2'])
+        self.assertEqual(checkpoint['latest_failure']['source_sha256'], sha256_bytes(b'bad3\r\n'))
+        self.assertEqual(checkpoint['first_failure']['source_sha256'], sha256_bytes(b'bad1\r\n'))
+        self.assertEqual(checkpoint['root_sha256'], runner_h.seal_checkpoint_root(checkpoint))
+        self.assertEqual(checkpoint['ollama']['raw_files'].keys(), {'ollama-requests.json', 'ollama-responses.json'})
+        self.assertEqual(checkpoint['public_binding_sha256'], runner_h._public_binding_sha(
+            self.firewall.stage_task(TASK, study=self.study, include_hidden=False)))
+        self.assertEqual(record['local']['latest_failure_source_sha256'], sha256_bytes(b'bad3\r\n'))
+
+    def test_t2_candidate_is_the_latest_failure_and_a_mismatch_is_skipped_and_logged(self):
+        self.public = EvidenceJudge('public')
+        local = LocalScript(('WRITE:bad1', 300, 'stop'), CHECK, 'WRITE:bad2', CHECK)
+        stage, source, out = self._stage1('H-AR-Verify', local, name='align')
+        self.assertEqual(stage['har_t2_stall'], 'second_failure')
+        self.assertEqual(stage['latest_failure_source_sha256'], sha256_bytes(b'bad2\r\n'))
+        self.assertEqual(stage['latest_failure_evidence']['source_sha256'], sha256_bytes(b'bad2\r\n'))
+        self.assertEqual(stage['first_failure_source_sha256'], sha256_bytes(b'bad1\r\n'))
+        derive = runner_h.derive_stage1_trigger
+        derived = derive(mode='H-AR-Verify', local=stage, source=b'bad2\r\n', statement=STATEMENT, out=out)
+        self.assertEqual(derived['trigger_kind'], 'T2')
+        self.assertTrue(derived['eligibility'].eligible)
+        self.assertEqual(derived['cand_sha'], sha256_text('bad2\r\n'))
+        self.assertEqual(derived['cand_sha'], derived['evidence_source_sha256'])
+        # solution.py edited after the failure: the candidate is rebound to the judged failing bytes
+        derived = derive(mode='H-AR-Verify', local=stage, source=b'edited\r\n', statement=STATEMENT, out=out)
+        self.assertEqual(derived['cand_bytes'], b'bad2\r\n')
+        self.assertTrue(derived['eligibility'].eligible)
+        # evidence and candidate that cannot be aligned: fail closed, never silently repaired
+        derived = derive(mode='H-AR-Verify', local=stage, source=b'edited\r\n', statement=STATEMENT)
+        self.assertEqual(derived['trigger_kind'], 'T2')
+        self.assertFalse(derived['eligibility'].eligible)
+        self.assertEqual(derived['eligibility'].skip_reason, 'evidence_candidate_mismatch')
+        self.assertTrue(derived['evidence_candidate_mismatch'])
+        self.assertEqual(derived['log'], ['evidence_candidate_mismatch'])
+        state = runner_h.stage1_checkpoint_state(mode='H-AR-Verify', local=stage, source=b'edited\r\n', statement=STATEMENT)
+        self.assertEqual((state['skip_reason'], state['evidence_candidate_mismatch']),
+                         ('evidence_candidate_mismatch', True))
 
 
 if __name__ == '__main__':

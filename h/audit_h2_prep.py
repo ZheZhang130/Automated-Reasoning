@@ -10,13 +10,13 @@ import subprocess
 import sys
 
 from guided_agent.common import REPO
-from h import policies
+from h import ledger_h, policies
 
-H1_DOCS = REPO / 'h/docs/h1'
-H2_DOCS = REPO / 'h/docs/h2-prep'
 H_ROOT = REPO / 'h'
+DOCS = H_ROOT / 'docs'
+H2_PREP_DOCS = DOCS / 'h2-prep'
 RESERVATION = REPO / 'fg/docs/fg3/holdout-reservation.json'
-LOCAL_ROOT = pathlib.Path(os.environ.get('CSC2108_LOCAL_ROOT', r'E:\CSC2108Local'))
+LOCAL_ROOT = pathlib.Path(os.environ.get('CSC2108_LOCAL_ROOT', ledger_h.DEFAULT_STUDY.parent))
 H2_RESERVE = LOCAL_ROOT / 'h1-study/work/phase0/h2_disjoint_reserve_43.json'
 ATTESTATION = LOCAL_ROOT / 'h1-study/work/firewall/validation_cohort_attestation.json'
 H1_LEDGER = LOCAL_ROOT / 'h1-study/api-ledger-h1.json'
@@ -50,11 +50,11 @@ EXPECTED_H1_POLICY_HASHES = {
 
 PRIVATE_PATTERNS = (
     ('windows_user_path', re.compile(r'C:\\Users', re.I)),
-    ('posix_user_path', re.compile(r'C:/Users', re.I)),
+    ('posix_user_path', re.compile(r'C:[/]Users', re.I)),
     ('local_study_win', re.compile(r'E:\\CSC2108Local', re.I)),
-    ('local_study_posix', re.compile(r'E:/CSC2108Local', re.I)),
+    ('local_study_posix', re.compile(r'E:[/]CSC2108Local', re.I)),
     ('vscode_win', re.compile(r'E:\\VS Code', re.I)),
-    ('vscode_posix', re.compile(r'E:/VS Code', re.I)),
+    ('vscode_posix', re.compile(r'E:[/]VS Code', re.I)),
     ('api_key_sk', re.compile(r'sk-[A-Za-z0-9_-]{20,}')),
     ('openai_key_env', re.compile(r'OPENAI_API_KEY\s*=\s*\S+')),
 )
@@ -118,16 +118,14 @@ def main() -> None:
             failures.append(f'H2 reserve overlaps 103-task reservation: {len(h2_ids & reserved_full)} overlap(s)')
         h2_reserve_re = _build_id_regex(h2_ids)
 
-    # 4. Verify expected H2-prep docs exist & scan h/docs/h1 and h/docs/h2-prep
+    # 4. Verify expected H2-prep docs exist and scan all documentation under h/docs.
     for name in EXPECTED_H2_DOCS:
-        if not (H2_DOCS / name).is_file():
+        if not (H2_PREP_DOCS / name).is_file():
             failures.append(f'Missing required H2-prep doc: h/docs/h2-prep/{name}')
 
-    doc_files = sorted(
-        p for root in (H1_DOCS, H2_DOCS) if root.is_dir() for p in root.rglob('*') if p.is_file()
-    )
+    doc_files = sorted(p for p in DOCS.rglob('*') if p.is_file())
     if not doc_files:
-        failures.append('No documentation files found under h/docs/h1 or h/docs/h2-prep')
+        failures.append('No documentation files found under h/docs')
 
     for p in doc_files:
         text = p.read_text(encoding='utf-8-sig')

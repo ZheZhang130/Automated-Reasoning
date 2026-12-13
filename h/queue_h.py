@@ -61,8 +61,28 @@ def _publish_progress(path, record, seen):
     seen.add(key)
 
 
-def _summary(mode, batch, total, records):
+PAUSE_SENTINEL = 'PAUSE_REQUESTED'
+ALL_CUTS = (*policies.LOCAL_CUTS, *policies.H2_LOCAL_CUTS)
+
+
+def pause_paths(queue_dir, study, pause_file=None):
+    """Sentinels that pause the queue: the explicit/queue-level file and the study-level file."""
+    first = Path(pause_file) if pause_file else Path(queue_dir) / PAUSE_SENTINEL
+    return tuple(dict.fromkeys((first, Path(study) / PAUSE_SENTINEL)))
+
+
+def _pause_requested(paths):
+    return next((path for path in paths if path.exists()), None)
+
+
+def _summary(mode, batch, total, records, *, status=None, pause=None, pending=None):
+    pending = [] if pending is None else pending
+    status = status or ('complete' if len(records) >= total else 'running')
     return {'mode': mode, 'batch': batch, 'total': total, 'completed': len(records),
+            'status': status, 'paused': pause is not None, 'pending': len(pending),
+            'pending_cells': [{'task_id': task_id, 'seed': cell_seed} for task_id, cell_seed in pending],
+            'pause_file': str(pause) if pause is not None else None,
+            'paused_utc': utc_now() if pause is not None else None,
             'accepted': sum(bool(record['accepted_stage']) for record in records.values()),
             'errors': sum(bool(record['error_category']) for record in records.values()),
             'infra_retries': sum(record['infra_retries'] for record in records.values()),
@@ -78,8 +98,16 @@ def _queue_paths(study, firewall, cells, batch, mode):
     return [runner_h.cell_path(study, batch, mode, task_id, seed) for task_id, seed in cells]
 
 
-def run_batch(manifest, mode, *, study=None, batch='h1', seed=SEED, firewall=None, probe_actions=None):
+def run_batch(manifest, mode, *, study=None, batch='h1', seed=SEED, firewall=None, probe_actions=None,
+              pause_file=None, zero_api=False):
+    """Run (or resume) a single-lane batch. A pause sentinel stops the queue cleanly before any new cell or retry.
+
+    `zero_api` is fail-closed: it is forced on for `$0` modes and refused outright for any mode with a paid path.
+    """
     study = ledger_h.study_root(study)
+    zero_api = bool(zero_api or policies.zero_api(mode))
+    if zero_api and not policies.zero_api(mode):
+        raise runner_h.ZeroApiViolationError(f'--zero-api refused: {mode} can escalate to a paid frontier request')
     firewall = firewall or Firewall()
     cells = manifest_cells(manifest, seed)
     paths = _queue_paths(study, firewall, cells, batch, mode)
@@ -94,9 +122,23 @@ def run_batch(manifest, mode, *, study=None, batch='h1', seed=SEED, firewall=Non
         seen = _load_progress(progress)
         records = {cell: runner_h._score_record(out, firewall, study) for cell, out in zip(cells, paths)
                    if (out / 'record.json').is_file()}
-        for task_id, cell_seed in cells:
+        sentinels = pause_paths(queue_dir, study, pause_file)
+
+        def paused(index):
+            pause = _pause_requested(sentinels)
+            if pause is not None:
+                pending = [cell for cell in cells[index:] if not _finished(records.get(cell))]
+                write_json(summary_path, _summary(mode, batch, len(cells), records, status='paused',
+                                                  pause=pause, pending=pending))
+            return pause is not None
+
+        for index, (task_id, cell_seed) in enumerate(cells):
+            if _finished(records.get((task_id, cell_seed))):
+                continue  # resume: completed cells are never re-run
+            if paused(index):
+                return read_json(summary_path)
             options = {'study': study, 'batch': batch, 'seed': cell_seed, 'firewall': firewall,
-                       'probe_actions': probe_actions}
+                       'probe_actions': probe_actions, 'zero_api': zero_api}
             record = runner_h.run_task(task_id, mode, **options)
             while True:
                 _publish_progress(progress, record, seen)
@@ -104,8 +146,16 @@ def run_batch(manifest, mode, *, study=None, batch='h1', seed=SEED, firewall=Non
                 write_json(summary_path, _summary(mode, batch, len(cells), records))
                 if record['error_category'] not in runner_h.RETRYABLE or record['infra_retries'] >= 2:
                     break
+                if paused(index):
+                    return read_json(summary_path)
                 record = runner_h.run_task(task_id, mode, retry_infrastructure=True, **options)
+        write_json(summary_path, _summary(mode, batch, len(cells), records))
         return read_json(summary_path)
+
+
+def _finished(record):
+    """A completed record that needs no infrastructure retry."""
+    return bool(record) and (record['error_category'] not in runner_h.RETRYABLE or record['infra_retries'] >= 2)
 
 
 def score_batch(manifest, mode, *, study=None, batch='h1', seed=SEED, firewall=None, cuts=None):
@@ -131,13 +181,18 @@ def main(argv=None):
         sub.add_argument('--reservation', default=DEFAULT_RESERVATION, type=Path)
         if command == 'run':
             sub.add_argument('--probe-actions', type=int)
+            sub.add_argument('--pause-file', type=Path,
+                             help=f'pause sentinel (default <queue_dir>/{PAUSE_SENTINEL}; <study>/{PAUSE_SENTINEL} is also honored)')
+            sub.add_argument('--zero-api', action='store_true',
+                             help='fail closed: any frontier transport or paid-ledger contact raises ZeroApiViolationError')
         else:
-            sub.add_argument('--cut', action='append', choices=policies.LOCAL_CUTS)
+            sub.add_argument('--cut', action='append', choices=ALL_CUTS)
     args = parser.parse_args(argv)
     options = {'study': args.study, 'batch': args.batch, 'seed': args.seed,
                'firewall': Firewall(args.allowlist, args.reservation)}
     if args.command == 'run':
-        result = run_batch(args.manifest, args.mode, probe_actions=args.probe_actions, **options)
+        result = run_batch(args.manifest, args.mode, probe_actions=args.probe_actions, pause_file=args.pause_file,
+                           zero_api=args.zero_api, **options)
     else:
         result = score_batch(args.manifest, args.mode, cuts=args.cut, **options)
         result = {'cells_scored': len(result), 'variants_scored': sum(len(item['scores']) for item in result)}

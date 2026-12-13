@@ -1,6 +1,7 @@
 """Unit and runner-integration tests for H2 local executable verification (V1, V2, and AST ablation)."""
 import contextlib
 import importlib
+import json
 import os
 import sys
 import tempfile
@@ -588,7 +589,8 @@ class RunnerH2IntegrationTest(unittest.TestCase):
         def runtime_path(value):
             return log if value == 'E:/CSC2108Local/logs/ollama-project.stderr.log' else Path(value)
 
-        fake_v3 = SimpleNamespace(**(vars(runtime.v3) | {'isolation_preflight': lambda *_: {'image_id': 'fake'}}))
+        fake_v3 = SimpleNamespace(**(vars(runtime.v3) | {'isolation_preflight': lambda *_: {'image_id': 'fake'},
+                                                         'docker': lambda *a, **k: ''}))
         base = backend.bound_run(runtime.run, runtime.Agent, MemoryEnvironment, {
             'Path': runtime_path, 'v3': fake_v3, 'on_e': Path, 'exclusive_gpu': lambda: None,
             'api': lambda *args: {}, 'subprocess': SimpleNamespace(run=lambda *args, **kw: SimpleNamespace(stdout=''))})
@@ -729,6 +731,404 @@ class RunnerH2IntegrationTest(unittest.TestCase):
         self.assertEqual(rec['accepted_stage'], 'frontier')
         self.assertEqual(rec['local']['decision']['reason'], 'first_completion_tokens')
         self.assertEqual(len(local.calls), 1)
+
+
+    # ------------------------------------------------------------------ R0 / H-AR checkpoint parity, coding clock
+    def _fail_judge(self):
+        class FailJudge(MockJudge):
+            def run(self, task_id, source, timeout=None):
+                result = super().run(task_id, source, timeout)
+                if result['status'] != 'pass':
+                    result['first_failure'] = {'verdict': 'WA', 'input': '3\n', 'expected': '6\n', 'actual': '9\n',
+                                               'stderr_tail': ''}
+                return result
+
+        self.public = FailJudge('public')
+        return self.public
+
+    def _diff_ok(self):
+        return lambda cands, inps, **kw: {
+            'ok': True, 'status': 'passed', 'exec_seconds': 0.1, 'max_case_exec_seconds': 0.02,
+            'container_overhead_seconds': 0.2, 'outer_wall_seconds': 0.3, 'inner_wall_seconds': 0.1,
+            'diff_matches': 8, 'diff_total': 8, 'runs': [], 'error': None}
+
+    def test_r0_repairs_a_t2_stall_at_zero_api_and_shares_semantics_with_h_ar(self):
+        self._stage_statement(STMT_SINGLE_INT)
+        self._fail_judge()
+        local = LocalScript('WRITE:bad1', CHECK, 'WRITE:bad2', CHECK,          # Stage 1: two failures -> T2 stall
+                            'WRITE:good', CHECK, SUBMIT,                        # R0 repair (reopened from the checkpoint)
+                            'WRITE:print(int(input()) * 2)', CHECK)             # G3 assisted differential attempt
+        with patch.object(vl, 'run_sandbox_batch', side_effect=self._diff_ok()):
+            rec = runner_h.run_task(TASK, 'R0', batch='r0', study=self.study, firewall=self.firewall,
+                                    local_transport=local)
+        self.assertTrue(rec['zero_api'])
+        self.assertEqual(self.ledger.summary()['requests'], 0)
+        self.assertIsNone(rec['frontier'])
+        self.assertEqual(rec['accepted_stage'], 'local')
+        self.assertEqual(rec['accounting']['standard_usd'], 0.0)
+        self.assertEqual(rec['accounting']['new_spend_usd'], 0.0)
+        har = rec['har']
+        self.assertEqual(har['arm'], 'R0')
+        self.assertEqual(har['trigger']['kind'], 'T2')
+        self.assertEqual(har['trigger']['stall'], 'second_failure')
+        self.assertFalse(har['assist']['called'])
+        self.assertEqual(har['outcome'], {'local_accept': True, 'escalated': False, 'reason': 'G1-G4'})
+        self.assertEqual(har['repair_semantics'], runner_h.REPAIR_SEMANTICS['id'])
+        self.assertEqual(har['local']['repair_actions'], 3)
+        self.assertLessEqual(har['local']['coding_seconds'], 45.0)
+        self.assertGreaterEqual(har['local']['outer_wall_seconds'], har['local']['coding_seconds'])
+        self.assertEqual(har['verification']['v2']['outcome'], 'agree')
+        self.assertIn('coding_seconds', har['verification']['v2'])
+        # the repair prompt reopens from the exact Stage-1 checkpoint: statement + candidate + observable evidence
+        repair_payload = json.dumps(local.calls[4][0]['messages'])
+        self.assertIn('bad2', repair_payload)
+        self.assertIn('Concrete evidence from your last program', repair_payload)
+        self.assertIn('verdict: WA', repair_payload)
+        self.assertEqual(local.calls[4][0]['options']['seed'], 2108)
+        self.assertEqual(local.calls[7][0]['options']['seed'], 2108 + 20011)
+        self.assertEqual(len(local.calls), 9)
+
+        # H-AR and R0 branch identically from the same saved Stage-1 checkpoint
+        out = runner_h.cell_path(self.study, 'r0', 'R0', TASK, 2108)
+        stage, source = runner_h.load_stage1_checkpoint(out)
+        statement = STMT_SINGLE_INT
+        derived = {mode: runner_h.derive_stage1_trigger(mode=mode, local=stage, source=source, statement=statement,
+                                                        value_gate_enabled=False)
+                   for mode in ('R0', 'H-AR-Verify', 'H-AR-Verify-Gated')}
+        base = derived['R0']
+        self.assertEqual(base['trigger_kind'], 'T2')
+        self.assertEqual(base['cand_bytes'], b'bad2\r\n')
+        for mode, other in derived.items():
+            with self.subTest(mode=mode):
+                for key in ('trigger_kind', 'prompt_evidence', 'elig_evidence', 'stall', 'cand_sha', 'cand_code'):
+                    self.assertEqual(other[key], base[key])
+                self.assertEqual(other['eligibility'].trigger_row(), base['eligibility'].trigger_row())
+        state = runner_h.stage1_checkpoint_state(mode='R0', local=stage, source=source, statement=statement)
+        self.assertEqual(state['trigger_kind'], 'T2')
+        self.assertEqual(state['candidate_code'], 'bad2\r\n')
+        self.assertEqual(state['evidence']['expected'], '6\n')
+        self.assertEqual(state['repair_semantics'], 'checkpoint-reopen-v1')
+        self.assertEqual([row['public']['status'] for row in state['transcript'] if row['public']], ['failed', 'failed'])
+        self.assertEqual(json.loads(json.dumps(state)), state)
+
+        # R0 runs again straight from the saved checkpoint without re-running Stage 1
+        staged = self.firewall.stage_task(TASK, study=self.study, include_hidden=False)
+        replay_work = out / 'r0-replay'
+        replay_work.mkdir(parents=True, exist_ok=True)
+        replay_local = LocalScript('WRITE:good', CHECK, SUBMIT, 'WRITE:print(int(input()) * 2)', CHECK)
+        with patch.object(vl, 'run_sandbox_batch', side_effect=self._diff_ok()):
+            ok, repaired, row = runner_h.run_r0_from_stage1(
+                task_id=TASK, staged=staged, out=out, work=replay_work,
+                cell={'batch': 'r0', 'mode': 'R0', 'task_id': TASK, 'seed': 2108}, local=stage, source=source,
+                local_transport=replay_local)
+        self.assertTrue(ok)
+        self.assertEqual(repaired, b'good\r\n')
+        self.assertEqual(row['arm'], 'R0')
+        self.assertEqual(len(replay_local.calls), 5)
+        self.assertEqual(self.ledger.summary()['requests'], 0)
+
+    def test_r0_skips_cells_without_a_trigger_and_escalates_nothing(self):
+        self._stage_statement(STMT_SINGLE_INT)
+        local = LocalScript((f'WRITE:{CODE_LINEAR}', 1700, 'stop'))
+        rec = runner_h.run_task(TASK, 'R0', batch='r0skip', study=self.study, firewall=self.firewall,
+                                local_transport=local)
+        self.assertIsNone(rec['accepted_stage'])
+        self.assertEqual(rec['har']['outcome']['reason'], 'skip:class_D')
+        self.assertEqual(len(local.calls), 1)
+        self.assertEqual(self.ledger.summary()['requests'], 0)
+
+    def test_secondary_attempt_clock_excludes_container_startup_but_outer_cap_still_binds(self):
+        import time
+
+        out = self.study / 'runs' / 'clock' / 'cell'
+        out.mkdir(parents=True, exist_ok=True)
+        staged = self.firewall.stage_task(TASK, study=self.study, include_hidden=False)
+        real_up = self.public.up
+
+        def slow_up():
+            time.sleep(1.2)  # Docker/judge start-up latency, outside the coding clock
+            return real_up()
+
+        self.public.up = slow_up
+        result = runner_h._run_attempt2(TASK, staged, out, out / 'a2', 2108 + vl.ATTEMPT2_SEED_OFFSET,
+                                        local_transport=LocalScript(('WRITE:good', 400, 'stop'), CHECK),
+                                        max_seconds=0.9, outer_wall_cap=30.0)
+        self.assertTrue(result['accepted'], result['reason'])
+        self.assertLess(result['coding_seconds'], 0.9)
+        self.assertGreaterEqual(result['outer_wall_seconds'], 1.2)
+        self.assertEqual(result['wall_seconds'], result['outer_wall_seconds'])
+        self.assertEqual((result['coding_limit_seconds'], result['outer_wall_cap_seconds']), (0.9, 30.0))
+        clocks = result['stage']['clocks']
+        self.assertEqual(clocks['coding_clock_limit_seconds'], 0.9)
+        self.assertEqual(clocks['outer_wall_cap_seconds'], 30.0)
+        self.assertGreaterEqual(result['stage']['outer_wall_seconds'], 1.2)
+        self.assertEqual(result['stage']['limits']['seconds'], 0.9)
+        # the same latency under a tight OUTER cap is rejected as a timeout (safety net, not the quality limit)
+        out2 = self.study / 'runs' / 'clock' / 'cell2'
+        out2.mkdir(parents=True, exist_ok=True)
+        capped = runner_h._run_attempt2(TASK, staged, out2, out2 / 'a2', 2108 + vl.ATTEMPT2_SEED_OFFSET,
+                                        local_transport=LocalScript(('WRITE:good', 400, 'stop'), CHECK),
+                                        max_seconds=0.9, outer_wall_cap=0.3)
+        self.assertFalse(capped['accepted'])
+        self.assertEqual(capped['reason'], 'attempt2_timeout')
+        # default caps follow the plan: 15 s coding / 45 s outer
+        self.assertEqual(vl.ATTEMPT2_LIMITS['max_seconds'], 15.0)
+        self.assertEqual(policies.OUTER_WALL_CAPS['attempt2']['outer_wall_seconds'], 45.0)
+
+
+JUDGE_SOURCE = REPO / 'judge/container/judge.py'
+
+
+def _load_judge_comparison():
+    """Execute the real judge.py comparison block (the module itself needs fcntl/resource and cannot import on Windows)."""
+    from decimal import Decimal, InvalidOperation
+
+    text = JUDGE_SOURCE.read_text(encoding='utf-8')
+    block = text[text.index('def _stripped_lines'):text.index('# ---------------------------------------------------------------- tests on disk')]
+    namespace = {'Decimal': Decimal, 'InvalidOperation': InvalidOperation}
+    exec(compile(block, str(JUDGE_SOURCE), 'exec'), namespace)
+    return namespace['outputs_match']
+
+
+class JudgeOutputContractTest(unittest.TestCase):
+    """V2 comparison must be the judge's own contract (csc2108-judge 0.2.1), never exact-only and never IEEE float."""
+
+    PAIRS = (
+        ('1.50', '1.5'), ('1.5\n', '1.50'), ('007', '7'), ('7', '007'), ('1  2', '1 2'), ('1 2', '1\t2'),
+        ('1e3', '1000'), ('0.10', '0.1'), ('-0', '0'), ('1_0', '10'),
+        ('12\n34', ' 12 \n 34 \n\n'), ('\n\n5\n\n', '5'), ('abc', 'abc'), ('abc', 'abd'), ('Yes', 'yes'),
+        ('1\n2', '1'), ('1', '1\n2'), ('', ''), ('', '0'), (' ', ''),
+        ('0.30000000000000004', '0.3'), ('9007199254740993', '9007199254740992'),
+        ('0.1000000000000000055511151231257827', '0.1'), ('1e-400', '0'),
+        ('1 2 3', '1 2'), ('1 2', '1 x'), ('x 1', 'x 1'),
+        ('NaN', 'NaN'), ('NaN', 'nan'), ('sNaN', 'sNaN'), ('sNaN', '1'), ('1', 'sNaN'), ('Infinity', 'Infinity'),
+        ('1 NaN', '1 NaN'), ('1 NaN', '1 nan'),
+    )
+
+    def test_parity_with_judge_py_on_finite_and_identical_cases(self):
+        judge_match = _load_judge_comparison()
+        for a, b in self.PAIRS:
+            with self.subTest(a=a, b=b):
+                self.assertEqual(vl.outputs_match(a, b), judge_match(a, b))
+                self.assertEqual(vl.outputs_match(b, a), judge_match(b, a))
+                self.assertEqual(vl.outputs_match(a.encode(), b.encode()), judge_match(a, b))
+
+    def test_equivalent_decimal_spellings_are_accepted_like_the_judge(self):
+        for a, b in (('1.50', '1.5'), ('007', '7'), ('1e3', '1000'), ('0.10\n2.00', '0.1\n2'), ('1  2', '1 2')):
+            with self.subTest(a=a, b=b):
+                self.assertTrue(vl.outputs_match(a, b))
+        self.assertFalse(vl.outputs_match(' 12\n', 'x12\n'))
+
+    def test_never_lossy_float(self):
+        self.assertFalse(vl.outputs_match('9007199254740993', '9007199254740992'))  # float(2**53 + 1) == float(2**53)
+        self.assertFalse(vl.outputs_match('0.30000000000000004', '0.3'))
+        self.assertTrue(vl.outputs_match('0.3', '0.30'))
+
+    def test_line_counts_and_whitespace_rules(self):
+        self.assertFalse(vl.outputs_match('1\n2', '1\n2\n3'))
+        self.assertFalse(vl.outputs_match('1\n\n2', '1\n2'))  # an interior blank line is a line
+        self.assertTrue(vl.outputs_match('  1  \n  2  \n', '1\n2'))
+        self.assertTrue(vl.outputs_match('1 \r\n2\r\n', '1\n2'))  # per-line strip removes the CR
+        self.assertEqual(vl.normalize_output(b' a \n b \n\n'), 'a\nb')
+
+    def test_non_finite_numbers_fail_closed_unless_identical_text(self):
+        for a, b in (('NaN', 'nan'), ('NaN', 'NaN '), ('sNaN', '1'), ('Infinity', 'inf'), ('-Infinity', '-inf'),
+                     ('1 NaN', '1 nan'), ('Infinity', '1')):
+            with self.subTest(a=a, b=b):
+                if a.strip() == b.strip():
+                    continue
+                self.assertFalse(vl.outputs_match(a, b))
+        self.assertTrue(vl.outputs_match('NaN', 'NaN'))  # identical stripped text: the judge's exact-match branch
+        self.assertTrue(vl.outputs_match('sNaN\n', 'sNaN'))
+        self.assertFalse(vl.outputs_match('sNaN', 'sNaN2'))
+        self.assertIsNone(vl._line_decimals('1 NaN'))
+        self.assertIsNone(vl._line_decimals('Infinity'))
+        self.assertIsNone(vl._line_decimals('sNaN'))
+        from decimal import Decimal
+        self.assertEqual(vl._line_decimals('1.50 007'), [Decimal('1.5'), Decimal('7')])
+
+    def test_leading_zero_digit_strings_follow_the_judge(self):
+        # A digit-string answer "007" and "7" are the same Decimal, hence AC in the judge; V2 must agree with the judge.
+        self.assertTrue(vl.outputs_match('007', '7'))
+        self.assertTrue(vl.outputs_match('0007\n0010', '7\n10'))
+        # A non-numeric token on the line disables the fallback entirely.
+        self.assertFalse(vl.outputs_match('007 a', '7 a'))
+        self.assertTrue(vl.outputs_match('a007', 'a007'))
+
+    def test_sandbox_driver_comparison_matches_host_comparison(self):
+        from decimal import Decimal, InvalidOperation
+
+        driver = vl._SANDBOX_DRIVER
+        block = driver[driver.index('def norm_out'):driver.index('def run_one')]
+        namespace = {'Decimal': Decimal, 'InvalidOperation': InvalidOperation}
+        exec(compile(block, '<sandbox-driver>', 'exec'), namespace)
+        for a, b in self.PAIRS:
+            with self.subTest(a=a, b=b):
+                self.assertEqual(namespace['out_match'](a.encode(), b.encode()), vl.outputs_match(a, b))
+
+
+class V1LargeLiteralAndArrayValueTest(unittest.TestCase):
+    def test_large_literal_array_value_range_and_while_shrink(self):
+        cases = (
+            ("for i in range(10**7):\n    pass\n", True),
+            ("for i in range(10000000):\n    pass\n", True),
+            ("a = list(map(int, input().split()))\nmax_val = max(a)\nfor i in range(max_val):\n    pass\n", True),
+            ("n = int(input())\nwhile n:\n    n -= 1\n", True),
+            ("n = int(input())\nwhile n:\n    n //= 2\n", False),
+            ("n = int(input())\nwhile n > 0:\n    n >>= 1\n", False),
+            ("s = set()\ns = list(input())\nfor x in s:\n    print(x in s)\n", True),
+            ("d = {}\nfor x in input().split():\n    print(x in d)\n", False),
+            ("from collections import deque\nq = deque()\nfor x in input().split():\n    print(x in q)\n", True),
+        )
+        for code, expected in cases:
+            with self.subTest(code=code):
+                self.assertEqual(vl.evaluate_static_complexity_risk(code, STMT_N_ARRAY).should_trigger, expected)
+
+    def test_large_range_pattern_and_parsed_constraints_are_reported(self):
+        risk = vl.evaluate_static_complexity_risk("for i in range(10**7):\n    pass\n", STMT_N_ARRAY)
+        self.assertIn('large_range', risk.patterns)
+        self.assertIn('single_loop_over_large_bound', risk.reasons)
+        self.assertIsInstance(risk.parsed_constraints, dict)
+        self.assertGreaterEqual(max(risk.parsed_constraints.values()), 10 ** 5)
+
+    def test_small_scale_statements_do_not_trigger_on_literal_loops(self):
+        self.assertFalse(vl.evaluate_static_complexity_risk("for i in range(10**7):\n    pass\n", STMT_ABC388_B).triggered)
+
+    def test_constraints_only_parsing_never_reads_sample_output(self):
+        # abc388_b's Sample Output contains 10400; the trigger scale must come from Constraints only (N, D <= 100).
+        risk = vl.evaluate_static_complexity_risk(CODE_NESTED, STMT_ABC388_B)
+        self.assertFalse(risk.scale_large)
+        self.assertFalse(risk.triggered)
+        self.assertLess(risk.max_constraint, 10 ** 4)
+
+    def test_memo_table_recursion_is_not_flagged_but_naive_recursion_is(self):
+        memo = ("m = {}\ndef f(x):\n    if x in m:\n        return m[x]\n    r = 1 if x <= 1 else f(x - 1) + f(x - 2)\n"
+                "    m[x] = r\n    return r\nprint(f(int(input())))\n")
+        self.assertNotIn('unmemoized_recursion', vl.evaluate_static_complexity_risk(memo, STMT_N_ARRAY).patterns)
+        self.assertIn('unmemoized_recursion', vl.evaluate_static_complexity_risk(CODE_UNMEMO_REC, STMT_N_ARRAY).patterns)
+
+
+class Tier2OrderAndClockTest(unittest.TestCase):
+    TLE = staticmethod(lambda cands, inps, **kw: {
+        'ok': False, 'status': 'timeout', 'exec_seconds': 2.01, 'max_case_exec_seconds': 2.01,
+        'container_overhead_seconds': 0.3, 'outer_wall_seconds': 2.31,
+        'runs': [{'name': 'stress_dense', 'status': 'timeout', 'exec_seconds': 2.01}], 'error': None})
+    FAST = staticmethod(lambda cands, inps, **kw: {
+        'ok': True, 'status': 'passed', 'exec_seconds': 0.05, 'max_case_exec_seconds': 0.02,
+        'container_overhead_seconds': 0.2, 'outer_wall_seconds': 0.25, 'runs': [], 'error': None})
+
+    def test_v1_runs_before_v2_grammar_rejection(self):
+        calls = []
+        for stmt, label, sandboxed in ((STMT_MULTI_ANSWER, 'v1_failed:timing_timeout', True),
+                                       (STMT_UNSUPPORTED_PROSE, 'v1_failed:unsupported_grammar', False)):
+            with self.subTest(stmt=stmt[:30], v1='tle'):
+                res = vl.run_tier2_diff_verification(
+                    CODE_NESTED, stmt, attempt2_runner=lambda seed: calls.append(seed),
+                    stage=_clean_stage(tokens=700, source=CODE_NESTED.encode()), sandbox_runner=self.TLE)
+                self.assertEqual(res['decision'], 'escalate')
+                self.assertEqual(res['reason'], label)  # V1 labels it; never a bare V2 `unsupported_grammar`
+                self.assertTrue(res['reason'].startswith('v1_failed:'))
+                self.assertEqual(res['v1']['sandbox_ran'], sandboxed)
+                self.assertFalse(res['attempt2_ran'])
+                if sandboxed:
+                    self.assertEqual(res['v1']['reason'], 'timing_timeout')
+                    self.assertGreater(res['exec_seconds'], 2.0)
+        self.assertEqual(calls, [])
+
+    def test_unsupported_grammar_after_v1_pass_is_zero_gpu(self):
+        calls = []
+        res = vl.run_tier2_diff_verification(
+            CODE_NESTED, STMT_MULTI_ANSWER, attempt2_runner=lambda seed: calls.append(seed),
+            stage=_clean_stage(tokens=700, source=CODE_NESTED.encode()), sandbox_runner=self.FAST)
+        self.assertEqual(res['reason'], 'unsupported_grammar')
+        self.assertEqual(res['v1']['decision'], 'accept')
+        self.assertTrue(res['v1']['sandbox_ran'])
+        self.assertEqual(res['grammar_supported'], False)
+        self.assertEqual(calls, [])
+
+    def test_untriggered_v1_still_gets_grammar_rejection_without_sandbox(self):
+        def boom(*a, **k):
+            raise AssertionError('sandbox must not run for a clean candidate')
+
+        res = vl.run_tier2_diff_verification(
+            CODE_LINEAR, STMT_MULTI_ANSWER, attempt2_runner=lambda s: self.fail('no attempt 2'),
+            stage=_clean_stage(tokens=700, source=CODE_LINEAR.encode()), sandbox_runner=boom)
+        self.assertEqual(res['reason'], 'unsupported_grammar')
+        self.assertEqual(res['v1']['reason'], 'not_triggered')
+
+    def test_primary_caps_and_exact_submitted_bytes_precede_ollama(self):
+        for overrides, reason in (({'actions': 4}, 'action_limit'), ({'elapsed_seconds': 45.01}, 'local_deadline'),
+                                  ({'truncated': True}, 'truncation'), ({'error_category': 'x'}, 'local_error')):
+            with self.subTest(reason=reason):
+                source = CODE_LINEAR.encode()
+                with patch.object(vl, 'run_sandbox_batch') as sandbox:
+                    res = vl.run_tier2_diff_verification(
+                        source, STMT_SINGLE_INT, stage=_clean_stage(source=source, **overrides),
+                        attempt2_runner=lambda _: self.fail('unexpected Attempt 2'))
+                self.assertEqual(res['reason'], f'not_tier2_eligible:{reason}')
+                sandbox.assert_not_called()
+        with patch.object(vl, 'run_sandbox_batch') as sandbox:
+            res = vl.run_tier2_diff_verification(
+                CODE_LINEAR.encode(), STMT_SINGLE_INT, stage=_clean_stage(source=b'print(1)\n'),
+                attempt2_runner=lambda _: self.fail('unexpected Attempt 2'))
+        self.assertEqual(res['reason'], 'not_tier2_eligible:submission_hash_mismatch')
+        sandbox.assert_not_called()
+
+    def _a2(self, **overrides):
+        source = b'print(int(input()) * 2)\n'
+        return {'accepted': True, 'source': source, 'source_sha256': sha256_bytes(source), 'gpu_seconds': 4.7,
+                'wall_seconds': 31.0, 'coding_seconds': 4.9, 'outer_wall_seconds': 31.0, 'actions': 2,
+                'repairs': 0, 'first_reply_tokens': 410} | overrides
+
+    def _match8(self):
+        return lambda cands, inps, **kw: {
+            'ok': True, 'status': 'passed', 'exec_seconds': 0.2, 'max_case_exec_seconds': 0.03,
+            'container_overhead_seconds': 0.2, 'outer_wall_seconds': 0.4, 'inner_wall_seconds': 0.2,
+            'diff_matches': 8, 'diff_total': 8, 'runs': [], 'error': None}
+
+    def test_fast_attempt2_survives_container_latency_under_the_coding_clock(self):
+        # abc357_d shape: 4.7 s of GPU work, 4.9 s coding clock, but 31 s outer wall because of Docker start-up.
+        res = vl.run_tier2_diff_verification(
+            CODE_LINEAR, STMT_SINGLE_INT, attempt2_runner=lambda s: self._a2(),
+            stage=_clean_stage(tokens=600, source=CODE_LINEAR.encode()), sandbox_runner=self._match8())
+        self.assertEqual(res['decision'], 'accept')
+        self.assertAlmostEqual(res['attempt2_coding_s'], 4.9)
+        self.assertAlmostEqual(res['attempt2_outer_wall_s'], 31.0)
+        self.assertAlmostEqual(res['attempt2_gpu_s'], 4.7)
+
+    def test_coding_clock_and_outer_cap_are_enforced_separately(self):
+        for override, reason in (({'coding_seconds': 15.01}, 'coding_clock_limit'),
+                                 ({'outer_wall_seconds': 45.01, 'wall_seconds': 45.01}, 'outer_wall_limit'),
+                                 ({'first_reply_tokens': 1025}, 'attempt_limits'), ({'actions': 4}, 'attempt_limits'),
+                                 ({'source_sha256': 'f' * 64}, 'submission_hash_mismatch')):
+            with self.subTest(reason=reason):
+                res = vl.run_tier2_diff_verification(
+                    CODE_LINEAR, STMT_SINGLE_INT, attempt2_runner=lambda s: self._a2(**override),
+                    stage=_clean_stage(tokens=600, source=CODE_LINEAR.encode()), sandbox_runner=self._match8())
+                self.assertEqual(res['reason'], f'attempt2_rejected:{reason}')
+                self.assertEqual(res['decision'], 'escalate')
+        self.assertEqual(vl.ATTEMPT2_LIMITS['max_seconds'], 15.0)
+        self.assertEqual(vl.ATTEMPT2_LIMITS['outer_wall_seconds'], 45.0)
+        res = vl.run_tier2_diff_verification(
+            CODE_LINEAR, STMT_SINGLE_INT, attempt2_runner=lambda s: self._a2(coding_seconds=15.0, outer_wall_seconds=45.0),
+            stage=_clean_stage(tokens=600, source=CODE_LINEAR.encode()), sandbox_runner=self._match8())
+        self.assertEqual(res['decision'], 'accept')  # inclusive limits
+
+
+def _policy_caps_documented():
+    return policies.OUTER_WALL_CAPS
+
+
+class CodingClockPolicyConstantsTest(unittest.TestCase):
+    def test_outer_caps_match_the_plan_and_sit_outside_hashed_definitions(self):
+        caps = policies.OUTER_WALL_CAPS
+        self.assertEqual((caps['attempt2']['coding_seconds'], caps['attempt2']['outer_wall_seconds']), (15.0, 45.0))
+        self.assertEqual((caps['g3_assisted']['coding_seconds'], caps['g3_assisted']['outer_wall_seconds']), (30.0, 60.0))
+        self.assertEqual((caps['repair']['coding_seconds'], caps['repair']['outer_wall_seconds']), (45.0, 75.0))
+        d = policies.H2_POLICY_DEFINITIONS['H-AR-Verify-Gated']
+        self.assertEqual(d['verification']['v2_tier2_diff']['attempt2_max_seconds'], 15.0)
+        self.assertEqual(d['reasoning_assist']['g3_assisted_max_seconds'], 30.0)
+        self.assertEqual(d['reasoning_assist']['repair_max_seconds'], 45.0)
 
 
 if __name__ == '__main__':

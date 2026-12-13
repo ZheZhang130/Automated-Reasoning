@@ -40,8 +40,21 @@ SKIP = MappingProxyType({'max_chars': 600, 'sample_marker': 'Sample Input', 'str
 H2_MODES = ('H-P-Stress', 'H-P-Verify', 'H-P-AST')
 H2_EA_MODES = ('H-P-EA', 'H-P-Stress-EA', 'H-P-Verify-EA')
 H2_HAR_MODES = ('H-AR-Verify', 'H-AR-Verify-Gated')
-H2_ALL_MODES = (*H2_MODES, *H2_EA_MODES, *H2_HAR_MODES)
+H2_STRICT_MODES = ('H-P-Strict',)
+H2_ZERO_API_MODES = ('h2-probe', 'R0')
+H2_ALL_MODES = (*H2_MODES, *H2_EA_MODES, *H2_HAR_MODES, *H2_STRICT_MODES, *H2_ZERO_API_MODES)
 MODES = ('local-probe', 'H-R', 'H-P', 'B-live', *H2_ALL_MODES)
+PROBE_MODES = ('local-probe', 'h2-probe')
+# Modes that must never touch a frontier transport or a paid ledger (enforced fail-closed in runner_h).
+ZERO_API_MODES = ('local-probe', *H2_ZERO_API_MODES)
+
+# Local coding clock (Ollama/agent time, excludes Docker startup) vs. outer wall-clock safety cap per secondary
+# attempt. These constants sit outside the hashed policy definitions so frozen policy digests stay invariant.
+OUTER_WALL_CAPS = MappingProxyType({
+    'attempt2': {'coding_seconds': 15.0, 'outer_wall_seconds': 45.0},
+    'g3_assisted': {'coding_seconds': 30.0, 'outer_wall_seconds': 60.0},
+    'repair': {'coding_seconds': 45.0, 'outer_wall_seconds': 75.0},
+})
 
 
 def _freeze(value):
@@ -88,6 +101,9 @@ H2_LOCAL_CUTS = MappingProxyType({
     'H-AR-Verify-Gated': _H2_VERIFY_CUT,
     'H-AR-Repair': LocalCut(45.0, 4, None, clean_first_pass=False, require_submission=True),
     'H-AR-Attempt2-Assisted': LocalCut(30.0, 4, None, clean_first_pass=False, require_submission=False),
+    'H-P-Strict': LOCAL_CUTS['H-R-Strict'],
+    'h2-probe': LocalCut(60.0, 6),
+    'R0': _H2_VERIFY_CUT,
 })
 _H2_V1 = {
     'kind': 'conditional_sandboxed_timing', 'image': 'python:3.11-slim-bookworm', 'memory': '1g',
@@ -100,6 +116,14 @@ _H2_V2 = {
     'attempt2_max_actions': 3, 'attempt2_max_seconds': 15.0, 'attempt2_max_first_tokens': 1024,
     'attempt2_max_repairs': 0, 'diff_inputs': 8, 'diff_cap_seconds': 5.0,
     'exclude_container_startup': True, 'require_v1_pass': True, 'fail_closed': True,
+}
+_H2_R0 = {
+    'arm': 'R0', 'comparator_for': 'H-AR-Verify-Gated', 'zero_api': True, 'frontier_assist': False,
+    'triggers': ('T1-V1', 'T1-V2', 'T2'), 'repair_semantics': 'checkpoint_reopen',
+    'repair_max_actions': 4, 'repair_max_repair_groups': 1, 'repair_max_seconds': 45.0,
+    'post_repair_gates': ('G1', 'G2', 'G3', 'G4'), 'har_g3_mode': 'assisted_diff',
+    'g3_seed_offset': 20011, 'g3_assisted_max_actions': 4, 'g3_assisted_max_seconds': 30.0,
+    'total_added_local_budget_s': 80.0, 'fail_closed': True,
 }
 _H2_AST = {
     'kind': 'unconditional_ast_nested_loop_veto', 'min_loop_depth': 2,
@@ -144,6 +168,16 @@ H2_POLICY_DEFINITIONS = MappingProxyType({name: _freeze({'schema': 'csc2108-h2-p
                                          'stage1_early_abort': True, 'stage1_turn1_num_predict': 1025,
                                          'enable_reasoning_assist': True, 'har_value_gate_enabled': True,
                                          'reasoning_assist': _H2_HAR},
+        'H-P-Strict': _CASCADE | {'parent': 'H-P', 'local': _LOCAL | vars(LOCAL_CUTS['H-R-Strict']),
+                                  'frontier_guard': GUARD, 'frontier_guard_mode': 'active'},
+        'h2-probe': {'local': _LOCAL | {'max_actions': 6, 'max_seconds': 60.0},
+                     'save_every_public_pass': True, 'zero_api': True, 'stage1_early_abort': True,
+                     'stage1_turn1_num_predict': 1025, 'parent': 'local-probe',
+                     'checkpoint': 'stage1-checkpoint-v1'},
+        'R0': {'local': _LOCAL | vars(_H2_VERIFY_CUT), 'parent': 'H-P-Verify-EA', 'zero_api': True,
+               'verification': {'v1_timing': _H2_V1, 'v2_tier2_diff': _H2_V2},
+               'stage1_early_abort': True, 'stage1_turn1_num_predict': 1025,
+               'stage1_telemetry': True, 'enable_reasoning_assist': False, 'r0_repair': _H2_R0},
     }.items()})
 
 
@@ -184,8 +218,33 @@ def har_g3_mode(mode):
     return har.get('har_g3_mode')
 
 
+def is_r0_mode(mode):
+    return mode in H2_POLICY_DEFINITIONS and bool(H2_POLICY_DEFINITIONS[mode].get('r0_repair'))
+
+
+def stage1_telemetry(mode):
+    """Whether Stage 1 records the T2/H-AR checkpoint telemetry (writes, first-failure evidence)."""
+    if mode in H2_POLICY_DEFINITIONS:
+        definition = H2_POLICY_DEFINITIONS[mode]
+        return bool(definition.get('enable_reasoning_assist') or definition.get('stage1_telemetry')
+                    or mode in PROBE_MODES)
+    return False
+
+
+def zero_api(mode):
+    """True when the mode is a `$0` API mode that must fail closed on any frontier or ledger contact."""
+    if mode in ZERO_API_MODES:
+        return True
+    store = POLICY_DEFINITIONS if mode in POLICY_DEFINITIONS else H2_POLICY_DEFINITIONS
+    definition = store.get(mode)
+    return bool(definition and (definition.get('zero_api') or (definition.get('local') or {}).get('zero_api')))
+
+
 def has_frontier_guard(mode):
-    return mode in ('H-P', 'B-live', *H2_ALL_MODES)
+    """Active or passive frontier guard, read from the definition rather than mode-list membership."""
+    store = POLICY_DEFINITIONS if mode in POLICY_DEFINITIONS else H2_POLICY_DEFINITIONS
+    definition = store.get(mode)
+    return bool(definition and definition.get('frontier_guard'))
 
 
 def policy_definition(name):
@@ -297,7 +356,7 @@ def frontier_guard(frontier_calls, frontier_actions, public_checks, snapshot):
 
 def evaluate_local_policy_cut(probe_record, policy_name):
     """Apply a registered cut to the recorded trajectory and return its exact snapshot binding."""
-    cut = LOCAL_CUTS[policy_name]
+    cut = LOCAL_CUTS[policy_name] if policy_name in LOCAL_CUTS else H2_LOCAL_CUTS[policy_name]
     stage = probe_record.get('local', probe_record)
     if cut.require_submission:
         accepted, reason = local_acceptance(stage, policy_name)
@@ -306,10 +365,17 @@ def evaluate_local_policy_cut(probe_record, policy_name):
         return _cut_result(check if accepted else None, reason)
 
     prefix = {'truncations': 0, 'format_errors': 0, 'public_failures': 0, 'public_hash_mismatches': 0}
-    for turn in stage.get('turns', ()):
+    turns = list(stage.get('turns', ()))
+    first = turns[0] if turns else {}
+    first_tokens = token_count(stage.get('first_reply_tokens'))
+    if first_tokens is None:
+        first_tokens = token_count(first.get('completion_tokens'))
+    for index, turn in enumerate(turns):
         check = turn.get('public_check_result')
+        # `first_reply_tokens`/`turns` let the first-completion cap bind on prefixes (None only if truly missing).
         prefix.update(actions=turn.get('actions_used', 0), repairs=turn.get('repairs', 0),
-                      elapsed_seconds=turn.get('elapsed_seconds_end'))
+                      elapsed_seconds=turn.get('elapsed_seconds_end'), first_reply_tokens=first_tokens,
+                      turns=turns[:index + 1])
         prefix['truncations'] += turn.get('finish_reason') == 'length'
         prefix['format_errors'] += bool(turn.get('is_format_error'))
         prefix['public_failures'] += bool(check and check.get('authoritative') and not public_pass(check))
