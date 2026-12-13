@@ -137,10 +137,12 @@ class H1Ledger(providers.Ledger):
     def spent_conservative(self):
         return math.fsum(_charged_conservative(row) for row in self.data['requests'])
 
-    def _find(self, binding, key):
+    def _find(self, binding, key, slot=None):
         for row in self.data['requests']:
             if not isinstance(row, dict):
                 raise LedgerRefusal('Invalid H1 request row')
+            if slot is not None and row.get('request_slot') == slot and row.get('resume_key') != key:
+                raise LedgerRefusal('H1 request slot is already bound to a different request')
             if row.get('resume_key') == key:
                 if row.get('cache_binding') != binding:
                     raise LedgerRefusal('H1 cache binding mismatch')
@@ -151,14 +153,14 @@ class H1Ledger(providers.Ledger):
                 return row
         return None
 
-    def cached(self, binding, key):
+    def cached(self, binding, key, slot=None):
         with self._locked():
-            return self._find(binding, key)
+            return self._find(binding, key, slot)
 
     def reserve_or_replay(self, entry):
         """Atomically claim a new request or return its prior row, including a pending claim."""
         with self._locked():
-            replay = self._find(entry['cache_binding'], entry['resume_key'])
+            replay = self._find(entry['cache_binding'], entry['resume_key'], entry.get('request_slot'))
             if replay is not None:
                 return replay
             cap = self.data['max_requests']
@@ -206,7 +208,7 @@ def _receipt(row, *, cache_hit):
 
 
 def api_chat(*, messages, entry, identity, study=None, max_completion_tokens, timeout,
-             effort='medium', transport=None):
+             effort='medium', transport=None, remaining_timeout=None):
     """Issue one pinned chat request or replay its ledger row. Reserved failures are never retried."""
     if not _valid_cap(max_completion_tokens, MAX_COMPLETION_TOKENS, (int,)) or effort != 'medium':
         raise LedgerRefusal('Invalid H1 completion cap or reasoning effort')
@@ -218,7 +220,7 @@ def api_chat(*, messages, entry, identity, study=None, max_completion_tokens, ti
                'transport': 'scripted' if transport is not None else 'openai-api'}
     key = canonical_hash(binding)
     ledger = H1Ledger(study)
-    cached = ledger.cached(binding, key)
+    cached = ledger.cached(binding, key, entry.get('request_slot'))
     if cached is not None:
         return _receipt(cached, cache_hit=True)
 
@@ -242,8 +244,9 @@ def api_chat(*, messages, entry, identity, study=None, max_completion_tokens, ti
     started = time.monotonic()
     result = {'started_utc': utc_now()}
     try:
-        payload, request_id, status = (transport(body, timeout) if transport is not None
-                                       else _live_transport(body, timeout, config))
+        request_timeout = min(timeout, remaining_timeout) if remaining_timeout is not None else timeout
+        payload, request_id, status = (transport(body, request_timeout) if transport is not None
+                                       else _live_transport(body, request_timeout, config))
         result.update(request_id=request_id, http_status=status)
         if isinstance(payload, bytes):
             payload = json.loads(payload)

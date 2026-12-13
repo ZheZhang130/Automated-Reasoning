@@ -1,0 +1,206 @@
+"""Pre-registered H1 definitions and outcome-blind decision functions."""
+import hashlib
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
+
+from guided_agent.common import ACTIONS, MODEL, PROFILE, REPAIRS, SECONDS
+from local_agent.cli import prompt_hash
+
+
+@dataclass(frozen=True)
+class LocalCut:
+    max_seconds: float
+    max_actions: int | None = None
+    max_first_tokens: int | None = None
+    max_code_lines: int | None = None
+    clean_first_pass: bool = False
+    require_submission: bool = False
+
+
+LOCAL_CUTS = MappingProxyType({
+    'H-R': LocalCut(45.0, 3, 512, clean_first_pass=True, require_submission=True),
+    'H-R-Strict': LocalCut(30.0, 3, 320, 45, clean_first_pass=True, require_submission=True),
+    'H-R30': LocalCut(30.0),
+    'H-R-Clean30': LocalCut(30.0, 3, clean_first_pass=True),
+})
+FRONTIER = MappingProxyType({
+    'engine': 'frozen-v6', 'prompt': 'A', 'system_prompt_sha256': prompt_hash(),
+    'model': 'gpt-6.2-sol', 'effort': 'medium', 'max_completion_tokens': 8000,
+    'timeout': 180, 'max_requests': 28, 'workspace': 'fresh', 'history': 'empty',
+})
+AGGREGATE = MappingProxyType({'actions': ACTIONS, 'repairs': REPAIRS, 'coding_seconds': SECONDS})
+GUARD = MappingProxyType({
+    'action': 2, 'calls': 2, 'finish_reason': 'stop', 'max_first_completion_tokens': 1024,
+    'first_authoritative_check': True, 'all_cases_passed': True, 'exact_judged_bytes': True,
+})
+PROBE = MappingProxyType({'max_actions': 6, 'max_seconds': 90.0})
+SKIP = MappingProxyType({'max_chars': 600, 'sample_marker': 'Sample Input', 'strip_title_line': True})
+MODES = ('local-probe', 'H-R', 'H-P', 'B-live')
+
+
+def _freeze(value):
+    if isinstance(value, dict):
+        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
+    return value
+
+
+def _plain(value):
+    if isinstance(value, Mapping):
+        return {key: _plain(item) for key, item in value.items()}
+    return value
+
+
+_LOCAL = {'engine': 'frozen-v6', 'model': MODEL, 'profile': PROFILE, 'prompt': 'A',
+          'system_prompt_sha256': FRONTIER['system_prompt_sha256'], 'upfront_plan': False}
+_CASCADE = {'local': _LOCAL | vars(LOCAL_CUTS['H-R']), 'frontier': FRONTIER, 'aggregate': AGGREGATE,
+            'early_escalation': ('first_completion_over_limit_or_missing', 'truncation', 'format_error',
+                                 'public_failure', 'public_hash_mismatch', 'repair_started', 'deadline', 'action_limit'),
+            'local_acceptance': 'Submitted with an exact authoritative public pass'}
+POLICY_DEFINITIONS = MappingProxyType({name: _freeze({'schema': 'csc2108-h1-policy-v1', 'name': name} | data)
+    for name, data in {
+        'H-R': _CASCADE,
+        'H-P': _CASCADE | {'frontier_guard': GUARD, 'frontier_guard_mode': 'active'},
+        'B-live': {'frontier': FRONTIER, 'aggregate': AGGREGATE, 'frontier_guard': GUARD,
+                   'frontier_guard_mode': 'passive'},
+        'local-probe': {'local': _LOCAL | dict(PROBE), 'save_every_public_pass': True},
+        'H-R-Strict': {'cut': vars(LOCAL_CUTS['H-R-Strict']), 'parent': 'H-R'},
+        'H-R30': {'cut': vars(LOCAL_CUTS['H-R30'])},
+        'H-R-Clean30': {'cut': vars(LOCAL_CUTS['H-R-Clean30'])},
+        'H-P-Skip': {'skip_local_statement': SKIP},
+    }.items()})
+
+
+def policy_definition(name):
+    """Return a serializable copy of the immutable definition."""
+    return _plain(POLICY_DEFINITIONS[name])
+
+
+def policy_sha256(name):
+    canonical = json.dumps(policy_definition(name), sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+
+
+def token_count(value):
+    return value if type(value) is int and value >= 0 else None
+
+
+def _within(value, limit):
+    return value is not None and 0 <= value <= limit
+
+
+def public_pass(check):
+    return bool(check and check.get('authoritative') is True and check.get('status') == 'passed'
+                and type(check.get('total')) is int and check['total'] > 0
+                and type(check.get('passed')) is int and check['passed'] == check['total']
+                and check.get('source_sha256'))
+
+
+def _cut_failure(stage, cut):
+    tokens = token_count(stage.get('first_reply_tokens'))
+    if cut.max_first_tokens is not None:
+        if tokens is None and (stage.get('turns') or stage.get('exit_status')):
+            return 'missing_first_completion_tokens'
+        if tokens is not None and tokens > cut.max_first_tokens:
+            return 'first_completion_tokens'
+    if stage.get('truncations', 0):
+        return 'truncation'
+    if cut.clean_first_pass:
+        for field, reason in (('format_errors', 'format_error'), ('public_failures', 'public_failure'),
+                              ('public_hash_mismatches', 'public_hash_mismatch'),
+                              ('repairs', 'repair_started')):
+            if stage.get(field, 0):
+                return reason
+    if not _within(stage.get('elapsed_seconds'), cut.max_seconds):
+        return 'local_deadline'
+    if cut.max_actions is not None and stage.get('actions', 0) > cut.max_actions:
+        return 'action_limit'
+    return None
+
+
+def local_acceptance(stage, policy_name='H-R'):
+    """Return (accepted, reason), using only observed local coding evidence."""
+    cut = LOCAL_CUTS[policy_name]
+    reason = _cut_failure(stage, cut)
+    if reason:
+        return False, reason
+    if stage.get('exit_status') != 'Submitted':
+        return False, 'not_submitted'
+    digest = stage.get('submission_sha256')
+    matched = next((check for check in stage.get('public_checks', ())
+                    if public_pass(check) and digest == check['source_sha256']), None)
+    if matched is None:
+        return False, 'no_exact_public_pass'
+    if cut.max_code_lines is not None and not _within(matched.get('code_lines'), cut.max_code_lines):
+        return False, 'code_lines'
+    return True, 'accepted'
+
+
+def local_early_escalation(stage):
+    """Return the H-R/H-P reason immediately after a local turn, if any."""
+    cut = LOCAL_CUTS['H-R']
+    reason = _cut_failure(stage, cut)
+    if reason:
+        return reason
+    if stage.get('exit_status') == 'Submitted':
+        accepted, reason = local_acceptance(stage)
+        return None if accepted else reason
+    if stage.get('actions', 0) >= cut.max_actions:
+        return 'action_limit'
+    return None
+
+
+def frontier_guard(frontier_calls, frontier_actions, public_checks, snapshot):
+    """Whether action 2 is the first authoritative pass of the exact judged bytes."""
+    if not (len(frontier_calls) == GUARD['calls'] == frontier_actions == GUARD['action']):
+        return False
+    if any(call.get('state') != 'completed' or call.get('finish_reason') != GUARD['finish_reason']
+           for call in frontier_calls):
+        return False
+    first_tokens = token_count((frontier_calls[0].get('usage') or {}).get('completion_tokens'))
+    if not _within(first_tokens, GUARD['max_first_completion_tokens']):
+        return False
+    first_check = next((check for check in public_checks if check.get('authoritative') is True), None)
+    return bool(public_pass(first_check) and first_check.get('action_index') == GUARD['action']
+                and snapshot and hashlib.sha256(snapshot).hexdigest() == first_check['source_sha256'])
+
+
+def evaluate_local_policy_cut(probe_record, policy_name):
+    """Apply a registered cut to the recorded trajectory and return its exact snapshot binding."""
+    cut = LOCAL_CUTS[policy_name]
+    stage = probe_record.get('local', probe_record)
+    if cut.require_submission:
+        accepted, reason = local_acceptance(stage, policy_name)
+        check = next((item for item in stage.get('public_checks', ())
+                      if public_pass(item) and item['source_sha256'] == stage.get('submission_sha256')), None)
+        return _cut_result(check if accepted else None, reason)
+
+    prefix = {'truncations': 0, 'format_errors': 0, 'public_failures': 0, 'public_hash_mismatches': 0}
+    for turn in stage.get('turns', ()):
+        check = turn.get('public_check_result')
+        prefix.update(actions=turn.get('actions_used', 0), repairs=turn.get('repairs', 0),
+                      elapsed_seconds=turn.get('elapsed_seconds_end'))
+        prefix['truncations'] += turn.get('finish_reason') == 'length'
+        prefix['format_errors'] += bool(turn.get('is_format_error'))
+        prefix['public_failures'] += bool(check and check.get('authoritative') and not public_pass(check))
+        prefix['public_hash_mismatches'] += bool(check and not check.get('authoritative'))
+        reason = _cut_failure(prefix, cut)
+        if reason:
+            return _cut_result(None, reason)
+        if public_pass(check):
+            return _cut_result(check, 'accepted')
+    return _cut_result(None, 'no_public_pass')
+
+
+def _cut_result(check, reason):
+    return {'accepted': check is not None, 'reason': reason,
+            'snapshot': check.get('snapshot') if check else None,
+            'source_sha256': check.get('source_sha256') if check else None}
+
+
+def should_skip_local_statement(statement_text, max_chars=SKIP['max_chars']):
+    """Count Unicode characters between the title line and the first sample input."""
+    body = statement_text.split('\n', 1)[-1] if '\n' in statement_text else ''
+    text, marker, _ = body.partition(SKIP['sample_marker'])
+    return not marker or len(text.strip()) > max_chars
