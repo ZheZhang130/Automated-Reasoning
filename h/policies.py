@@ -37,7 +37,11 @@ GUARD = MappingProxyType({
 })
 PROBE = MappingProxyType({'max_actions': 6, 'max_seconds': 90.0})
 SKIP = MappingProxyType({'max_chars': 600, 'sample_marker': 'Sample Input', 'strip_title_line': True})
-MODES = ('local-probe', 'H-R', 'H-P', 'B-live')
+H2_MODES = ('H-P-Stress', 'H-P-Verify', 'H-P-AST')
+H2_EA_MODES = ('H-P-EA', 'H-P-Stress-EA', 'H-P-Verify-EA')
+H2_HAR_MODES = ('H-AR-Verify', 'H-AR-Verify-Gated')
+H2_ALL_MODES = (*H2_MODES, *H2_EA_MODES, *H2_HAR_MODES)
+MODES = ('local-probe', 'H-R', 'H-P', 'B-live', *H2_ALL_MODES)
 
 
 def _freeze(value):
@@ -71,10 +75,123 @@ POLICY_DEFINITIONS = MappingProxyType({name: _freeze({'schema': 'csc2108-h1-poli
         'H-P-Skip': {'skip_local_statement': SKIP},
     }.items()})
 
+_H2_VERIFY_CUT = LocalCut(45.0, 3, 1024, clean_first_pass=True, require_submission=True)
+H2_LOCAL_CUTS = MappingProxyType({
+    'H-P-Stress': LOCAL_CUTS['H-R'],
+    'H-P-AST': LOCAL_CUTS['H-R'],
+    'H-P-Verify': _H2_VERIFY_CUT,
+    'H2-Attempt2': LocalCut(15.0, 3, 1024, clean_first_pass=True, require_submission=False),
+    'H-P-EA': LOCAL_CUTS['H-R'],
+    'H-P-Stress-EA': LOCAL_CUTS['H-R'],
+    'H-P-Verify-EA': _H2_VERIFY_CUT,
+    'H-AR-Verify': _H2_VERIFY_CUT,
+    'H-AR-Verify-Gated': _H2_VERIFY_CUT,
+    'H-AR-Repair': LocalCut(45.0, 4, None, clean_first_pass=False, require_submission=True),
+    'H-AR-Attempt2-Assisted': LocalCut(30.0, 4, None, clean_first_pass=False, require_submission=False),
+})
+_H2_V1 = {
+    'kind': 'conditional_sandboxed_timing', 'image': 'python:3.11-slim-bookworm', 'memory': '1g',
+    'network': 'none', 'cap_seconds': 2.0, 'exclude_container_startup': True,
+    'trigger': 'broad_static_complexity_risk', 'fail_closed': True,
+}
+_H2_V2 = {
+    'kind': 'bounded_tier2_differential', 'token_range': (513, 1024), 'require_clean': True,
+    'check_grammar_before_ollama': True, 'attempt2_seed_offset': 10007,
+    'attempt2_max_actions': 3, 'attempt2_max_seconds': 15.0, 'attempt2_max_first_tokens': 1024,
+    'attempt2_max_repairs': 0, 'diff_inputs': 8, 'diff_cap_seconds': 5.0,
+    'exclude_container_startup': True, 'require_v1_pass': True, 'fail_closed': True,
+}
+_H2_AST = {
+    'kind': 'unconditional_ast_nested_loop_veto', 'min_loop_depth': 2,
+    'min_constraint_log10': 4.0, 'constraints_only': True, 'fail_closed': True,
+}
+_H2_HAR = {
+    'arm': 'H-AR', 'prompt_id': 'h-ar-v2', 'validator_version': 'h-ar-v2', 'effort': 'low',
+    'max_completion_tokens': 400, 'timeout_s': 60, 'input_cap_chars': 9000, 'one_call_per_cell': True,
+    'no_retry': True, 'triggers': ('T1-V1', 'T1-V2', 'T2'), 'value_gate_min_statement_chars': 950,
+    'repair_max_actions': 4, 'repair_max_repair_groups': 1, 'repair_max_seconds': 45.0,
+    'post_repair_gates': ('G1', 'G2', 'G3', 'G4'), 'har_g3_mode': 'assisted_diff',
+    'g3_seed_offset': 20011, 'g3_assisted_max_actions': 4, 'g3_assisted_max_seconds': 30.0,
+    'total_added_local_budget_s': 80.0, 'fail_closed': True,
+}
+H2_POLICY_DEFINITIONS = MappingProxyType({name: _freeze({'schema': 'csc2108-h2-policy-v1', 'name': name} | data)
+    for name, data in {
+        'H-P-Stress': _CASCADE | {'parent': 'H-P', 'frontier_guard': GUARD, 'frontier_guard_mode': 'active',
+                                  'verification': {'v1_timing': _H2_V1}},
+        'H-P-Verify': _CASCADE | {'parent': 'H-P', 'local': _LOCAL | vars(_H2_VERIFY_CUT),
+                                  'frontier_guard': GUARD, 'frontier_guard_mode': 'active',
+                                  'verification': {'v1_timing': _H2_V1, 'v2_tier2_diff': _H2_V2}},
+        'H-P-AST': _CASCADE | {'parent': 'H-P', 'frontier_guard': GUARD, 'frontier_guard_mode': 'active',
+                               'verification': {'ast_veto': _H2_AST}},
+        'H-P-EA': _CASCADE | {'parent': 'H-P', 'frontier_guard': GUARD, 'frontier_guard_mode': 'active',
+                              'stage1_early_abort': True, 'stage1_turn1_num_predict': 513},
+        'H-P-Stress-EA': _CASCADE | {'parent': 'H-P-Stress', 'frontier_guard': GUARD, 'frontier_guard_mode': 'active',
+                                     'verification': {'v1_timing': _H2_V1},
+                                     'stage1_early_abort': True, 'stage1_turn1_num_predict': 513},
+        'H-P-Verify-EA': _CASCADE | {'parent': 'H-P-Verify', 'local': _LOCAL | vars(_H2_VERIFY_CUT),
+                                     'frontier_guard': GUARD, 'frontier_guard_mode': 'active',
+                                     'verification': {'v1_timing': _H2_V1, 'v2_tier2_diff': _H2_V2},
+                                     'stage1_early_abort': True, 'stage1_turn1_num_predict': 1025},
+        'H-AR-Verify': _CASCADE | {'parent': 'H-P-Verify-EA', 'local': _LOCAL | vars(_H2_VERIFY_CUT),
+                                   'frontier_guard': GUARD, 'frontier_guard_mode': 'active',
+                                   'verification': {'v1_timing': _H2_V1, 'v2_tier2_diff': _H2_V2},
+                                   'stage1_early_abort': True, 'stage1_turn1_num_predict': 1025,
+                                   'enable_reasoning_assist': True, 'har_value_gate_enabled': False,
+                                   'reasoning_assist': _H2_HAR},
+        'H-AR-Verify-Gated': _CASCADE | {'parent': 'H-P-Verify-EA', 'local': _LOCAL | vars(_H2_VERIFY_CUT),
+                                         'frontier_guard': GUARD, 'frontier_guard_mode': 'active',
+                                         'verification': {'v1_timing': _H2_V1, 'v2_tier2_diff': _H2_V2},
+                                         'stage1_early_abort': True, 'stage1_turn1_num_predict': 1025,
+                                         'enable_reasoning_assist': True, 'har_value_gate_enabled': True,
+                                         'reasoning_assist': _H2_HAR},
+    }.items()})
+
+
+def stage1_turn1_num_predict(mode):
+    """Return the Turn-1 Ollama num_predict cap when stage1_early_abort is enabled, else None."""
+    if mode not in POLICY_DEFINITIONS and mode not in H2_POLICY_DEFINITIONS:
+        return None
+    defn = policy_definition(mode)
+    return defn.get('stage1_turn1_num_predict') if defn.get('stage1_early_abort') else None
+
+
+def verification_kind(mode):
+    """Return the H2 Stage-1 verifier kind ('ast_veto' | 'v1_timing' | 'v2_verify') or None."""
+    if mode not in H2_POLICY_DEFINITIONS:
+        return None
+    verif = H2_POLICY_DEFINITIONS[mode].get('verification') or {}
+    if 'ast_veto' in verif:
+        return 'ast_veto'
+    if 'v2_tier2_diff' in verif:
+        return 'v2_verify'
+    if 'v1_timing' in verif:
+        return 'v1_timing'
+    return None
+
+
+def is_har_mode(mode):
+    return mode in H2_POLICY_DEFINITIONS and bool(H2_POLICY_DEFINITIONS[mode].get('enable_reasoning_assist'))
+
+
+def har_value_gate_enabled(mode):
+    return mode in H2_POLICY_DEFINITIONS and bool(H2_POLICY_DEFINITIONS[mode].get('har_value_gate_enabled'))
+
+
+def har_g3_mode(mode):
+    if mode not in H2_POLICY_DEFINITIONS:
+        return None
+    har = H2_POLICY_DEFINITIONS[mode].get('reasoning_assist') or {}
+    return har.get('har_g3_mode')
+
+
+def has_frontier_guard(mode):
+    return mode in ('H-P', 'B-live', *H2_ALL_MODES)
+
 
 def policy_definition(name):
     """Return a serializable copy of the immutable definition."""
-    return _plain(POLICY_DEFINITIONS[name])
+    store = POLICY_DEFINITIONS if name in POLICY_DEFINITIONS else H2_POLICY_DEFINITIONS
+    return _plain(store[name])
 
 
 def policy_sha256(name):
@@ -119,17 +236,29 @@ def _cut_failure(stage, cut):
     return None
 
 
+def local_cut(policy_name='H-R'):
+    if policy_name in LOCAL_CUTS:
+        return LOCAL_CUTS[policy_name]
+    if policy_name in H2_LOCAL_CUTS:
+        return H2_LOCAL_CUTS[policy_name]
+    return LOCAL_CUTS['H-R']
+
+
 def local_acceptance(stage, policy_name='H-R'):
     """Return (accepted, reason), using only observed local coding evidence."""
-    cut = LOCAL_CUTS[policy_name]
+    cut = local_cut(policy_name)
     reason = _cut_failure(stage, cut)
     if reason:
         return False, reason
-    if stage.get('exit_status') != 'Submitted':
+    if cut.require_submission and stage.get('exit_status') != 'Submitted':
         return False, 'not_submitted'
-    digest = stage.get('submission_sha256')
-    matched = next((check for check in stage.get('public_checks', ())
-                    if public_pass(check) and digest == check['source_sha256']), None)
+    if cut.require_submission:
+        digest = stage.get('submission_sha256')
+        matched = next((check for check in stage.get('public_checks', ())
+                        if public_pass(check) and digest == check['source_sha256']), None)
+    else:
+        matched = next((check for check in reversed(stage.get('public_checks', ()))
+                        if public_pass(check)), None)
     if matched is None:
         return False, 'no_exact_public_pass'
     if cut.max_code_lines is not None and not _within(matched.get('code_lines'), cut.max_code_lines):
@@ -137,14 +266,14 @@ def local_acceptance(stage, policy_name='H-R'):
     return True, 'accepted'
 
 
-def local_early_escalation(stage):
-    """Return the H-R/H-P reason immediately after a local turn, if any."""
-    cut = LOCAL_CUTS['H-R']
+def local_early_escalation(stage, policy_name='H-R'):
+    """Return the H-R/H-P/H2 reason immediately after a local turn, if any."""
+    cut = local_cut(policy_name)
     reason = _cut_failure(stage, cut)
     if reason:
         return reason
     if stage.get('exit_status') == 'Submitted':
-        accepted, reason = local_acceptance(stage)
+        accepted, reason = local_acceptance(stage, policy_name)
         return None if accepted else reason
     if stage.get('actions', 0) >= cut.max_actions:
         return 'action_limit'

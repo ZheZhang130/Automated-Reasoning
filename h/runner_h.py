@@ -1,9 +1,11 @@
 """Run H1 with the frozen A/B agent, or score recorded bytes offline."""
 import asyncio
 import contextlib
+import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -11,9 +13,9 @@ from pathlib import Path
 
 from evaluation.pricing import request_cost
 from guided_agent import backend
-from guided_agent.common import (MODEL, PROFILE, SEED, read_json, settings, sha256_bytes, utc_now, write_json)
+from guided_agent.common import (MODEL, PROFILE, SEED, read_json, settings, sha256_bytes, sha256_text, utc_now, write_json)
 
-from . import ledger_h, policies
+from . import ledger_h, policies, reasoning_assist, verify_local
 from .firewall import Firewall, FirewallError
 
 RECORD_SCHEMA = 'csc2108-h1-run-v1'
@@ -92,22 +94,56 @@ class HApiCoder:
         write_json(self.log_path, self.calls)
 
 
-def _accounting(local, frontier):
+def _accounting(local, frontier, har=None):
     calls = (frontier or {}).get('calls', ())
     billed = [call for call in calls if call.get('ledger_index') is not None]
     tokens = ('input_tokens', 'cached_input_tokens', 'output_tokens', 'reasoning_tokens')
     prices = ('standard_usd', 'cached_discounted_usd', 'conservative_usd', 'new_spend_usd')
-    return {
+    verif = (local or {}).get('verification') or {}
+    a2_gpu_s = float(verif.get('attempt2_gpu_s') or 0.0)
+    a2_turns = list(((verif.get('attempt2') or {}).get('stage') or {}).get('turns') or ())
+    local_turns = list((local or {}).get('turns') or ()) + a2_turns
+    base = {
         'frontier_requests': len(billed), 'frontier_fresh_requests': sum(not call['cache_hit'] for call in billed),
         'frontier_cache_hits': sum(call['cache_hit'] for call in billed),
         'frontier_api_wait_seconds': math.fsum(call.get('api_wait_seconds') or 0 for call in billed),
         'frontier_new_api_wait_seconds': math.fsum(call.get('api_wait_seconds') or 0 for call in billed
                                                    if not call['cache_hit']),
         'frontier_missing_usage_requests': sum(call.get('standard_usd') is None for call in billed),
-        'local_inference_seconds': (local or {}).get('inference_seconds', 0.0),
+        'local_inference_seconds': (local or {}).get('inference_seconds', 0.0) + a2_gpu_s,
+        'local_prompt_tokens': sum(t.get('prompt_tokens') or 0 for t in local_turns),
+        'local_completion_tokens': sum(t.get('completion_tokens') or 0 for t in local_turns),
+        'verification_attempt2_inference_seconds': a2_gpu_s,
+        'verification_attempt2_completion_tokens': sum(t.get('completion_tokens') or 0 for t in a2_turns),
+        'verification_exec_seconds': float(verif.get('exec_seconds') or 0.0),
+        'verification_container_overhead_seconds': float(verif.get('container_overhead_seconds') or 0.0),
         **{key: math.fsum(call.get(key) or 0 for call in billed) for key in prices},
         **{key: sum(call['token_usage'].get(key) or 0 for call in billed) for key in tokens},
     }
+    if har is not None:
+        assist = har.get('assist') or {}
+        har_local = har.get('local') or {}
+        har_verif = har.get('verification') or {}
+        called = bool(assist.get('called'))
+        assist_std = float(assist.get('usd_std') or 0.0)
+        assist_cached = float(assist.get('usd_cached') or 0.0)
+        assist_cons = float(assist.get('usd_conservative') or 0.0)
+        assist_new = float(assist.get('new_spend_usd') or 0.0)
+        har_gpu = float(har_local.get('gpu_seconds') or 0.0) + float((har_verif.get('v2') or {}).get('gpu_s') or 0.0)
+        har_comp = int(har_local.get('completion_tokens') or 0)
+        base['standard_usd'] = math.fsum((base['standard_usd'], assist_std))
+        base['cached_discounted_usd'] = math.fsum((base['cached_discounted_usd'], assist_cached))
+        base['conservative_usd'] = math.fsum((base['conservative_usd'], assist_cons))
+        base['new_spend_usd'] = math.fsum((base['new_spend_usd'], assist_new))
+        base['local_inference_seconds'] = base['local_inference_seconds'] + har_gpu
+        base['local_completion_tokens'] = base['local_completion_tokens'] + har_comp
+        base['har_assist_requests'] = int(called)
+        base['har_assist_standard_usd'] = assist_std
+        base['har_assist_cached_usd'] = assist_cached
+        base['har_assist_conservative_usd'] = assist_cons
+        base['har_repair_inference_seconds'] = har_gpu
+        base['har_repair_completion_tokens'] = har_comp
+    return base
 
 
 def _write_bytes(path, content, *, immutable=False):
@@ -194,9 +230,12 @@ def _local_model(runtime, session, transport):
                 raise runtime.v3.limits('Deadline')
             timeout = ollama_timeout(remaining)
             config['timeout'] = timeout
+            options = dict(config['extra_body']['options'])
+            if session.turn1_num_predict is not None and len(session.turns) == 0:
+                options['num_predict'] = session.turn1_num_predict
             payload = OllamaChatConfig().transform_request(
-                MODEL, messages, config['extra_body']['options'] | {'think': config['think'],
-                                                                   'keep_alive': config['keep_alive']}, {}, {})
+                MODEL, messages, options | {'think': config['think'],
+                                            'keep_alive': config['keep_alive']}, {}, {})
             capture = self.capture
             capture.requests.append(payload)
             runtime.save(capture.path.with_name('ollama-requests.json'), capture.requests)
@@ -231,29 +270,89 @@ def _local_model(runtime, session, transport):
     return HLocalModel
 
 
+def _extract_public_failure_evidence(result):
+    """Extract deployable PUBLIC_FAIL evidence dict from a public judge result, or None."""
+    ff = result.get('first_failure')
+    if isinstance(ff, dict) and ff.get('verdict') in reasoning_assist.T2_VERDICTS:
+        ev = {'verdict': ff['verdict'], 'input': ff.get('input') or ''}
+        if ff['verdict'] == 'WA':
+            ev['expected'] = ff.get('expected') if isinstance(ff.get('expected'), str) else ''
+            ev['actual'] = ff.get('actual') if isinstance(ff.get('actual'), str) else ''
+        ev['stderr_tail'] = ff.get('stderr_tail') or ''
+        return ev
+    report = result.get('report') or ''
+    m = re.search(r'First failure:\s*case\s*\S+:\s*(WA|RE|TLE)\b', report)
+    if not m:
+        return None
+    verdict = m.group(1)
+    sections = {}
+    cur = None
+    for line in report.replace('\r\n', '\n').split('\n'):
+        hdr = re.fullmatch(r'---\s*(input|expected|actual|stderr[^-]*)\s*---', line.strip())
+        if hdr:
+            key = 'stderr_tail' if hdr.group(1).startswith('stderr') else hdr.group(1)
+            cur = key
+            sections[cur] = []
+        elif cur is not None:
+            sections[cur].append(line)
+    ev = {'verdict': verdict, 'input': '\n'.join(sections.get('input', ())).strip('\n'),
+          'stderr_tail': '\n'.join(sections.get('stderr_tail', ())).strip('\n')}
+    if verdict == 'WA':
+        ev['expected'] = '\n'.join(sections.get('expected', ())).strip('\n')
+        ev['actual'] = '\n'.join(sections.get('actual', ())).strip('\n')
+    return ev
+
+
 class _Session:
-    def __init__(self, out, work, mode, coder, seconds):
+    def __init__(self, out, work, mode, coder, seconds, *, attempt2=False, turn1_num_predict=None,
+                 har_mode=False, har_repair=False, task_override=None, initial_source=None, max_actions=None):
         self.out, self.work, self.mode, self.coder, self.seconds = out, work, mode, coder, seconds
+        self.attempt2 = attempt2
+        self.turn1_num_predict = turn1_num_predict
+        self.har_mode = har_mode
+        self.har_repair = har_repair
+        self.task_override = task_override
+        self.initial_source = initial_source
+        self.max_actions = max_actions
         self.started = self.deadline = None
         self.actions = self.repairs = self.format_errors = self.truncations = 0
         self.inference_seconds = self.replayed_wait_seconds = self.elapsed = 0.0
         self.turns, self.checks = [], []
         self.metrics = {}
         self.shadow = self.guard_source = self.error_category = self.escalation_reason = None
+        self.write_sha256s = []
+        self.first_failure_evidence = None
+        self.first_failure_source = None
+        self.har_t2_window = False
+        self.har_t2_stall = 'none'
+        self.har_t2_passed = False
 
     def remaining(self):
         return min(self.deadline - time.monotonic(),
                    self.seconds - (time.perf_counter() - self.started) - self.replayed_wait_seconds)
 
     def stage(self, *, exit_status=None, digest=None):
-        return {'exit_status': exit_status, 'submission_sha256': digest, 'actions': self.actions,
-                'repairs': self.repairs, 'elapsed_seconds': self.elapsed, 'inference_seconds': self.inference_seconds,
-                'replayed_wait_seconds': self.replayed_wait_seconds,
-                'turns': self.turns, 'first_reply_tokens': self.turns[0]['completion_tokens'] if self.turns else None,
-                'public_checks': self.checks, 'truncations': self.truncations, 'format_errors': self.format_errors,
-                'public_failures': sum(not policies.public_pass(check) for check in self.checks if check['authoritative']),
-                'public_hash_mismatches': sum(not check['authoritative'] for check in self.checks),
-                'error_category': self.error_category, 'escalation_reason': self.escalation_reason}
+        t1 = self.turns[0] if self.turns else None
+        t1_tok = t1['completion_tokens'] if t1 else None
+        t1_fin = t1['finish_reason'] if t1 else None
+        early_aborted = bool(
+            self.turn1_num_predict is not None and t1 is not None
+            and ((t1_tok is not None and t1_tok >= self.turn1_num_predict) or t1_fin == 'length')
+        )
+        out = {'exit_status': exit_status, 'submission_sha256': digest, 'actions': self.actions,
+               'repairs': self.repairs, 'elapsed_seconds': self.elapsed, 'inference_seconds': self.inference_seconds,
+               'replayed_wait_seconds': self.replayed_wait_seconds,
+               'turns': self.turns, 'first_reply_tokens': t1_tok,
+               'stage1_turn1_num_predict': self.turn1_num_predict, 'early_aborted': early_aborted,
+               'public_checks': self.checks, 'truncations': self.truncations, 'format_errors': self.format_errors,
+               'public_failures': sum(not policies.public_pass(check) for check in self.checks if check['authoritative']),
+               'public_hash_mismatches': sum(not check['authoritative'] for check in self.checks),
+               'error_category': self.error_category, 'escalation_reason': self.escalation_reason}
+        if self.har_mode:
+            out.update(har_t2_stall=self.har_t2_stall, har_t2_passed=self.har_t2_passed,
+                       first_failure_evidence=self.first_failure_evidence,
+                       write_sha256s=list(self.write_sha256s))
+        return out
 
     def public_check(self, action, result, source):
         binding = _sizes(source)
@@ -270,6 +369,12 @@ class _Session:
             relative = Path('snapshots') / f'action-{action:02d}-{digest[:12]}.py'
             _write_bytes(self.out / relative, source, immutable=True)
             check['snapshot'] = relative.as_posix()
+        elif self.coder is None and authoritative and not policies.public_pass(check):
+            if self.first_failure_evidence is None:
+                ev = _extract_public_failure_evidence(result)
+                if ev is not None:
+                    self.first_failure_evidence = ev
+                    self.first_failure_source = source
         self.checks.append(check)
         return check
 
@@ -302,11 +407,20 @@ def _session_classes(runtime, judge, task_id, session):
     from minisweagent.exceptions import FormatError, InterruptAgentFlow
 
     class HEnvironment(runtime.Environment):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            if session.initial_source is not None and hasattr(self, 'source') and self.source is None:
+                self.source = session.initial_source
+                self.last_candidate = session.initial_source
+
         def execute(self, action, cwd='', *, timeout=None):
             command = action.get('command', '')
             if isinstance(command, str) and runtime.TEST_PATTERN.fullmatch(command):
                 return self._public_judge(command)
-            return super().execute(action, cwd, timeout=timeout)
+            result = super().execute(action, cwd, timeout=timeout)
+            if session.har_mode and self.last_candidate is not None:
+                session.write_sha256s.append(sha256_bytes(self.last_candidate))
+            return result
 
         def _public_judge(self, command):
             remaining = session.remaining()
@@ -350,6 +464,8 @@ def _session_classes(runtime, judge, task_id, session):
             else:
                 self.env.deadline -= math.ceil(session.seconds) - session.seconds
             session.deadline = self.env.deadline
+            if session.task_override is not None:
+                task = session.task_override
             return super().run(task, **kwargs)
 
         def step(self):
@@ -392,8 +508,75 @@ def _session_classes(runtime, judge, task_id, session):
 
         def _apply_policy(self, check, source, status, interrupt):
             if session.coder is None and session.mode != 'local-probe':
+                if session.har_repair:
+                    if status in ('Deadline', 'TimeExceeded', 'InfrastructureError'):
+                        return
+                    max_act = (session.max_actions
+                               or (reasoning_assist.G3_ASSISTED_MAX_ACTIONS if session.attempt2
+                                   else reasoning_assist.REPAIR_MAX_ACTIONS))
+                    if session.attempt2 and check and policies.public_pass(check):
+                        session.guard_source = source
+                        raise runtime.v3.limits('Attempt2PublicPass')
+                    if check and policies.public_pass(check) and session.actions >= max_act:
+                        session.guard_source = source
+                        raise runtime.v3.limits('RepairPublicPass')
+                    if status == 'Submitted':
+                        return
+                    if (session.truncations or session.format_errors
+                            or session.elapsed > session.seconds
+                            or session.actions >= max_act):
+                        session.escalation_reason = 'har_attempt2_limit' if session.attempt2 else 'har_repair_limit'
+                        self.env.last_candidate = source
+                        raise runtime.v3.limits('Escalated')
+                    return
+                cut_name = 'H2-Attempt2' if session.attempt2 else session.mode
                 stage = session.stage(exit_status=status, digest=_sizes(source)['source_sha256'])
-                reason = 'local_deadline' if status in ('Deadline', 'TimeExceeded') else policies.local_early_escalation(stage)
+                if session.har_t2_window:
+                    if status in ('Deadline', 'TimeExceeded', 'InfrastructureError'):
+                        if session.elapsed >= 30.0 or session.actions >= 6:
+                            session.har_t2_stall = 'six_actions'
+                        session.escalation_reason = f'har_t2_stall:{session.har_t2_stall}' if session.har_t2_stall != 'none' else 'local_deadline'
+                        return
+                    if check and policies.public_pass(check):
+                        session.har_t2_passed = True
+                        session.har_t2_stall = 'none'
+                        session.escalation_reason = 'har_t2_self_repaired'
+                        self.env.last_candidate = source
+                        raise runtime.v3.limits('Escalated')
+                    stall = reasoning_assist.detect_stall(
+                        write_sha256s=session.write_sha256s,
+                        public_failures=stage['public_failures'],
+                        actions=session.actions, seconds=session.elapsed, passed=False)
+                    if stall != 'none':
+                        session.har_t2_stall = stall
+                        session.escalation_reason = f'har_t2_stall:{stall}'
+                        self.env.last_candidate = source
+                        raise runtime.v3.limits('Escalated')
+                    if session.truncations or session.format_errors or status == 'Submitted':
+                        session.escalation_reason = 'har_t2_aborted'
+                        self.env.last_candidate = source
+                        raise runtime.v3.limits('Escalated')
+                    return
+                reason = ('local_deadline' if status in ('Deadline', 'TimeExceeded')
+                          else policies.local_early_escalation(stage, cut_name))
+                if (reason == 'public_failure' and session.har_mode and not session.attempt2
+                        and session.first_failure_evidence is not None):
+                    t1_tok = stage.get('first_reply_tokens')
+                    t1_fin = session.turns[0]['finish_reason'] if session.turns else None
+                    cand_bytes = session.first_failure_source or source
+                    if (type(t1_tok) is int and 1 <= t1_tok <= reasoning_assist.E0_MAX_FIRST_REPLY_TOKENS
+                            and t1_fin == 'stop' and session.format_errors == 0
+                            and cand_bytes and len(cand_bytes) < reasoning_assist.E0_MAX_CHARS_EXCLUSIVE
+                            and len(session.write_sha256s) >= 1):
+                        session.har_t2_window = True
+                        stall = reasoning_assist.detect_stall(
+                            write_sha256s=session.write_sha256s,
+                            public_failures=stage['public_failures'],
+                            actions=session.actions, seconds=session.elapsed, passed=False)
+                        if stall == 'none':
+                            return
+                        session.har_t2_stall = stall
+                        reason = f'har_t2_stall:{stall}'
                 if reason:
                     session.escalation_reason = reason
                     if status in ('Deadline', 'InfrastructureError'):
@@ -404,7 +587,10 @@ def _session_classes(runtime, judge, task_id, session):
                         self.add_messages(*interrupt.messages)
                     self.env.last_candidate = source
                     raise stop
-            if session.coder and session.mode in ('H-P', 'B-live') and check and policies.frontier_guard(
+                if session.attempt2 and check and policies.public_pass(check):
+                    session.guard_source = source
+                    raise runtime.v3.limits('Attempt2PublicPass')
+            if session.coder and policies.has_frontier_guard(session.mode) and check and policies.frontier_guard(
                     session.coder.calls, session.actions, session.checks, source):
                 digest = check['source_sha256']
                 prefix = 'b-guard' if session.mode == 'B-live' else 'h-p-guard'
@@ -412,7 +598,7 @@ def _session_classes(runtime, judge, task_id, session):
                 _write_bytes(session.out / relative, source, immutable=True)
                 session.shadow = {'action_index': 2, 'snapshot': relative.as_posix(), 'source_sha256': digest,
                                   'elapsed_seconds': session.elapsed, 'public_check_result': check}
-                if session.mode == 'H-P':
+                if session.mode != 'B-live':
                     session.guard_source = source
                     raise runtime.v3.limits('GuardedEarlyStop')
 
@@ -452,11 +638,15 @@ def _open_runtime(*, local):
     return host, runtime, base, adapter, provenance
 
 
-def _run_session(task_id, staged, out, work, mode, seed, *, actions, repairs, seconds, coder=None, local_transport=None):
+def _run_session(task_id, staged, out, work, mode, seed, *, actions, repairs, seconds, coder=None,
+                 local_transport=None, attempt2=False, turn1_num_predict=None, har_mode=False,
+                 har_repair=False, task_override=None, initial_source=None, bundle_override=None):
     from guided_agent import frontier_coder
     from local_agent.platform_support import model_lock
 
-    session = _Session(out, work, mode, coder, seconds)
+    session = _Session(out, work, mode, coder, seconds, attempt2=attempt2,
+                       turn1_num_predict=turn1_num_predict, har_mode=har_mode, har_repair=har_repair,
+                       task_override=task_override, initial_source=initial_source, max_actions=actions)
     frozen, source, provenance, adapter = {}, None, {}, None
     judge = None
     try:
@@ -476,7 +666,7 @@ def _run_session(task_id, staged, out, work, mode, seed, *, actions, repairs, se
                 base.__globals__, frontier_coder.make_coder_class(runtime, coder), model_name)
         run = backend.bound_run(base, agent_cls, env_cls, globals_extra)
         with (model_lock(host) if local else contextlib.nullcontext()):
-            frozen = run(staged.bundle, work / 'agent', model_name, PROFILE, seed=seed,
+            frozen = run(bundle_override or staged.bundle, work / 'agent', model_name, PROFILE, seed=seed,
                          actions=actions, repairs=repairs, seconds=math.ceil(seconds))
         candidate = work / 'agent/solution.py'
         if session.guard_source is not None:
@@ -589,7 +779,8 @@ def _candidate(out, relative, digest):
 
 
 def run_task(task_id, mode, *, study=None, batch='h1', seed=SEED, firewall=None, probe_actions=None,
-             local_transport=None, frontier_transport=None, retry_infrastructure=False):
+             local_transport=None, frontier_transport=None, assist_transport=None, retry_infrastructure=False,
+             har_g3_mode=None):
     """Run or resume one cell. Only an explicitly retryable infrastructure error can be retried."""
     started = time.perf_counter()
     firewall = firewall or Firewall()
@@ -599,10 +790,15 @@ def run_task(task_id, mode, *, study=None, batch='h1', seed=SEED, firewall=None,
     probe_actions = policies.PROBE['max_actions'] if probe_actions is None else probe_actions
     if type(probe_actions) is not int or not 1 <= probe_actions <= policies.AGGREGATE['actions']:
         raise ValueError('Invalid local-probe action cap')
+    if har_g3_mode is not None and har_g3_mode not in reasoning_assist.G3_MODES:
+        raise ValueError(f'Invalid har_g3_mode: {har_g3_mode!r}')
     cell = {'batch': batch, 'mode': mode, 'task_id': task_id, 'seed': seed}
     identity = cell | {'policy_sha256': policies.policy_sha256(mode),
-                       'test_device': local_transport is not None or frontier_transport is not None,
+                       'test_device': (local_transport is not None or frontier_transport is not None
+                                       or assist_transport is not None),
                        'probe_actions': probe_actions if mode == 'local-probe' else None}
+    if policies.is_har_mode(mode) and har_g3_mode is not None and har_g3_mode != policies.har_g3_mode(mode):
+        identity['har_g3_mode'] = har_g3_mode
     with exclusive_run_lock(out / '.run.lock'):
         prior = _prior_record(out / 'record.json', identity)
         retry = (prior is not None and retry_infrastructure and prior.get('error_category') in RETRYABLE
@@ -611,11 +807,12 @@ def run_task(task_id, mode, *, study=None, batch='h1', seed=SEED, firewall=None,
             return prior
         result = _execute_cell(task_id, staged=firewall.stage_task(task_id, study=study, include_hidden=False),
                                study=study, out=out, cell=cell, identity=identity, probe_actions=probe_actions,
-                               local_transport=local_transport, frontier_transport=frontier_transport)
+                               local_transport=local_transport, frontier_transport=frontier_transport,
+                               assist_transport=assist_transport, har_g3_mode=har_g3_mode)
         result.update(identity, schema=RECORD_SCHEMA, completed=True, finished_utc=utc_now(),
                       infra_retries=prior['infra_retries'] + 1 if retry else 0,
                       outer_wall_seconds=time.perf_counter() - started)
-        result['accounting'] = accounting = _accounting(result['local'], result['frontier'])
+        result['accounting'] = accounting = _accounting(result['local'], result['frontier'], result.get('har'))
         operational = {'outer_wall_seconds': result['outer_wall_seconds'],
                        'local_inference_seconds': 0.0 if result['local_checkpoint_replayed']
                        else accounting['local_inference_seconds'],
@@ -630,27 +827,409 @@ def run_task(task_id, mode, *, study=None, batch='h1', seed=SEED, firewall=None,
         return result
 
 
-def _execute_cell(task_id, *, staged, study, out, cell, identity, probe_actions, local_transport, frontier_transport):
+def _attempt2_reject_reason(stage, reason):
+    """Translate raw cut failure labels on Attempt 2 so timeouts never misreport missing_first_completion_tokens."""
+    turns = stage.get('turns') or ()
+    timed_out = (
+        stage.get('exit_status') in ('Deadline', 'TimeExceeded')
+        or stage.get('escalation_reason') == 'local_deadline'
+        or any(t.get('canceled') for t in turns)
+    )
+    if reason in ('missing_first_completion_tokens', 'local_deadline', 'not_submitted', 'no_exact_public_pass') and timed_out:
+        return 'attempt2_timeout'
+    if reason == 'local_deadline':
+        return 'attempt2_timeout'
+    if reason == 'missing_first_completion_tokens':
+        return 'attempt2_no_completion'
+    return reason
+
+
+def _run_attempt2(task_id, staged, out, work, attempt2_seed, *, local_transport=None,
+                  assisted_task_text=None, initial_source=None, max_actions=None,
+                  max_seconds=None, max_repairs=None):
+    """Run an independent fresh no-history 2nd-seed local Qwen solve for V2/G3 differential verification."""
+    assisted = assisted_task_text is not None
+    started = time.perf_counter()
+    if assisted:
+        act_limit = max_actions if max_actions is not None else reasoning_assist.G3_ASSISTED_MAX_ACTIONS
+        sec_limit = max_seconds if max_seconds is not None else reasoning_assist.G3_ASSISTED_MAX_SECONDS
+        rep_limit = max_repairs if max_repairs is not None else reasoning_assist.REPAIR_MAX_REPAIR_GROUPS
+        a2_bundle = _make_repair_bundle(staged, work, assisted_task_text, initial_source or b'')
+        stage, source = _run_session(
+            task_id, staged, out, work, 'H-AR-Verify', attempt2_seed,
+            actions=act_limit, repairs=rep_limit, seconds=sec_limit,
+            local_transport=local_transport, attempt2=True, har_repair=True,
+            task_override=assisted_task_text, initial_source=initial_source,
+            bundle_override=a2_bundle,
+        )
+        cut_name = 'H-AR-Attempt2-Assisted'
+    else:
+        limits = verify_local.ATTEMPT2_LIMITS
+        stage, source = _run_session(
+            task_id, staged, out, work, 'H-P-Verify', attempt2_seed,
+            actions=max_actions if max_actions is not None else limits['max_actions'],
+            repairs=max_repairs if max_repairs is not None else limits['repairs'],
+            seconds=max_seconds if max_seconds is not None else limits['max_seconds'],
+            local_transport=local_transport, attempt2=True,
+        )
+        cut_name = 'H2-Attempt2'
+    wall_s = time.perf_counter() - started
+    if stage.get('error_category') is not None:
+        return {
+            'accepted': False, 'reason': f"error:{stage['error_category']}", 'source': None,
+            'source_sha256': None, 'gpu_seconds': float(stage.get('inference_seconds') or 0.0),
+            'wall_seconds': wall_s, 'first_reply_tokens': stage.get('first_reply_tokens'),
+            'actions': stage.get('actions'), 'repairs': stage.get('repairs'),
+            'assisted': assisted, 'stage': stage,
+        }
+    ok, reason = policies.local_acceptance(stage, cut_name)
+    if not ok:
+        reason = _attempt2_reject_reason(stage, reason)
+    passing = next((check for check in reversed(stage.get('public_checks', ()))
+                    if policies.public_pass(check)), None)
+    bound_source = None
+    bound_sha = None
+    if ok and passing is not None:
+        if source is not None and sha256_bytes(source) == passing['source_sha256']:
+            bound_source, bound_sha = source, passing['source_sha256']
+        elif passing.get('snapshot'):
+            bound_source = _candidate(out, passing['snapshot'], passing['source_sha256'])
+            bound_sha = passing['source_sha256']
+        else:
+            ok, reason = False, 'missing_attempt2_snapshot'
+    return {
+        'accepted': bool(ok and bound_source is not None), 'reason': reason,
+        'source': bound_source, 'source_sha256': bound_sha,
+        'gpu_seconds': float(stage.get('inference_seconds') or 0.0),
+        'wall_seconds': wall_s, 'first_reply_tokens': stage.get('first_reply_tokens'),
+        'actions': stage.get('actions'), 'repairs': stage.get('repairs'),
+        'assisted': assisted, 'stage': stage,
+    }
+
+
+def _run_h2_verification(mode, task_id, staged, out, work, seed, local, source, *, local_transport=None):
+    statement = read_json(staged.bundle / 'task.json')['statement']
+    code = source.decode('utf-8', errors='replace')
+    vkind = policies.verification_kind(mode)
+    if vkind == 'ast_veto':
+        ast_res = verify_local.ast_nested_loop_veto(code, statement)
+        verif = {
+            'schema': verify_local.SCHEMA, 'mode': mode, 'verifier': 'ast_veto',
+            'decision': 'escalate' if ast_res['veto'] else 'accept',
+            'reason': ast_res['reason'], 'ast': ast_res,
+            'exec_seconds': 0.0, 'container_overhead_seconds': 0.0, 'outer_wall_seconds': 0.0,
+        }
+    elif vkind == 'v1_timing':
+        verif = verify_local.run_timing_verification(code, statement) | {'mode': mode}
+    elif vkind == 'v2_verify':
+        tokens = policies.token_count(local.get('first_reply_tokens'))
+        if tokens is not None and tokens <= policies.LOCAL_CUTS['H-R'].max_first_tokens:
+            verif = verify_local.run_timing_verification(code, statement) | {'mode': mode, 'tier': 1}
+        else:
+            verif = verify_local.run_tier2_diff_verification(
+                code, statement,
+                attempt2_runner=lambda a2_seed: _run_attempt2(
+                    task_id, staged, out, work / 'verify-attempt2', a2_seed, local_transport=local_transport
+                ),
+                stage=local, seed=seed,
+            ) | {'mode': mode, 'tier': 2}
+    else:
+        raise ValueError(f'Unsupported H2 verification mode: {mode}')
+    write_json(work / 'verification.json', verif)
+    return verif
+
+
+def _v1_outcome_label(v1_res):
+    if not v1_res:
+        return None
+    if v1_res.get('decision') == 'accept':
+        return 'ok'
+    reason = str(v1_res.get('reason') or '')
+    if 'timeout' in reason:
+        return 'timeout'
+    if 'unsupported' in reason or 'generation_failed' in reason:
+        return 'unsupported'
+    return 'error'
+
+
+def _v2_outcome_label(v2_res):
+    if not v2_res:
+        return None
+    if v2_res.get('decision') == 'accept':
+        return 'agree'
+    reason = str(v2_res.get('reason') or '')
+    if 'mismatch' in reason:
+        return 'disagree'
+    if 'unsupported' in reason or 'generation_failed' in reason:
+        return 'unsupported'
+    if 'attempt2_rejected' in reason or 'attempt2_error' in reason:
+        return 'second_failed'
+    if 'timeout' in reason:
+        return 'cap'
+    return 'invalid'
+
+
+def _make_repair_bundle(staged, work, task_text, candidate_bytes):
+    bundle = work / 'har-bundle'
+    bundle.mkdir(parents=True, exist_ok=True)
+    task = read_json(staged.bundle / 'task.json')
+    write_json(bundle / 'task.json', task | {'statement': task_text})
+    for name in ('public_tests.json', 'check.py'):
+        shutil.copyfile(staged.bundle / name, bundle / name)
+    _write_bytes(bundle / 'solution.py', candidate_bytes)
+    return bundle
+
+
+def _run_har_branch(*, task_id, staged, study, out, work, cell, local, source, local_transport,
+                    assist_transport, value_gate_enabled, har_g3_mode=None):
+    """Run H-AR eligibility, single-slot assist call, bounded repair and mandatory G1-G4 gates."""
+    wall_started = time.perf_counter()
+    mode, seed = cell['mode'], cell['seed']
+    g3_mode = har_g3_mode or policies.har_g3_mode(mode) or reasoning_assist.DEFAULT_G3_MODE
+    if g3_mode not in reasoning_assist.G3_MODES:
+        raise ValueError(f'Invalid har_g3_mode: {g3_mode!r}')
+    statement = read_json(staged.bundle / 'task.json')['statement']
+    binding_sha256 = sha256_text(json.dumps(read_json(staged.root / 'public-binding.json'), sort_keys=True))
+
+    cand_bytes = source or b''
+    cand_code = cand_bytes.decode('utf-8', errors='replace') if cand_bytes else ''
+    cand_sha = sha256_text(cand_code) if cand_bytes else None
+    t1 = (local.get('turns') or [None])[0]
+    t1_tok = local.get('first_reply_tokens')
+    t1_fin = t1.get('finish_reason') if isinstance(t1, dict) else None
+    fmt_errors = int(local.get('format_errors') or 0)
+    sol_written = bool(cand_bytes)
+    verif = local.get('verification') or {}
+
+    trigger_kind = 'none'
+    elig_evidence = {}
+    prompt_evidence = {}
+    stall = 'none'
+
+    pre_ok, _ = policies.local_acceptance(local, mode)
+    if pre_ok and verif and verif.get('decision') != 'accept':
+        v1_sub = verif.get('v1') if verif.get('verifier') == 'v2_tier2_diff' else verif
+        v1_reason = str((v1_sub or {}).get('reason') or '')
+        if v1_reason in ('timing_timeout', 'timing_runtime_error'):
+            trigger_kind = 'T1-V1'
+            outcome = 'timeout' if v1_reason == 'timing_timeout' else 'error'
+            runs = (v1_sub or {}).get('runs') or []
+            bad = next((r for r in runs if r.get('status') != 'ok'), None)
+            traceback = (bad or {}).get('stderr') or ''
+            shape = ((v1_sub or {}).get('failed_input_shape')
+                     or ((v1_sub or {}).get('grammar') or {}).get('kind') or 'max_scale')
+            elig_evidence = {'public_pass_clean': True, 'v1_flagged': bool((v1_sub or {}).get('triggered')),
+                             'v1_outcome': outcome, 'input_shape': shape, 'traceback': traceback}
+            prompt_evidence = {'input_shape': shape, 'outcome': outcome, 'traceback': traceback}
+        elif verif.get('verifier') == 'v2_tier2_diff' and isinstance(verif.get('disagreement'), dict):
+            dis = verif['disagreement']
+            trigger_kind = 'T1-V2'
+            elig_evidence = {'public_pass_clean': True, 'v1_flagged': bool((v1_sub or {}).get('triggered')),
+                             'second_sample_public_pass': bool((verif.get('attempt2') or {}).get('accepted')),
+                             'disagreement': dis}
+            prompt_evidence = {'input': dis.get('input', ''), 'first_output': dis.get('first_output', ''),
+                               'second_output': dis.get('second_output', '')}
+    elif not pre_ok:
+        stall = local.get('har_t2_stall') or 'none'
+        ev = local.get('first_failure_evidence')
+        if stall != 'none' and not local.get('har_t2_passed') and isinstance(ev, dict):
+            trigger_kind = 'T2'
+            elig_evidence = dict(ev) | {'local_pass_reached': False}
+            prompt_evidence = {k: ev[k] for k in ('verdict', 'input', 'expected', 'actual', 'stderr_tail') if k in ev}
+
+    eligibility = reasoning_assist.evaluate_assist_eligibility(
+        statement_text=statement, candidate_code=cand_code, candidate_sha256=cand_sha,
+        first_reply_tokens=t1_tok, finish_reason=t1_fin, solution_written=sol_written,
+        format_errors=fmt_errors, first_reply_chars=len(cand_code), trigger_kind=trigger_kind,
+        evidence=elig_evidence, stall=stall, value_gate_enabled=value_gate_enabled,
+        frontier_started=False, assist_slot_used=False,
+    )
+
+    if not eligibility.eligible:
+        har_row = reasoning_assist.build_har_accounting_row(
+            binding_sha256=binding_sha256, seed=seed, eligibility=eligibility,
+            outcome={'local_accept': False, 'escalated': True, 'reason': f'skip:{eligibility.skip_reason}'},
+            wall_seconds=round(time.perf_counter() - wall_started, 3),
+        )
+        return False, None, har_row
+
+    assist_res = reasoning_assist.request_reasoning_assist(
+        binding_sha256=binding_sha256, seed=seed, statement=statement, candidate_code=cand_code,
+        trigger_kind=eligibility.trigger_kind, evidence=prompt_evidence, study=study,
+        eligibility=eligibility, transport=assist_transport,
+    )
+    if assist_res.decision != 'ASSIST' or assist_res.payload is None:
+        reason = 'assist_refused' if assist_res.refused else f'assist_{assist_res.decision.lower()}'
+        har_row = reasoning_assist.build_har_accounting_row(
+            binding_sha256=binding_sha256, seed=seed, eligibility=eligibility, assist=assist_res.assist,
+            outcome={'local_accept': False, 'escalated': True, 'reason': reason},
+            wall_seconds=round(time.perf_counter() - wall_started, 3),
+        )
+        return False, None, har_row
+
+    delivery = reasoning_assist.format_delivery_message(assist_res.payload)
+    reopen = reasoning_assist.format_reopen_payload(statement=statement, candidate_code=cand_code, delivery=delivery)
+    repair_bundle = _make_repair_bundle(staged, work, reopen['task_text'], cand_bytes)
+    repair_stage, repaired_source = _run_session(
+        task_id, staged, out, work / 'har-repair', mode, seed,
+        actions=reasoning_assist.REPAIR_MAX_ACTIONS,
+        repairs=reasoning_assist.REPAIR_MAX_REPAIR_GROUPS,
+        seconds=reasoning_assist.REPAIR_MAX_SECONDS,
+        local_transport=local_transport, har_repair=True,
+        task_override=reopen['task_text'], initial_source=cand_bytes,
+        bundle_override=repair_bundle,
+    )
+    repair_comp_tokens = sum((t.get('completion_tokens') or 0) for t in (repair_stage.get('turns') or ()))
+    repair_gpu_s = float(repair_stage.get('inference_seconds') or 0.0)
+    repair_elapsed_s = float(repair_stage.get('elapsed_seconds') or 0.0)
+
+    # G1: exact-hash authoritative public pass of repaired candidate
+    passing = next((chk for chk in reversed(repair_stage.get('public_checks', ()))
+                    if policies.public_pass(chk)), None)
+    g1_source = None
+    g1_sha = None
+    if repair_stage.get('error_category') is None and passing is not None:
+        if repaired_source is not None and sha256_bytes(repaired_source) == passing['source_sha256']:
+            g1_source, g1_sha = repaired_source, passing['source_sha256']
+        elif passing.get('snapshot') and repair_stage.get('exit_status') in ('Submitted', 'RepairPublicPass'):
+            g1_source = _candidate(out, passing['snapshot'], passing['source_sha256'])
+            g1_sha = passing['source_sha256']
+    g1_ok = g1_source is not None
+
+    local_row = {
+        'repair_actions': int(repair_stage.get('actions') or 0),
+        'repairs': int(repair_stage.get('repairs') or 0),
+        'seconds': round(repair_elapsed_s, 3),
+        'gpu_seconds': round(repair_gpu_s, 3),
+        'completion_tokens': int(repair_comp_tokens),
+        'final_sha256': g1_sha,
+        'public_exact_pass': g1_ok,
+    }
+    delivery_row = {'delivered': True, 'message_sha256': delivery['message_sha256'], 'words': delivery['words']}
+    v1_row = {'ran': False, 'outcome': None, 'cpu_s': 0.0}
+    v2_row = {'ran': False, 'outcome': None, 'gpu_s': 0.0, 'inputs': 0}
+
+    if not g1_ok:
+        har_row = reasoning_assist.build_har_accounting_row(
+            binding_sha256=binding_sha256, seed=seed, eligibility=eligibility, assist=assist_res.assist,
+            delivery=delivery_row, local=local_row, verification={'v1': v1_row, 'v2': v2_row},
+            outcome={'local_accept': False, 'escalated': True, 'reason': 'G1_failed'},
+            wall_seconds=round(time.perf_counter() - wall_started, 3),
+        )
+        return False, None, har_row
+
+    # G2: V1 timing verification (always run if trigger was T1-V1, WITNESS validated, or static risk triggers)
+    repaired_code = g1_source.decode('utf-8', errors='replace')
+    witness_text = assist_res.payload.get('witness')
+    extra_inputs = [('har_witness', witness_text)] if witness_text else None
+    force_v1 = (eligibility.trigger_kind == 'T1-V1')
+    v1_post = verify_local.run_timing_verification(
+        repaired_code, statement, force_run=force_v1, extra_inputs=extra_inputs,
+    )
+    v1_cpu_s = float(v1_post.get('exec_seconds') or 0.0)
+    v1_row = {'ran': bool(v1_post.get('sandbox_ran') or force_v1),
+              'outcome': _v1_outcome_label(v1_post), 'cpu_s': round(v1_cpu_s, 4)}
+    if v1_post.get('decision') != 'accept':
+        har_row = reasoning_assist.build_har_accounting_row(
+            binding_sha256=binding_sha256, seed=seed, eligibility=eligibility, assist=assist_res.assist,
+            delivery=delivery_row, local=local_row, verification={'v1': v1_row, 'v2': v2_row},
+            outcome={'local_accept': False, 'escalated': True, 'reason': f"G2_failed:{v1_post.get('reason')}"},
+            wall_seconds=round(time.perf_counter() - wall_started, 3), cpu_seconds=v1_cpu_s,
+        )
+        return False, None, har_row
+
+    # G3: mandatory post-repair differential verification on a distinct seed (seed + 20011)
+    g3_seed_offset = 20011
+    if g3_mode == 'assisted_diff':
+        g3_runner = lambda a2_seed: _run_attempt2(
+            task_id, staged, out, work / 'har-g3-attempt2', a2_seed,
+            local_transport=local_transport,
+            assisted_task_text=reopen['task_text'], initial_source=cand_bytes,
+            max_actions=reasoning_assist.G3_ASSISTED_MAX_ACTIONS,
+            max_seconds=reasoning_assist.G3_ASSISTED_MAX_SECONDS,
+            max_repairs=reasoning_assist.REPAIR_MAX_REPAIR_GROUPS,
+        )
+        g3_budget_s = reasoning_assist.G3_ASSISTED_MAX_SECONDS
+    else:
+        g3_runner = lambda a2_seed: _run_attempt2(
+            task_id, staged, out, work / 'har-g3-attempt2', a2_seed,
+            local_transport=local_transport,
+        )
+        g3_budget_s = reasoning_assist.V2_SAMPLE_MAX_SECONDS
+    v2_post = verify_local.run_tier2_diff_verification(
+        repaired_code, statement,
+        attempt2_runner=g3_runner,
+        stage=None, seed=seed, seed_offset=g3_seed_offset, extra_inputs=extra_inputs, skip_v1=True,
+    )
+    v2_gpu_s = float(v2_post.get('attempt2_gpu_s') or 0.0)
+    v2_wall_s = float(v2_post.get('attempt2_wall_s') or 0.0)
+    v2_exec_s = float(v2_post.get('exec_seconds') or 0.0)
+    v2_row = {'ran': True, 'outcome': _v2_outcome_label(v2_post), 'gpu_s': round(v2_gpu_s, 3),
+              'inputs': int(v2_post.get('diff_total') or 0)}
+    total_cpu_s = v1_cpu_s + v2_exec_s
+    if v2_post.get('decision') != 'accept':
+        har_row = reasoning_assist.build_har_accounting_row(
+            binding_sha256=binding_sha256, seed=seed, eligibility=eligibility, assist=assist_res.assist,
+            delivery=delivery_row, local=local_row, verification={'v1': v1_row, 'v2': v2_row},
+            outcome={'local_accept': False, 'escalated': True, 'reason': f"G3_failed:{v2_post.get('reason')}"},
+            wall_seconds=round(time.perf_counter() - wall_started, 3), cpu_seconds=total_cpu_s,
+        )
+        return False, None, har_row
+
+    # G4: total added local budget <= 45 + 30 + 5 = 80s (assisted_diff) or 45 + 15 + 5 = 65s (unassisted_diff)
+    budget_s = reasoning_assist.REPAIR_MAX_SECONDS + g3_budget_s + reasoning_assist.HOST_TEST_MAX_SECONDS
+    added_local_s = repair_elapsed_s + v2_wall_s + v1_cpu_s + v2_exec_s
+    if repair_elapsed_s > reasoning_assist.REPAIR_MAX_SECONDS or added_local_s > budget_s:
+        har_row = reasoning_assist.build_har_accounting_row(
+            binding_sha256=binding_sha256, seed=seed, eligibility=eligibility, assist=assist_res.assist,
+            delivery=delivery_row, local=local_row, verification={'v1': v1_row, 'v2': v2_row},
+            outcome={'local_accept': False, 'escalated': True, 'reason': 'G4_budget_exceeded'},
+            wall_seconds=round(time.perf_counter() - wall_started, 3), cpu_seconds=total_cpu_s,
+        )
+        return False, None, har_row
+
+    har_row = reasoning_assist.build_har_accounting_row(
+        binding_sha256=binding_sha256, seed=seed, eligibility=eligibility, assist=assist_res.assist,
+        delivery=delivery_row, local=local_row, verification={'v1': v1_row, 'v2': v2_row},
+        outcome={'local_accept': True, 'escalated': False, 'reason': 'G1-G4'},
+        wall_seconds=round(time.perf_counter() - wall_started, 3), cpu_seconds=total_cpu_s,
+    )
+    return True, g1_source, har_row
+
+
+def _execute_cell(task_id, *, staged, study, out, cell, identity, probe_actions, local_transport,
+                  frontier_transport, assist_transport=None, har_g3_mode=None):
     mode, seed = cell['mode'], cell['seed']
     aggregate = policies.AGGREGATE
     work = _new_workspace(out)
-    local = frontier = accepted = fallback = None
+    local = frontier = accepted = fallback = har_row = None
     exit_status, error_category = 'InfrastructureError', None
     final_source = None
     local_checkpoint_replayed = False
     local_binding = identity | {'public_artifacts': read_json(staged.root / 'public-binding.json')}
+    vkind = policies.verification_kind(mode)
+    har_mode = policies.is_har_mode(mode)
+    turn1_cap = policies.stage1_turn1_num_predict(mode)
     if mode != 'B-live':
         local, source = _resume_local(out, local_binding)
         local_checkpoint_replayed = local is not None
         if local is None:
-            cut = policies.LOCAL_CUTS['H-R']
+            cut = policies.local_cut(mode)
             probe = mode == 'local-probe'
+            stage1_actions = probe_actions if probe else (max(cut.max_actions, 6) if har_mode else cut.max_actions)
             local, source = _run_session(task_id, staged, out, work / 'local', mode, seed,
-                                         actions=probe_actions if probe else cut.max_actions,
+                                         actions=stage1_actions,
                                          repairs=aggregate['repairs'],
                                          seconds=policies.PROBE['max_seconds'] if probe else cut.max_seconds,
-                                         local_transport=local_transport)
+                                         local_transport=local_transport,
+                                         turn1_num_predict=turn1_cap, har_mode=har_mode)
             if local['error_category'] not in RETRYABLE:
+                if vkind is not None and local['error_category'] is None and source is not None:
+                    pre_ok, _ = policies.local_acceptance(local, mode)
+                    if pre_ok:
+                        local['verification'] = _run_h2_verification(
+                            mode, task_id, staged, out, work, seed, local, source, local_transport=local_transport
+                        )
                 relative = str((work / 'local-candidate.py').relative_to(out)) if source is not None else None
                 if source is not None:
                     _write_bytes(out / relative, source, immutable=True)
@@ -659,20 +1238,48 @@ def _execute_cell(task_id, *, staged, study, out, cell, identity, probe_actions,
         if mode == 'local-probe':
             final_source = source
         elif error_category is None:
-            is_accepted, reason = policies.local_acceptance(local)
+            is_accepted, reason = policies.local_acceptance(local, mode)
+            if is_accepted and vkind is not None:
+                verif = local.get('verification')
+                if not verif or verif.get('decision') != 'accept':
+                    is_accepted = False
+                    reason = (f"{verif.get('verifier', 'verification')}:{verif.get('reason', 'rejected')}"
+                              if verif else 'verification_missing')
             local['decision'] = {'accepted': is_accepted, 'reason': local['escalation_reason'] or reason}
             if is_accepted:
                 accepted, final_source = 'local', source
+                if har_mode:
+                    binding_sha256 = sha256_text(json.dumps(read_json(staged.root / 'public-binding.json'), sort_keys=True))
+                    har_row = reasoning_assist.build_har_accounting_row(
+                        binding_sha256=binding_sha256, seed=seed, eligibility=None,
+                        outcome={'local_accept': True, 'escalated': False, 'reason': 'stage1_accepted'},
+                    )
+            elif har_mode:
+                har_ok, har_source, har_row = _run_har_branch(
+                    task_id=task_id, staged=staged, study=study, out=out, work=work, cell=cell,
+                    local=local, source=source, local_transport=local_transport,
+                    assist_transport=assist_transport,
+                    value_gate_enabled=policies.har_value_gate_enabled(mode),
+                    har_g3_mode=har_g3_mode,
+                )
+                if har_ok and har_source is not None:
+                    accepted, final_source = 'local', har_source
+                    exit_status = 'Submitted'
+                    local['decision'] = {'accepted': True, 'reason': 'har_G1-G4'}
 
-    if mode == 'B-live' or (mode in ('H-R', 'H-P') and not accepted and error_category is None):
+    if mode == 'B-live' or (mode in ('H-R', 'H-P', *policies.H2_ALL_MODES) and not accepted and error_category is None):
         spent = local or {'actions': 0, 'repairs': 0, 'elapsed_seconds': 0}
+        verif = (local or {}).get('verification') or {}
+        a2_stage = (verif.get('attempt2') or {}).get('stage') or {}
+        extra_actions = int(a2_stage.get('actions') or 0)
+        extra_seconds = float(verif.get('attempt2_wall_s') or 0.0) + float(verif.get('outer_wall_seconds') or 0.0)
         coder = HApiCoder(study=study, cell=cell, log_path=work / 'frontier/coder-calls.json',
                           transport=frontier_transport)
         frontier, source = _run_session(
             task_id, staged, out, work / 'frontier', mode, seed, coder=coder,
-            actions=max(0, aggregate['actions'] - spent['actions']),
+            actions=max(0, aggregate['actions'] - spent['actions'] - extra_actions),
             repairs=max(0, aggregate['repairs'] - spent['repairs']),
-            seconds=max(0, aggregate['coding_seconds'] - spent['elapsed_seconds']))
+            seconds=max(0, aggregate['coding_seconds'] - spent['elapsed_seconds'] - extra_seconds))
         exit_status, error_category = frontier['exit_status'], frontier['error_category']
         if error_category is None:
             final_source = source
@@ -685,15 +1292,40 @@ def _execute_cell(task_id, *, staged, study, out, cell, identity, probe_actions,
                 fallback = {'snapshot': checkpoint['snapshot'], 'source_sha256': checkpoint['source_sha256'],
                             'action_index': checkpoint['action_index'], 'flagged': True,
                             'reason': error_category}
+        if har_row is not None and frontier is not None:
+            f_calls = [c for c in (frontier.get('calls') or ()) if c.get('ledger_index') is not None]
+            fall_row = {
+                'guard_fired': bool(frontier.get('frontier_guard')),
+                'requests': len(f_calls),
+                'usd_std': math.fsum(c.get('standard_usd') or 0.0 for c in f_calls),
+                'usd_cached': math.fsum(c.get('cached_discounted_usd') or 0.0 for c in f_calls),
+                'usd_conservative': math.fsum(c.get('conservative_usd') or 0.0 for c in f_calls),
+            }
+            har_row['fallback'] = fall_row
+            assist_part = har_row['assist']
+            har_row['totals']['api_usd_std'] = float(assist_part.get('usd_std') or 0.0) + fall_row['usd_std']
+            har_row['totals']['api_usd_cached'] = float(assist_part.get('usd_cached') or 0.0) + fall_row['usd_cached']
+            har_row['totals']['api_usd_conservative'] = float(assist_part.get('usd_conservative') or 0.0) + fall_row['usd_conservative']
+            har_row['totals']['requests'] = int(bool(assist_part.get('called'))) + fall_row['requests']
+
+    if har_row is not None:
+        write_json(work / 'har_accounting.json', har_row)
+        write_json(out / 'har_accounting.json', har_row)
+        write_json(work / 'attempt.json', {'cell': cell, 'mode': mode, 'accepted_stage': accepted,
+                                           'exit_status': exit_status, 'har': har_row})
+
     final_sha = None
     if final_source is not None:
         _write_bytes(out / 'submission.py', final_source)
         final_sha = sha256_bytes(final_source)
-    return {'work_dir': work.relative_to(out).as_posix(), 'local': local, 'frontier': frontier,
-            'local_checkpoint_replayed': local_checkpoint_replayed,
-            'exit_status': exit_status, 'error_category': error_category, 'accepted_stage': accepted,
-            'submission_sha256': final_sha, 'fallback': fallback,
-            'b_guard_shadow': frontier['frontier_guard'] if mode == 'B-live' else None}
+    out_rec = {'work_dir': work.relative_to(out).as_posix(), 'local': local, 'frontier': frontier,
+               'local_checkpoint_replayed': local_checkpoint_replayed,
+               'exit_status': exit_status, 'error_category': error_category, 'accepted_stage': accepted,
+               'submission_sha256': final_sha, 'fallback': fallback,
+               'b_guard_shadow': frontier['frontier_guard'] if mode == 'B-live' else None}
+    if har_row is not None:
+        out_rec['har'] = har_row
+    return out_rec
 
 
 def _score_record(out, firewall, study):
