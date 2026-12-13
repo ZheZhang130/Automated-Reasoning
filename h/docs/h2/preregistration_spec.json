@@ -1,0 +1,858 @@
+{
+  "schema": "csc2108-h2-preregistration-spec-v1",
+  "status": "FINALIZED_PRE_OPENING",
+  "commit_sha": "f65ba81105d28a21235c43cfdd2bbec30d89b4f5",
+  "document": {
+    "path_after_commit": "h/docs/h2/00_H2_PREREGISTRATION.md",
+    "sha256": "6b334fcc2a3b7087842119f3cffb5d39902083e918e6c6ff2af720f036dc0fbc",
+    "sha256_rule": "UTF-8 LF excluding the entire Document SHA-256 line",
+    "full_file_sha256": "fe104c003e52254492ffba7ba1eca995ce406ce1da81cbf058c2eeb4e180a180"
+  },
+  "firewall": {
+    "reserve_manifest_attested_sha256": "11395333dca58f63ff5f1949882119de452ca42e6a3e4fac3a1577006a1df23e",
+    "validation_cohort_attested_sha256": "efddf6e55e1232b022069c8a4d6222e5c0184be54f99c8996ac96c0e3af53249",
+    "protected_holdout_attested_sha256": "8d7f7332f5b1e53cb0ebeeac412fd2b076ab304b0ca2af3f24807b56a90820dd",
+    "slicing_inputs": [
+      "task_id",
+      "stratum_label(E|M|H)"
+    ],
+    "slicing_forbidden_inputs": [
+      "statement_text",
+      "hidden_verdict",
+      "probe_outcome",
+      "token_count",
+      "cost",
+      "archive_state"
+    ],
+    "reserve_identifiers_in_this_document": false
+  },
+  "evidence_classes": {
+    "a_exposed_smoke_h_ar_v1": {
+      "cells": 10,
+      "assist_calls": 5,
+      "ledger": "5/40",
+      "usd_standard": 0.023184,
+      "usd_cached": 0.023184,
+      "usd_conservative": 0.139104,
+      "assist_role_g1_g4_hidden_correct": "1/6",
+      "threshold": ">=2/6",
+      "verdict": "FAIL_EMPIRICALLY_REJECTED",
+      "wrong_accepts": 0,
+      "use": "motivation_and_defects_only",
+      "enters_promotion": false
+    },
+    "b_postfix_diagnostic_replay_h_ar_v2": {
+      "cells": 5,
+      "new_api_requests": 0,
+      "parse_assist": "5/5",
+      "g1_g4_hidden_correct": "2/5 (2/6 assist-role)",
+      "g1_g2_hidden_correct": "3/5",
+      "wrong_accepts": 0,
+      "ungated_net_vs_guarded_b": -0.3526,
+      "use": "defect_fix_evidence_not_prospective",
+      "enters_promotion": false
+    },
+    "c_prospective_h2_reserve": {
+      "cells": "63 probes + 12 live pairs + all eligible triggered branches",
+      "use": "only_class_entering_promotion_denominators",
+      "enters_promotion": true
+    },
+    "pooling_rule": "classes never summed for promotion; doc-04 'combined smoke + H2' denominator superseded"
+  },
+  "framing": {
+    "preferred_continuity_candidate": "H-AR-Verify-Gated",
+    "leading_verification_comparator": "H-P-Verify-EA",
+    "component_fallbacks": [
+      "H-P-Stress-EA",
+      "H-P-Strict",
+      "H-P"
+    ],
+    "zero_api_comparator": "R0",
+    "static_ablation": "H-P-AST",
+    "forcing": false,
+    "dropped_or_deferred": [
+      "H-Route",
+      "R2",
+      "R3",
+      "R4",
+      "H-R30",
+      "H-R-Clean30",
+      "T",
+      "H-P-Skip",
+      "universal_plan_v1",
+      "paid_G_review",
+      "F4_F5",
+      "D-Esc",
+      "full_local_V"
+    ]
+  },
+  "policy_hashes": {
+    "frozen_h1": {
+      "H-R": "a2e1c666549f76db924bd11532bdae4267f15b9ede84c27ba2a894b1795b25cc",
+      "H-P": "23411ad1c4e8d2348073b59d7f374ce7f5279b46db67b8b5618aad0300851768",
+      "B-live": "5dc7a0bfba9c1fd85a7e00e42221c2857b122838a88dfc8ddb7dd305cfc8e9f0",
+      "local-probe": "7768abcf967eca95d2a8a737f81db45faade75324b52f7a509965a26c6d0911b",
+      "H-R-Strict": "f7fc742668adbd52aed8578f54ff0b6811afec64cc97b87c5336e99ab82c272f",
+      "H-R30": "df2ef6d302308b338097b02987d0f90e2cb7df7438ec4c4349f89831a9eec68d",
+      "H-R-Clean30": "2438e710d93dfbbc4b7c5d010da171149de91f854763b33da858262e4b4b724b",
+      "H-P-Skip": "12906694590aa1c71ae51421be1097c7844b81c2dee49cc9dca48a25d64e7081"
+    },
+    "h2": {
+      "H-P-EA": "ccb77bab7159f7ea4f2219d2cf3d47217d8195892b62275b5a896654228d43c0",
+      "H-P-Stress": "bd920e6751755acbcd794338279c3dba155c4b3a5f74c702702f204f2c257826",
+      "H-P-Stress-EA": "896534615bf44759a79d969602744651c9381ad84bb8bcef32378eff4ed8848d",
+      "H-P-Verify": "02fb4e9af68c754d5f5d4136ec68bfd524b5b009d8cb2cd1cc7656ece1489b5d",
+      "H-P-Verify-EA": "fd68696697b5185e8496e3b7b55f37240379b8c473d0b95f0aad6f96881ef273",
+      "H-P-AST": "c091c07fa3c959685d4bbbaf4c5b91229553acf1e8790bff5ba1a1a13fcc1d05",
+      "H-AR-Verify": "54b2d3c9d65a6de2b6471a9d4d7d1126195402754cfd45025ec18fa5eefb2ab2",
+      "H-AR-Verify-Gated": "ebe506cca9c468b5372e01edeeeb21cd9f484d01cfc98618eb3f376d2f1c26fe",
+      "H-P-Strict": "619f3b458469a724a26ca77cfa008be38c030eb04003ae3e701783148d2579d0",
+      "h2-probe": "1288b9bbc4b6b26d8d1f042bce8a4e9567a6ee2ac2a118717dcfce70f861afca",
+      "R0": "0c7d156eda973873a35c04a6bb454cfc40c89809a77f42bcbb847a388c5d2077"
+    },
+    "recompute_at_commit": true,
+    "h_ar_v2": {
+      "prompt_sha256": "3b3985d915a783065d7ccddeeef3e1797562030b387eaaf3d8a3043e69ce9a7e",
+      "definition_sha256": "3cd7f57c1d62a9e5fa53e67521a92738106c16df0af8f64ec4c9f982e620868d",
+      "archived_h_ar_v1_prompt_sha256": "63978df8b24ce3798026769c45e03f69d2414ff6bb9893e673f1b6dfbb35e4d1",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "max_completion_tokens": 400,
+      "timeout_s": 60,
+      "input_cap_chars": 9000,
+      "one_call_per_cell": true,
+      "no_retry": true,
+      "value_gate_min_statement_chars": 950,
+      "validator": "h-ar-v2",
+      "violation_tags": 11
+    },
+    "frozen_reference_b": {
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "max_completion_tokens": 8000,
+      "timeout_s": 180,
+      "max_requests": 28,
+      "guard": {
+        "action": 2,
+        "calls": 2,
+        "finish_reason": "stop",
+        "max_first_completion_tokens": 1024,
+        "exact_judged_bytes": true
+      }
+    },
+    "verification": {
+      "frozen_h1_unchanged": 8,
+      "prior_h2_unchanged": 8
+    }
+  },
+  "file_hashes": {
+    "protocol": "SHA-256 and git hash-object --stdin of LF-normalized working-tree bytes",
+    "files": {
+      "h/policies.py": {
+        "lf_sha256": "1467dbaa3e7a23e4f13c38ec7508c5692556e232529b6377609f2fbcdc88df6a",
+        "git_blob": "c38e560e43edad7b6f65db63a0883439f4b61e4f"
+      },
+      "h/runner_h.py": {
+        "lf_sha256": "d8017743cb36a34bc52d4f5a09b1d1d04872e75181ebdcde481658b2db398714",
+        "git_blob": "e7806fed234b14fe7e484a141458d4b62ff02569"
+      },
+      "h/verify_local.py": {
+        "lf_sha256": "8590f0ab2cde681e6b64a71614deeab9353a84cf9694fee56203555e12ce32d6",
+        "git_blob": "0a003c32714d097bc31572b21d319e94ed9f9ef9"
+      },
+      "h/reasoning_assist.py": {
+        "lf_sha256": "70b2bb092c3b29bfc751bb68b08775921442e40c82d5d516e9f1a772b04d42c6",
+        "git_blob": "747d172b0e1b3661252bc88c1a3834ceef2553fe"
+      },
+      "h/queue_h.py": {
+        "lf_sha256": "ebcbebbf06bb22144ba28832eb5d909404c6cb79d1854d243c071c3ce33e0fcc",
+        "git_blob": "384c39448712264c425b38e577480c713bbbe67f"
+      },
+      "h/firewall.py": {
+        "lf_sha256": "17b65457b46a0db0cec6208ad39ce9185ef49085fd6517b23d4822422835427a",
+        "git_blob": "89cf5414c17784a4a82b9e30088f0764bf45e465"
+      },
+      "h/ledger_h.py": {
+        "lf_sha256": "677018b170b816de01a406126ff6e5b9885d252d1eb9e5b9a8478eac2283f737",
+        "git_blob": "d5c1cc14fdde338907943138d31a65b8749a092c"
+      },
+      "h/h2_campaign.py": {
+        "lf_sha256": "01396599744f1882e9d3be454df0b0235612bf3a3d17e32480d0b162b9abb2e9",
+        "git_blob": "660b5fbd522ce82ba97b47fea6d2ceebe28c8bd3"
+      }
+    },
+    "runtime_pins": {
+      "ollama": "0.40.19",
+      "model": "qwen3.5:9b",
+      "judge_image": "csc2108-judge:0.2.1",
+      "sandbox_image": "python:3.11-slim-bookworm",
+      "sandbox_network": "none",
+      "sandbox_memory": "1g"
+    }
+  },
+  "verify_local": {
+    "schema": "csc2108-h2-verify-local-v1",
+    "constraints_only_parser": true,
+    "supported_grammar_kinds": [
+      "single_int",
+      "few_scalars",
+      "n_and_array",
+      "n_and_two_arrays",
+      "n_and_arrays",
+      "n_pairs",
+      "n_tuples",
+      "tree_or_graph_edges",
+      "grid",
+      "string_or_strings",
+      "multi_testcase"
+    ],
+    "abstain_fail_closed": [
+      "unrecognised_constraint",
+      "sample_does_not_match_grammar",
+      "sample_violates_constraint_model",
+      "input_generation_failed",
+      "interactive",
+      "special_judge"
+    ],
+    "v2_additional_unsupported_phrases": [
+      "float_tolerance",
+      "float_output",
+      "multi_answer"
+    ],
+    "v1": {
+      "cap_seconds": 2.0,
+      "exclude_container_startup": true,
+      "trigger": "large_constraint_scale_and_scaling_pattern_or_single_loop_over_large_bound",
+      "grammar_require_deterministic": false,
+      "fail_closed": true,
+      "borderline_band_s": [
+        1.5,
+        2.5
+      ]
+    },
+    "v2": {
+      "token_range": [
+        513,
+        1024
+      ],
+      "attempt2_seed_offset": 10007,
+      "attempt2_max_actions": 3,
+      "attempt2_coding_seconds": 15.0,
+      "attempt2_outer_wall_seconds": 45.0,
+      "attempt2_repairs": 0,
+      "diff_inputs": 8,
+      "diff_cap_seconds": 5.0,
+      "require_v1_pass": true,
+      "grammar_require_deterministic": true
+    },
+    "ast_veto": {
+      "min_loop_depth": 2,
+      "min_constraint_log10": 4.0,
+      "constraints_only": true
+    },
+    "operation_order": {
+      "tier1": [
+        "static_trigger",
+        "grammar_nondeterministic_ok",
+        "stress_input_generation",
+        "v1"
+      ],
+      "tier2_post_fix": [
+        "tier_eligibility",
+        "v1_own_grammar",
+        "deterministic_grammar",
+        "diff_input_generation",
+        "attempt2",
+        "differential"
+      ],
+      "tier2_pre_fix": [
+        "tier_eligibility",
+        "deterministic_grammar",
+        "diff_input_generation",
+        "v1",
+        "attempt2",
+        "differential"
+      ],
+      "order_fix_applied": true
+    },
+    "postfix_regression_summary_sha256": "65e94e4a16cffa6a53972ff869e836c112fd8bbb25a2024c70c5db693e166abb"
+  },
+  "policies": {
+    "H-P": {
+      "turn1_num_predict": "default_4096",
+      "cut": {
+        "max_first_tokens": 512,
+        "max_actions": 3,
+        "max_seconds": 45.0,
+        "clean_first_pass": true,
+        "require_submission": true
+      },
+      "verification": null,
+      "replay_cut_name": "H-R"
+    },
+    "H-P-EA": {
+      "turn1_num_predict": 513,
+      "decision_identical_to": "H-P"
+    },
+    "H-P-Strict": {
+      "turn1_num_predict": "default_4096",
+      "cut": {
+        "max_first_tokens": 320,
+        "max_actions": 3,
+        "max_seconds": 30.0,
+        "max_code_lines": 45,
+        "clean_first_pass": true,
+        "require_submission": true
+      },
+      "verification": null,
+      "replay_cut_name": "H-P-Strict"
+    },
+    "H-P-AST": {
+      "turn1_num_predict": "default_4096",
+      "cut": "same_as_H-P",
+      "verification": "ast_veto",
+      "replay_cut_name": "H-P-AST"
+    },
+    "H-P-Stress-EA": {
+      "turn1_num_predict": 513,
+      "cut": "same_as_H-P",
+      "verification": "v1",
+      "replay_cut_name": "H-P-Stress-EA"
+    },
+    "H-P-Verify-EA": {
+      "turn1_num_predict": 1025,
+      "cut": {
+        "max_first_tokens": 1024,
+        "max_actions": 3,
+        "max_seconds": 45.0,
+        "clean_first_pass": true,
+        "require_submission": true
+      },
+      "verification": "v1_tier1_v2_tier2",
+      "replay_cut_name": "H-P-Verify-EA"
+    },
+    "H-AR-Verify-Gated": {
+      "parent": "H-P-Verify-EA",
+      "assist": "h-ar-v2_gated",
+      "stage1_max_actions": 6,
+      "stage1_seconds": 45.0
+    },
+    "h2-probe": {
+      "turn1_num_predict": 1025,
+      "max_actions": 6,
+      "max_seconds": 60.0,
+      "zero_api": true,
+      "saves": [
+        "raw_ollama_io",
+        "per_turn_records",
+        "every_judged_source_pass_and_fail",
+        "solution_after_each_turn",
+        "per_command_sha_before_after",
+        "latest_and_first_failure_evidence_bound_to_bytes"
+      ],
+      "checkpoint_schema": "csc2108-h2-stage1-checkpoint-v1+probe",
+      "stop_first_reply_tokens_gt": 1024,
+      "stop_first_reply_on_length": true,
+      "stop_reason": "first_reply_over_1024",
+      "early_aborted_on_stop": true,
+      "companion_record": [
+        "host_adapter",
+        "frozen_verification"
+      ]
+    }
+  },
+  "probe_fidelity": {
+    "replayed": [
+      "accept_escalate",
+      "accepted_candidate_sha256",
+      "reason_class",
+      "token_class"
+    ],
+    "executed_live_once_and_shared": [
+      "v1",
+      "v2_attempt2",
+      "v2_diff",
+      "g1_g4",
+      "r0_branch",
+      "h_ar_branch"
+    ],
+    "latency_labels": [
+      "replayed",
+      "measured_probe",
+      "measured_live",
+      "modeled"
+    ],
+    "modeled_is_decision_bearing": false,
+    "latency_gate_basis": "measured_live_run_of_leading_candidate_only",
+    "token_censoring": {
+      "censored_at": 1025
+    },
+    "boundary_band_s": 3.0,
+    "boundary_limits_s": [
+      30.0,
+      45.0
+    ],
+    "boundary_action": "reexecute_live_for_affected_policy",
+    "determinism_check": "live12_decision_and_hash_identity; any_mismatch_forces_live_reexecution_and_is_reported",
+    "docker_cpu_lease_for_verification": true,
+    "precommit_regression": "exposed_24_cell_phase2_set_100pct_decision_hash_identity",
+    "precommit_regression_status": "two_exposed_probes_and_five_policy_replays_passed_24_cell_live_comparison_pending"
+  },
+  "branches": {
+    "eligibility": {
+      "E0": {
+        "first_reply_tokens": [
+          1,
+          1024
+        ],
+        "finish_reason": "stop",
+        "solution_written": true,
+        "max_chars_exclusive": 3500,
+        "format_errors": 0,
+        "frontier_started": false,
+        "assist_slot_used": false
+      },
+      "value_gate_chars_min": 950,
+      "value_gate_measure": "statement_without_title_submission_samples",
+      "evidence_bound_to_candidate": true
+    },
+    "triggers": {
+      "T1-V1": {
+        "candidate": "accepted_stage1_submission",
+        "evidence": "v1_failure_shape_outcome_traceback"
+      },
+      "T1-V2": {
+        "candidate": "accepted_tier2_submission",
+        "evidence": "v2_disagreement_input_two_outputs"
+      },
+      "T2": {
+        "candidate": "solution_at_stall_turn",
+        "evidence": "latest_public_failure_for_same_bytes",
+        "stall_kinds": [
+          "identical_rewrite",
+          "second_failure",
+          "six_actions_or_30s"
+        ],
+        "stall_definition": "corrected_identical_rewrite",
+        "value_gate_checked_before_live_window": true
+      }
+    },
+    "session_mode": {
+      "T1-V1": "fresh_reopen",
+      "T1-V2": "fresh_reopen",
+      "T2": "fresh_reopen",
+      "in_session_used": false
+    },
+    "repair": {
+      "max_actions": 4,
+      "repair_groups": 1,
+      "coding_seconds": 45.0,
+      "outer_wall_seconds": 75.0,
+      "seed": "cell_seed"
+    },
+    "gates": {
+      "G1": "exact_hash_authoritative_public_pass",
+      "G2": "v1_on_repaired_bytes_force_for_T1-V1",
+      "G3": {
+        "seed_offset": 20011,
+        "max_actions": 4,
+        "coding_seconds": 30.0,
+        "outer_wall_seconds": 60.0,
+        "diff_inputs": 8
+      },
+      "G4": {
+        "added_local_budget_s": 80.0
+      }
+    },
+    "selection": {
+      "include": "all_eligible_triggered_cells",
+      "cap_branch": 12,
+      "cap_order_key": "csc2108-h2-branch:{task_id}:{seed}",
+      "unrun_reported_in_denominators": true,
+      "cap_shadow": 10,
+      "shadow_order_key": "csc2108-h2-shadow:{task_id}:{seed}",
+      "shadow_list_source": "seal1_local_decisions_only",
+      "cap_explore": 6,
+      "explore_order_key": "csc2108-h2-explore:{task_id}:{seed}",
+      "explore_enters_promotion": false
+    },
+    "leading_live_candidate": "H-P-Verify-EA",
+    "different_winner_rule": "post_unseal_confirmatory_live_run_must_reproduce_replay"
+  },
+  "r0": {
+    "name": "R0",
+    "comparator_for": "H-AR-Verify-Gated",
+    "api": "zero",
+    "frontier_assist": false,
+    "witness": false,
+    "checkpoint": "identical_sealed_checkpoint_as_h_ar",
+    "trigger_set": "identical",
+    "repair": {
+      "max_actions": 4,
+      "repair_groups": 1,
+      "coding_seconds": 45.0,
+      "outer_wall_seconds": 75.0
+    },
+    "message": {
+      "kind": "evidence_echo_same_formatter_as_frontier_evidence_no_analysis",
+      "template_text": "Concrete evidence from your last program (no outside analysis is available):\n{evidence}\nDiagnose the failure yourself, revise /workspace/solution.py, then run the public check again.",
+      "sha256": "c5bfc93ec1b8e43687962f94d1c4e307abd50c90a4b17ceaa6696d6399577069"
+    },
+    "repair_semantics": "checkpoint-reopen-v1",
+    "g3_mode": "assisted_diff_means_second_sample_receives_arms_own_message",
+    "doc04_6_action_leash_superseded": true,
+    "disclosed_differences": [
+      "g3_message_conditioned_in_both_arms",
+      "witness_only_in_h_ar",
+      "message_content_analysis_vs_raw_evidence",
+      "fresh_clocks_after_stage1",
+      "fresh_reopen_not_in_session_for_T2"
+    ],
+    "report_per_trigger_kind": true,
+    "secondary_arm_R0_N": {
+      "enabled": "optional",
+      "message": "neutral_no_evidence",
+      "promotional": false
+    }
+  },
+  "cohort": {
+    "reserve_counts": {
+      "E": 3,
+      "M": 7,
+      "H": 33
+    },
+    "hash_rule": "hex(sha256(utf8(prefix + ':' + id))) ascending then id",
+    "seed2109": {
+      "prefix": "csc2108-h2-seed2109",
+      "take": {
+        "E": "all",
+        "M": "all",
+        "H": 10
+      },
+      "size": 20
+    },
+    "live12": {
+      "prefix": "csc2108-h2-live12",
+      "take": {
+        "E": 3,
+        "M": 4,
+        "H": 5
+      },
+      "size": 12,
+      "seed": 2108,
+      "run_order_rule": "Within each stratum, take the next selected identifier in ascending (key, identifier) order using prefix csc2108-h2-live12. Visit strata in this exact sequence: E, M, H, M, H, E, M, H, E, M, H, H.",
+      "run_order_strata": [
+        "E",
+        "M",
+        "H",
+        "M",
+        "H",
+        "E",
+        "M",
+        "H",
+        "E",
+        "M",
+        "H",
+        "H"
+      ]
+    },
+    "probes": {
+      "seed2108": "all_43",
+      "seed2109": "seed2109_set",
+      "total": 63
+    },
+    "known_answer": {
+      "synthetic_ids": [
+        "synthetic-A",
+        "synthetic-B",
+        "synthetic-C",
+        "synthetic-D",
+        "synthetic-E",
+        "synthetic-F",
+        "synthetic-G",
+        "synthetic-H"
+      ],
+      "seed2109_key_A": "c65884794193efa583c396f38c2345304e6887a492a56e3ca702bbbd8c6b4aa2",
+      "live12_key_A": "4256d61e9af74f9e327eacf6313fe94764e20480b660734ec4b83206116e83e2",
+      "seed2109_order": [
+        "E",
+        "H",
+        "B",
+        "D",
+        "A",
+        "G",
+        "C",
+        "F"
+      ],
+      "live12_order": [
+        "E",
+        "B",
+        "H",
+        "A",
+        "D",
+        "F",
+        "C",
+        "G"
+      ]
+    },
+    "asserts": [
+      "counts_3_7_33",
+      "seed2109_size_20",
+      "live12_strata_3_4_5",
+      "probes_63",
+      "distinct_ids",
+      "recompute_twice_equal"
+    ]
+  },
+  "statistics": {
+    "monday_weights": {
+      "E": 0.2,
+      "M": 0.4,
+      "H": 0.4
+    },
+    "aggregation": [
+      "cluster_by_task",
+      "stratum_mean",
+      "weighted_sum"
+    ],
+    "matched_cost": "P_i = (1 - A_i) * G_i + K_i",
+    "savings": {
+      "vs_B": "1 - Xw(P)/Xw(B)",
+      "vs_B_Guard": "1 - Xw(P)/Xw(G)"
+    },
+    "bootstrap": {
+      "resamples": 20000,
+      "stratified_task_cluster": true,
+      "seed_source": "sha256('csc2108-h2-bootstrap')",
+      "seed_digest": "9419fc969723a4315638d8c5d69148dee57073df032ded827fbc07d3dcfe7f41",
+      "interval": "percentile95"
+    },
+    "zero_loss_bound": "1 - 0.05^(1/n)",
+    "quantile": "linear_interpolation_order_statistics_(n-1)p",
+    "net_per_triggered_cell": "a_i*G_i - K_i",
+    "small_n_rule": "intervals descriptive for n<6"
+  },
+  "sealing": {
+    "seal1_local": {
+      "when": "after probes, AST/V1/V2, replays and R0 branches",
+      "contents": [
+        "decisions",
+        "accepted_candidate_sha256",
+        "verification_cache",
+        "trigger_table",
+        "branch_run_set",
+        "shadow_supplement_list",
+        "r0_repaired_sha256",
+        "cohort_set_hashes",
+        "judged_source_snapshot_hashes"
+      ],
+      "digest": "SEAL1",
+      "cell_sort_order": [
+        "task_id",
+        "seed"
+      ]
+    },
+    "seal2_paid": {
+      "when": "after every frontier-touching outcome",
+      "contents": [
+        "b_live_final_sha256",
+        "b_guard_shadow_sha256",
+        "assist_reply_text_sha256",
+        "h_ar_branch_decisions_and_repaired_sha256",
+        "leading_live_decisions_and_submissions",
+        "ledger_reconciliation_digest"
+      ],
+      "digest": "SEAL2",
+      "includes": "SEAL1",
+      "previous_seal_field": "seal1_sha256"
+    },
+    "hidden_verdicts_before_both_seals": false,
+    "scoring_requires_both_seals_rehash": true,
+    "scoring_runs_once_over_union_of_sealed_shas": true,
+    "post_seal1_rule_changes_allowed": false
+  },
+  "criteria": {
+    "C1_correctness": {
+      "wrong_local_accepts_probes_63": 0,
+      "exposed_counterexamples": [
+        "abc356_e@2109",
+        "abc388_f@2108",
+        "abc400_c@2110",
+        "abc392_f@2110"
+      ],
+      "live12_b_pass_h_fail_losses": 0,
+      "live12_losses_vs_resolvable_b_guard": 0,
+      "unresolved_decision_critical_pair": "blocks_promotion",
+      "failing_policy": "disqualified"
+    },
+    "C2_verification_benefit": {
+      "v1": "H-P-Stress-EA catches >=1 wrong accept OR saves >=1 hidden-correct vetoed candidate vs H-P-AST",
+      "v2": ">=2 distinct hidden-correct tasks in 513-1024 band AND positive matched savings over H-P-Stress-EA at both rates (uncovered cells not counted)"
+    },
+    "C3_h_ar_promotion": {
+      "evaluable_if": {
+        "assisted_prospective_cells_min": 6,
+        "distinct_tasks_min": 4
+      },
+      "statuses": [
+        "FAILED_SAFETY",
+        "NOT_TRIGGERED",
+        "INSUFFICIENT_EVIDENCE",
+        "EVALUABLE_PASS",
+        "EVALUABLE_FAIL"
+      ],
+      "wrong_accepts": 0,
+      "rescue_rate_min": 0.5,
+      "rescue_rate_interval": "wilson95_reported",
+      "net_economics": {
+        "rates": [
+          "standard",
+          "project_cached"
+        ],
+        "gpu_usd_per_hour": 0.25,
+        "cpu_usd_per_hour": 1.0,
+        "coherence_exception_min_net_usd_per_assigned_attempt": -0.0005,
+        "coherence_exception_requires": [
+          "wrong_accepts_0",
+          "rescue_rate_min_met",
+          "recorded_selection_rationale",
+          "disclosed_shortfall"
+        ]
+      },
+      "denominator": "class_c_prospective_only"
+    },
+    "C4_matched_floors": {
+      "vs_B_live_min": 0.15,
+      "vs_B_guard_min": 0.05,
+      "rates": [
+        "standard_2_10",
+        "project_cached_0.10"
+      ],
+      "basis": "api_dollars",
+      "all_in_view_reported_not_gating": true,
+      "rank_key": "min(S_BG_std, S_BG_cached)",
+      "tie_pp": 2.0,
+      "simplicity_order": [
+        "H-P",
+        "H-P-Strict",
+        "H-P-AST",
+        "H-P-Stress-EA",
+        "H-P-Verify-EA",
+        "H-AR-Verify-Gated"
+      ],
+      "then": "lower_live_p90"
+    },
+    "C5_latency_compute": {
+      "p50_over_B_max_s": 25,
+      "p90_over_B_max_s": 60,
+      "mean_local_inference_s_per_attempt_max": 30,
+      "expected_s_per_attempt": 15,
+      "evaluated_on": "measured_live_leading_candidate"
+    },
+    "C6_integrity": {
+      "complete_decision_critical_cells": true,
+      "artifact_policy_sha_bindings": true,
+      "pinned_model_effort": true,
+      "ledger_reconciled_pct": 100,
+      "duplicate_charges": 0,
+      "leakage": 0,
+      "failure": "H_no_go"
+    },
+    "fallback_ladder": [
+      "H-AR-Verify-Gated",
+      "H-P-Verify-EA",
+      "H-P-Stress-EA",
+      "H-P-Strict",
+      "H-P"
+    ],
+    "h_no_go_if": "C1_or_C6_fails_for_every_candidate_or_evidence_inadequate"
+  },
+  "accounting": {
+    "prices_usd_per_million": {
+      "input_standard": 2.0,
+      "output_standard": 10.0,
+      "cached_input": 0.1
+    },
+    "conservative_multiplier": 6,
+    "ledger": {
+      "fresh_isolated": true,
+      "max_requests": 180,
+      "max_conservative_usd": 15.0,
+      "frozen_h1_ledger_touched": false
+    },
+    "planned": {
+      "b_live_12": "~40 requests",
+      "leading_live": "~25-35",
+      "assist": "<=12",
+      "shadow_supplement": "<=10 cells",
+      "contingency": "~15-20",
+      "expected_standard_usd": [
+        0.65,
+        1.1
+      ],
+      "expected_conservative_usd": [
+        4.0,
+        6.6
+      ]
+    },
+    "gpu_usd_per_hour": {
+      "primary": 0.25,
+      "sensitivity": [
+        0.1,
+        0.5,
+        1.0
+      ]
+    },
+    "cpu_usd_per_hour": {
+      "primary": 1.0,
+      "illustrative": true
+    },
+    "time": [
+      "outer_wall_per_attempt",
+      "replayed_api_waits_added_back",
+      "cancelled_work_included"
+    ],
+    "reported": [
+      "gpu_hours",
+      "cpu_seconds",
+      "docker_overhead_s",
+      "gpu_break_even_usd_per_hour"
+    ]
+  },
+  "resume_invariance": {
+    "atomic_cells": true,
+    "cell_key": [
+      "policy",
+      "task_binding",
+      "seed",
+      "policy_sha",
+      "code_sha"
+    ],
+    "first_complete_wins": true,
+    "retryable_categories": [
+      "ollama_connection_reset",
+      "docker_transport"
+    ],
+    "max_infra_retries": 2,
+    "mid_session_resume": false,
+    "branch_arms_consume_sealed_checkpoint": true,
+    "verification_cache_key_includes_code_sha": true,
+    "reserved_ledger_rows": "audit_before_resume",
+    "duplicate_charge_check": true,
+    "time_accounting": "monotonic_per_cell_plus_recorded_waits_not_wallclock_gaps",
+    "order_fixed_by_hash_rules": true,
+    "sealed_lanes_not_reopened": true
+  },
+  "expected_yield": {
+    "exposed_pool_cells": 232,
+    "assist_eligible_ungated": 19,
+    "assist_eligible_gated": 6,
+    "expected_gated_eligible_on_63_probes": 1.6,
+    "p_n_ge_6_gated_poisson": 0.007,
+    "expected_ungated_on_63_probes": 5.2,
+    "p_n_ge_6_ungated_poisson": 0.42,
+    "modal_h_ar_status": "INSUFFICIENT_EVIDENCE",
+    "tier2_hidden_correct_expected": 1.6
+  },
+  "commit_sha_role": "PRE_RESERVE_COMMIT_HEAD"
+}
