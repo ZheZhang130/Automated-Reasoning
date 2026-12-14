@@ -196,14 +196,23 @@ def _adapt_native_record(ctx, out, record, run):
             bool(v1['triggered']) if 'triggered' in v1
             else (v1_evaluated and v1.get('reason') not in (None, 'not_triggered', 'skipped'))
         )
-        v1_sandbox_ran = bool(
-            v1_evaluated and (
-                v1.get('sandbox') is not None
-                or v1.get('runs') is not None
-                or v1.get('reason') in (
-                    'timing_passed', 'timing_failed', 'timeout', 'runtime_error',
-                    'output_limit', 'batch_timeout', 'sandbox_timeout',
+        v1_sandbox_ran = (
+            bool(v1['sandbox_ran']) if 'sandbox_ran' in v1
+            else bool(
+                v1_evaluated and (
+                    bool(v1.get('sandbox'))
+                    or bool(v1.get('runs'))
+                    or v1.get('reason') in (
+                        'timing_passed', 'timing_failed', 'timeout', 'runtime_error',
+                        'output_limit', 'batch_timeout', 'sandbox_timeout',
+                    )
                 )
+            )
+        )
+        v1_abstained = bool(
+            v1_evaluated and (
+                bool(v1.get('abstention_reason'))
+                or 'unsupported_grammar' in str(v1.get('reason') or '')
             )
         )
         v2_evaluated = bool(v2)
@@ -216,6 +225,7 @@ def _adapt_native_record(ctx, out, record, run):
             'v1_evaluated': v1_evaluated,
             'v1_triggered': v1_triggered,
             'v1_sandbox_ran': v1_sandbox_ran,
+            'v1_abstained': v1_abstained,
             'v1_reason': v1.get('reason'),
             'v1_verification_seconds': v1.get('outer_wall_seconds') or v1.get('wall_s') or v1.get('cpu_s') or 0,
             'v2_evaluated': v2_evaluated,

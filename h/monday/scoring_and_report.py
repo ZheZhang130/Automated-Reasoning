@@ -305,6 +305,7 @@ def normalize_cell_result(record, *, cell_dir):
         'v1_evaluated': bool(h_stages.get('v1_evaluated', h_stages.get('v1_triggered', False))),
         'v1_triggered': bool(h_stages.get('v1_triggered', False)),
         'v1_sandbox_ran': bool(h_stages.get('v1_sandbox_ran', False)),
+        'v1_abstained': bool(h_stages.get('v1_abstained', False)),
         'v1_reason': h_stages.get('v1_reason'),
         'v1_verification_seconds': float(h_stages.get('v1_verification_seconds', 0.0) or 0.0),
         'v2_evaluated': bool(h_stages.get('v2_evaluated', h_stages.get('v2_triggered', False))),
@@ -1224,6 +1225,7 @@ def build_monday_report(cohort, coordinator, freeze_manifest_path=None, scores_p
             'evaluated': sum(bool(n['v1_evaluated']) for n in h_norms),
             'triggers': sum(bool(n['v1_triggered']) for n in h_norms),
             'sandbox_runs': sum(bool(n['v1_sandbox_ran']) for n in h_norms),
+            'abstentions': sum(bool(n['v1_abstained']) for n in h_norms),
             'seconds': _stats_vector([n['v1_verification_seconds'] for n in h_norms]),
         },
         'v2_verification': {

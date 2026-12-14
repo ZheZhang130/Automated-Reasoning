@@ -2459,7 +2459,10 @@ class TestLiveFreezeBoundaryVerifications(LiveCampaignBase):
             'submission_sha256': sub_sha,
             'local': {
                 'elapsed_seconds': 5.0, 'inference_seconds': 2.0,
-                'verification': {'verifier': 'v1_timing', 'triggered': False, 'reason': 'not_triggered'},
+                'verification': {
+                    'verifier': 'v1_timing', 'triggered': False, 'sandbox_ran': False,
+                    'runs': [], 'abstention_reason': None, 'reason': 'not_triggered',
+                },
             },
             'accounting': {'local_inference_seconds': 2.0},
         }
@@ -2467,7 +2470,20 @@ class TestLiveFreezeBoundaryVerifications(LiveCampaignBase):
         self.assertTrue(adapted_skip['h_stages']['v1_evaluated'])
         self.assertFalse(adapted_skip['h_stages']['v1_triggered'])
         self.assertFalse(adapted_skip['h_stages']['v1_sandbox_ran'])
+        self.assertFalse(adapted_skip['h_stages']['v1_abstained'])
         self.assertEqual(adapted_skip['h_stages']['v1_reason'], 'not_triggered')
+
+        rec_v1_abs = dict(rec_skip, local={
+            'elapsed_seconds': 5.5, 'inference_seconds': 2.1,
+            'verification': {
+                'verifier': 'v1_timing', 'triggered': True, 'sandbox_ran': False,
+                'runs': [], 'abstention_reason': 'unsupported_phrase', 'reason': 'unsupported_grammar',
+            },
+        })
+        adapted_v1_abs = _adapt_native_record(ctx, out_dir, rec_v1_abs, run)
+        self.assertTrue(adapted_v1_abs['h_stages']['v1_triggered'])
+        self.assertFalse(adapted_v1_abs['h_stages']['v1_sandbox_ran'])
+        self.assertTrue(adapted_v1_abs['h_stages']['v1_abstained'])
 
         rec_trig = dict(rec_skip, local={
             'elapsed_seconds': 6.0, 'inference_seconds': 2.5,
