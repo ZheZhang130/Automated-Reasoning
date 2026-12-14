@@ -2047,12 +2047,13 @@ class TestLiveInvariant7BGuardParityWithLiveGuard(unittest.TestCase):
 class LiveCampaignBase(LiveBase):
     """Shared plumbing: plans, freeze, a real-runner dispatcher with scripted per-difficulty agent behaviour."""
 
-    def campaign(self, *, plan_fn=None, overlap=False, stop_after=None, transport=None, **fixture_kwargs):
+    def campaign(self, *, plan_fn=None, overlap=False, stop_after=None, transport=None,
+                 selected_h_policy='H-P', **fixture_kwargs):
         cohort, coord, tx = self.build(transport=transport, **fixture_kwargs)
         self.hub.plan_fn = plan_fn or self.default_plan
         self.hub.overlap = overlap
         self.fpath, self.manifest = build_freeze_manifest(
-            cohort, coord, plan_bindings_path=self.bpath, selected_h_policy='H-P',
+            cohort, coord, plan_bindings_path=self.bpath, selected_h_policy=selected_h_policy,
             docker_images=SYNTHETIC_DOCKER_IMAGES, ollama_version=fg_bench.EXPECTED_OLLAMA,
             ollama_model_digest=fg_bench.EXPECTED_DIGEST, ollama_binary_sha256=SYNTHETIC_OLLAMA_BIN_SHA,
             git_state=SYNTHETIC_GIT)
@@ -2424,3 +2425,106 @@ class TestLiveInvariant9FailedAttemptsReconcile(LiveCampaignBase):
         self.assertEqual(failed_cells[0]['arm'], 'B')
         self.assertEqual(failed_cells[0]['attempts'], 1)
         self.assertFalse(decisions_seal_file(cohort).exists())
+
+
+class TestLiveFreezeBoundaryVerifications(LiveCampaignBase):
+    def test_v1_v2_trigger_and_abstention_accounting_is_explicit(self):
+        from types import SimpleNamespace
+        from h import policies
+        from h.monday.live_runners import _adapt_native_record
+
+        cohort, _, _ = self.campaign(selected_h_policy='H-P-Stress-EA')
+        ctx_dir = self.base / 'adapt_check'
+        ctx_dir.mkdir(parents=True, exist_ok=True)
+        out_dir = ctx_dir / 'out'
+        out_dir.mkdir(parents=True, exist_ok=True)
+        sub_bytes = b'print(1)\n'
+        (out_dir / 'submission.py').write_bytes(sub_bytes)
+        sub_sha = sha256_bytes(sub_bytes)
+
+        ctx = SimpleNamespace(
+            arm='H', task_id=cohort.task_ids[0], seed=SEEDS[0],
+            key=cell_key('H', cohort.task_ids[0], SEEDS[0]),
+            campaign_sha256=self.manifest['campaign_sha256'],
+            cohort=cohort, attempt=1, cell_dir=ctx_dir,
+            h_policy={'name': 'H-P-Stress-EA', 'sha256': policies.policy_sha256('H-P-Stress-EA')},
+        )
+        run = SimpleNamespace(slots=[], calls=[], replays=set(), judge_call_counts=[])
+
+        rec_skip = {
+            'mode': 'H-P-Stress-EA',
+            'policy_sha256': policies.policy_sha256('H-P-Stress-EA'),
+            'exit_status': 'Submitted',
+            'accepted_stage': 'local',
+            'submission_sha256': sub_sha,
+            'local': {
+                'elapsed_seconds': 5.0, 'inference_seconds': 2.0,
+                'verification': {'verifier': 'v1_timing', 'triggered': False, 'reason': 'not_triggered'},
+            },
+            'accounting': {'local_inference_seconds': 2.0},
+        }
+        adapted_skip = _adapt_native_record(ctx, out_dir, rec_skip, run)
+        self.assertTrue(adapted_skip['h_stages']['v1_evaluated'])
+        self.assertFalse(adapted_skip['h_stages']['v1_triggered'])
+        self.assertFalse(adapted_skip['h_stages']['v1_sandbox_ran'])
+        self.assertEqual(adapted_skip['h_stages']['v1_reason'], 'not_triggered')
+
+        rec_trig = dict(rec_skip, local={
+            'elapsed_seconds': 6.0, 'inference_seconds': 2.5,
+            'verification': {
+                'verifier': 'v1_timing', 'triggered': True, 'reason': 'timing_passed',
+                'sandbox': {'ok': True, 'exec_seconds': 0.12}, 'outer_wall_seconds': 0.45,
+            },
+        })
+        adapted_trig = _adapt_native_record(ctx, out_dir, rec_trig, run)
+        self.assertTrue(adapted_trig['h_stages']['v1_evaluated'])
+        self.assertTrue(adapted_trig['h_stages']['v1_triggered'])
+        self.assertTrue(adapted_trig['h_stages']['v1_sandbox_ran'])
+
+        rec_v2_abs = dict(rec_skip, local={
+            'elapsed_seconds': 7.0, 'inference_seconds': 3.0,
+            'verification': {'verifier': 'v2_tier2_diff', 'reason': 'v1_failed:unsupported_grammar'},
+        })
+        adapted_v2 = _adapt_native_record(ctx, out_dir, rec_v2_abs, run)
+        self.assertTrue(adapted_v2['h_stages']['v2_evaluated'])
+        self.assertFalse(adapted_v2['h_stages']['v2_triggered'])
+        self.assertTrue(adapted_v2['h_stages']['v2_abstained'])
+
+    def test_monday_h_p_stress_ea_pins_verifier_sandbox_image_id(self):
+        from h import verify_local
+        from h.monday.live_runners import _swapped
+
+        cohort, _, _ = self.campaign(selected_h_policy='H-P-Stress-EA')
+        captured_images = []
+        orig_run = verify_local.run_sandbox_batch
+
+        def spy_run_sandbox_batch(*args, **kwargs):
+            captured_images.append(kwargs.get('image'))
+            return {
+                'ok': True, 'status': 'passed', 'exec_seconds': 0.05,
+                'max_case_exec_seconds': 0.05, 'inner_wall_seconds': 0.06,
+                'outer_wall_seconds': 0.10, 'container_overhead_seconds': 0.04,
+                'diff_matches': None, 'diff_total': None, 'runs': [],
+            }
+
+        # Verify pinned_sandbox_batch injects the exact preflight-verified Docker image ID.
+        with _swapped(verify_local, 'run_sandbox_batch', spy_run_sandbox_batch):
+            with live_support.fake_native_host(self.hub), live_runner_executors() as executors:
+                dispatcher = self.dispatcher(executors, parallel_lanes=False)
+                dispatcher._load_or_init_queue(self.manifest, self.bindings)
+                key = cell_key('H', cohort.task_ids[0], SEEDS[0])
+                # Force V1 to invoke run_sandbox_batch during this single H-P-Stress-EA cell
+                orig_v1 = verify_local.run_timing_verification
+
+                def force_v1(code, statement, **kw):
+                    res = verify_local.run_sandbox_batch([code], [('synthetic', '1\n')], per_run_cap_s=2.0, batch_cap_s=2.0)
+                    return {'verifier': 'v1_timing', 'triggered': True, 'passed': True, 'reason': 'timing_passed',
+                            'sandbox': res, 'outer_wall_seconds': res['outer_wall_seconds']}
+
+                with _swapped(verify_local, 'run_timing_verification', force_v1):
+                    dispatcher._execute_one_cell(key, self.manifest, self.bindings)
+
+        self.assertEqual(len(captured_images), 1)
+        self.assertEqual(captured_images[0], SYNTHETIC_DOCKER_IMAGES['python:3.11-slim-bookworm'])
+        self.assertIsNot(orig_run, spy_run_sandbox_batch)
+

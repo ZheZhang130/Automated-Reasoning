@@ -191,12 +191,37 @@ def _adapt_native_record(ctx, out, record, run):
         accounting = record.get('accounting') or {}
         record['frontier_guard_fired'] = bool(frontier.get('frontier_guard'))
         record['local_inference_seconds'] = accounting.get('local_inference_seconds', local.get('inference_seconds', 0.0))
+        v1_evaluated = bool(v1)
+        v1_triggered = (
+            bool(v1['triggered']) if 'triggered' in v1
+            else (v1_evaluated and v1.get('reason') not in (None, 'not_triggered', 'skipped'))
+        )
+        v1_sandbox_ran = bool(
+            v1_evaluated and (
+                v1.get('sandbox') is not None
+                or v1.get('runs') is not None
+                or v1.get('reason') in (
+                    'timing_passed', 'timing_failed', 'timeout', 'runtime_error',
+                    'output_limit', 'batch_timeout', 'sandbox_timeout',
+                )
+            )
+        )
+        v2_evaluated = bool(v2)
+        v2_reason = v2.get('reason')
+        v2_abstained = bool(v2_evaluated and 'unsupported_grammar' in str(v2_reason or ''))
+        v2_triggered = bool(v2_evaluated and not v2_abstained and v2_reason not in (None, 'not_triggered', 'skipped'))
         record['h_stages'] = {
             'stage1_wall_seconds': local.get('elapsed_seconds') or 0,
             'stage1_inference_seconds': local.get('inference_seconds') or 0,
-            'v1_triggered': bool(v1),
+            'v1_evaluated': v1_evaluated,
+            'v1_triggered': v1_triggered,
+            'v1_sandbox_ran': v1_sandbox_ran,
+            'v1_reason': v1.get('reason'),
             'v1_verification_seconds': v1.get('outer_wall_seconds') or v1.get('wall_s') or v1.get('cpu_s') or 0,
-            'v2_triggered': bool(v2),
+            'v2_evaluated': v2_evaluated,
+            'v2_triggered': v2_triggered,
+            'v2_abstained': v2_abstained,
+            'v2_reason': v2_reason,
             'v2_verification_seconds': v2.get('outer_wall_seconds') or v2.get('wall_s') or v2.get('gpu_s') or 0,
             'reasoning_assist_calls': int(bool(assist.get('called'))),
             'reasoning_assist_seconds': assist.get('latency_s') or 0,
@@ -216,7 +241,7 @@ def live_runner_executors(*, check_static=True):
     """
     from fg import ab_arms, ledger_fg, runner_fg
     from guided_agent import backend, providers
-    from h import ledger_h, policies, runner_c_plus, runner_h
+    from h import ledger_h, policies, runner_c_plus, runner_h, verify_local
     from h.firewall import BUNDLE_FILES
 
     if check_static:
@@ -394,15 +419,27 @@ def live_runner_executors(*, check_static=True):
                 except Exception:
                     pass
 
+    def pinned_sandbox_batch(*args, **kwargs):
+        run = active.get()
+        if run is not None and run.context.environment is not None:
+            docker_images = run.context.environment.get('docker_images') or {}
+            pinned = docker_images.get(verify_local.SANDBOX_IMAGE)
+            if pinned:
+                kwargs = dict(kwargs)
+                kwargs['image'] = pinned
+        return original_sandbox_batch(*args, **kwargs)
+
     with ExitStack() as stack:
         if not _LIVE_PATCH_LOCK.acquire(blocking=False):
             raise MondayIntegrityError('A live Monday runner is already installed in this process')
         stack.callback(_LIVE_PATCH_LOCK.release)
         original_judge, original_bind = backend.judge_client, backend.bound_run
+        original_sandbox_batch = verify_local.run_sandbox_batch
         stack.enter_context(_swapped(ledger_fg, 'api_chat', intercept(FG_LANE)))
         stack.enter_context(_swapped(ledger_h, 'api_chat', intercept(H_LANE)))
         stack.enter_context(_swapped(backend, 'judge_client', public_judge))
         stack.enter_context(_swapped(backend, 'bound_run', bound_run))
+        stack.enter_context(_swapped(verify_local, 'run_sandbox_batch', pinned_sandbox_batch))
         stack.enter_context(_swapped(ab_arms.FGApiCoder, '_cached', lambda *args: None))
         for function in ('local_acceptance', 'local_early_escalation'):
             stack.enter_context(_swapped(policies, function, guard_policy(getattr(policies, function))))
