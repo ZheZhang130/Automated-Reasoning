@@ -94,7 +94,7 @@ Shared verification executed **14** unique `V1` evaluations and **2** `V2` evalu
 
 Per the independent technical audit, the preliminary export omitted `7.336756 s` of V2 Attempt-2 GPU on `abc382_d@2108`. Including all local sessions:
 - **Wall Latency (`live12`):** `B-live` `p50 11.161 s` / `p90 23.876 s` / mean `15.292 s` vs `H-P-Verify-EA` `p50 25.088 s` (`+13.927 s <= +25 s` PASS) / `p90 44.600 s` (`+20.725 s <= +60 s` PASS) / mean `24.658 s`.
-- **Corrected All-Session Local GPU (`H-P-Verify-EA`):** Stage-1 mean `6.6986 s` + Attempt-2 `7.3368 s / 12` = **`7.3100 s/cell`** (`<= 30 s` PASS), Monday-weighted **`7.4329 s/attempt`** (`HTTP local inference = 11.2665 s/cell`). Weighted verifier CPU exec `0.0186 s`, container overhead `0.0288 s`.
+- **Corrected All-Session Local GPU (`H-P-Verify-EA`):** Stage-1 mean `6.6986 s` + Attempt-2 `7.3368 s / 12` = **`7.3100 s/cell`** (`<= 30 s` PASS), Monday-weighted **`7.4329 s/attempt`** (all-session HTTP local inference: `11.5969 s/cell` raw / `11.7004 s/attempt` weighted, including `11.3017 s` Attempt-2 HTTP). Weighted verifier CPU exec `0.0186 s`, container overhead `0.0288 s`.
 - **Corrected `H-P-Verify-EA` Matched GPU Break-Even vs `B-Guard`:** **`$0.7138/GPU-hr`** GPU-only (`$0.7113/GPU-hr` with CPU at `$1.00/hr`; observed path `$1.0485` std / `$1.1858` cached). At `$0.25/GPU-hr` (CPU `$1/hr`), matched all-in savings are `+21.20%` std / `+16.25%` cached vs `B` and `+8.74%` std / `+9.76%` cached vs `B-Guard`; at `$1.00/GPU-hr`, matched savings vs `B-Guard` turn negative (`-5.47%` / `-6.11%`).
 
 ---
