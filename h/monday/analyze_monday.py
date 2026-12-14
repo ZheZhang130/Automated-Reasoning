@@ -57,10 +57,15 @@ def digest(value):
 
 
 def read_bound_json(path, expected_sha=None):
+    def unique_object(pairs):
+        obj = dict(pairs)
+        require(len(obj) == len(pairs), 'Duplicate JSON object key')
+        return obj
+
     raw = Path(path).read_bytes()
     if expected_sha is not None:
         require(hashlib.sha256(raw).hexdigest() == expected_sha, 'Bound artifact file hash mismatch')
-    return json.loads(raw.decode('utf-8-sig'))
+    return json.loads(raw.decode('utf-8-sig'), object_pairs_hook=unique_object)
 
 
 def key(arm, task, seed):
@@ -437,6 +442,8 @@ def public_pass(checks, source, *, compact=False):
 
 def served_public(arm, record, shadow, cell):
     source = cell['source']
+    if cell['status'] == 'missing':
+        return None
     if arm == 'B-Guard' and shadow.get('guard_fired') is True:
         return True
     if cell['status'] == 'no_submission':
@@ -470,6 +477,12 @@ def inference_seconds(arm, record):
     if record is None:
         return None
     if arm == 'H':
+        local = (record.get('local') or {}).get('gpu_seconds')
+        accounting = record.get('accounting') or {}
+        extra = (accounting.get('verification_attempt2_inference_seconds', 0),
+                 accounting.get('har_repair_inference_seconds', 0))
+        if numeric(local) and all(map(numeric, extra)):
+            return math.fsum((local, *extra))
         return record.get('local_inference_seconds')
     inference = record.get('inference') or {}
     durations = (inference.get('prompt_eval_duration'), inference.get('eval_duration'))
@@ -573,7 +586,7 @@ def arm_analysis(arm, matrix, tasks, labels, report_arm, scores, records, plan_l
             public_seconds, verify_seconds = execution_timing(arm, record, shadow)
             cpu_public.append(public_seconds)
             cpu_verify.append(verify_seconds)
-            duration = (record or {}).get('wall_seconds') if arm != 'B-Guard' else None
+            duration = (record or {}).get('wall_seconds', (record or {}).get('outer_wall_seconds')) if arm != 'B-Guard' else None
             wall.append(duration)
             plan_time = plan_latency.get(task) if arm in ('C+', 'G') else 0.0
             latencies.append((duration, plan_time))
@@ -601,6 +614,11 @@ def arm_analysis(arm, matrix, tasks, labels, report_arm, scores, records, plan_l
             'pphf': {'overall': pphf(observed_public, n), 'local': pphf(local_public, n) if local_public else None},
             'api_costs': costs, 'recurring_requests': report_arm['requests_recurring_total'],
             'gpu_inference_seconds': gpu_summary,
+            'gpu_seconds_basis': {'B': 'No local inference', 'B-Guard': 'No local inference',
+                                  'C+': 'Captured Ollama prompt and generation evaluation duration',
+                                  'G': 'Captured Ollama prompt and generation evaluation duration',
+                                  'H': 'Native GPU interval with recorded inference fallback' if records
+                                  else 'M08 local inference wall-time proxy'}[arm],
             'cpu_execution_seconds': {'public_cases': stats(cpu_public), 'verification': stats(cpu_verify),
                                       'fully_measured_cells': stats(exact_cpu), 'available_components': stats(observed_cpu)},
             'wall_seconds': plan_wall, 'replan_trigger': telemetry_rate}
@@ -909,8 +927,8 @@ def reporting_markdown(data=None):
     if not data or 'arms' in sensitivity:
         lines.append('Verified task-level treatments apply across all four live arms, B-Guard and all three seeds.')
         if data:
-            lines.append(f'{sensitivity["verified_flags"]} verified flags, {sensitivity["excluded_tasks"]} excluded tasks '
-                         f'and {sensitivity["rejudged_tasks"]} rejudged tasks.')
+            lines.append(f'Verified flags {sensitivity["verified_flags"]} · Tasks excluded {sensitivity["excluded_tasks"]} '
+                         f'· Tasks rejudged {sensitivity["rejudged_tasks"]}.')
         lines.extend((arm_table(sensitivity.get('arms', {a: {} for a in ARMS}), sensitivity=True),
                       paired_table(sensitivity.get('paired', {p: {} for p in PAIRS}))))
     else:

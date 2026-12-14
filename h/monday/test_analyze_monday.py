@@ -429,7 +429,7 @@ class AnalyzeMondayTest(unittest.TestCase):
         self.assertTrue(all(row['task_clustered_pass_rate']['n_tasks'] == 19 for row in sensitivity['paired'].values()))
         report = f.io.files[f.out / 'monday_analysis_report.md'].decode()
         self.assertIn('## Judge-defect sensitivity', report)
-        self.assertIn('2 verified flags, 1 excluded tasks and 1 rejudged tasks', report)
+        self.assertIn('Verified flags 2 · Tasks excluded 1 · Tasks rejudged 1', report)
 
     def test_rejects_selective_unverified_and_unbound_adjudications(self):
         f = self.fixture
