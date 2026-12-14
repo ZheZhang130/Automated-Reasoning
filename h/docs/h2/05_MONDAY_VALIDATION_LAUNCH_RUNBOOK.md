@@ -19,24 +19,25 @@
 | **M07** | Post-seal manifest-bound offline hidden scoring (`csc2108-judge:0.2.1`) + exact `B-Guard` shadow reconstruction (`18` logic cases + `60/60` historical B parity, read-only Action-2 byte recovery) | **RESOLVED** (`h/monday/scoring_and_report.py`); verified on live Windows Docker host. |
 | **M08** | Unified 4-arm + `B-Guard` cross-ledger reconciliation, cold vs 3-seed amortized plan sharing, matched-B variance-reduced cost attribution, task-clustered paired CIs (`df = 19`), and H stage breakdown | **RESOLVED** (`h/monday/scoring_and_report.py`). |
 | **M09** | Full preflight environment pinning (`csc2108-judge:0.2.1`, `python:3.11-slim-bookworm`, Ollama `0.40.19`, `qwen3.5:9b` digest, clean Git state) & isolated live runner tripwires blocking any raw network/default ledger call | **RESOLVED** (`h/monday/dispatcher.py`, `h/monday/live_runners.py`). |
-| **Freeze-Boundary Polish (Sol Audit §7)** | (1) Explicit `v1_evaluated` / `v1_triggered` / `v1_sandbox_ran` / `v2_abstained` extraction & reporting; (2) `verify_local.run_sandbox_batch` wrapped in `live_runner_executors` to pin preflight-verified `python:3.11-slim-bookworm` image ID | **RESOLVED** (`h/monday/live_runners.py`, `h/monday/scoring_and_report.py`, `h/monday/test_monday.py` — **zero edits to any of the 8 pinned H2 files!**). |
+| **Freeze-Boundary Polish (Sol Audits)** | (1) Explicit `v1_evaluated` / `v1_triggered` / `v1_sandbox_ran` (honoring native `sandbox_ran: False` even when `runs: []`) / `v1_abstained` / `v2_abstained` extraction & reporting; (2) `verify_local.run_sandbox_batch` wrapped in `live_runner_executors` to pin preflight-verified `python:3.11-slim-bookworm` image ID; (3) Tested post-scoring statistical & judge-defect sensitivity pipeline (`h/monday/analyze_monday.py`) | **RESOLVED** (`h/monday/live_runners.py`, `h/monday/scoring_and_report.py`, `h/monday/analyze_monday.py`, `h/monday/test_analyze_monday.py` — **zero edits to any of the 8 pinned H2 files!**). |
 
 ### Verification Evidence (All Executed Locally at `$0` Paid API)
 - **Monday real-runner & M01–M09 suite:** `42/42` tests PASS (`python -m unittest h.monday.test_monday`)
+- **Monday post-scoring analysis & judge-defect sensitivity suite:** `10/10` tests PASS (`python -m unittest h.monday.test_analyze_monday`)
 - **H / C+ / Verifier / H-AR / H2-Campaign suite:** `307/307` tests PASS
 - **Frozen FG baseline regression suite:** `262` tests ran (`16` skipped, `0` failures; `fg/` 100% untouched)
 - **Windows Live-Host Docker / Lock / LiteLLM Audit:** Real `csc2108-judge:0.2.1` image pinning & verdict binding, Windows cross-process file lock contention, and frozen `B` runner with mocked HTTPS all verified PASS.
 
 ---
 
-## 2. Recommended Budget, Runtime & Cost Projection
+## 2. Recommended Budget, Runtime & Empirical Cost Projection (Full Derivation in `08_MONDAY_VALIDATION_PROTOCOL_AND_BUDGET_FORECAST.md`)
 
-| Parameter | Recommended Monday Setting | Expected Actual Usage (240 Cells + 20 Plans) |
+| Parameter | Recommended Monday Setting | Empirical Expected / Upper-Realistic Usage (240 Cells + 20 Plans) |
 |---|---|---|
-| **Joint Hard Request Cap** | **`750` requests** (FG + H combined) | ~`340–460` physical requests (`20` shared `plan-v1` + `~180–220` `B` + `~35–50` `G` replan + `~35–50` `C+` replan + `~80–120` `H` Stage-2) |
-| **Joint Conservative Cap (`6x`)** | **`$45.00` conservative** (`$7.50` standard ceiling) | **`~$1.70–$2.80` standard** (`~$1.45–$2.35` project-cached; **`~$10.20–$16.80` conservative**) |
-| **Wall-Clock Runtime (Dual-Lane)** | ~**`2.5–3.5` hours** (`B` on API lane concurrently with `H` -> `C+` -> `G` on exclusive GPU lane; ~`1` hr margin for retries/scoring) | Single-lane fallback: ~`3.5–4.5` hours |
-| **Dedicated Study Root** | `<LOCAL_ROOT>/monday-validation-240` (`CSC2108_STUDY_ROOT` **unset**, strictly isolated from `h1-study`, `h2-prep-study`, and `h2-study`) | Fresh ledgers: `api-ledger-fg.json` + `api-ledger-h1.json` under dedicated Monday root |
+| **Joint Hard Request Cap & Lane Split** | **`750` requests** (`FG`: `450`, `H`: `300`) | **Expected `366` / Upper-realistic `480`** (`FG`: `227`/`257` across `plan-v1` + `B` + `G`; `H`: `139`/`223` across `C+` + `H-P-Stress-EA`; protocol worst-case `3,500`) |
+| **Joint Conservative Cap (`6x`) & Lane Split** | **`$45.00` conservative** (`FG`: `$27.00`, `H`: `$18.00`) | **Expected `$1.92` std (`$1.70` cached, `$11.54` cons `6x`) / Upper-realistic `$3.60` std (`$3.03` cached, `$21.59` cons `6x`)** — ~`2×` margin on both lanes including peak in-flight reservations (`~$0.66–$3.36`/call) & retry contingency |
+| **Wall-Clock Runtime (Dual-Lane)** | ~**`2.0–2.5` hours** (allow `3.0–3.5` hr with retries/scoring) | `plan-v1` `~5 min` + `max(API B ~23 min, GPU H+C++G ~104 min)` + staging/hidden scoring `~12–20 min` (single-lane: `~2.4–3.0` hr) |
+| **Dedicated Study Root** | `<LOCAL_ROOT>/monday-validation-240` (`CSC2108_STUDY_ROOT` **unset**, strictly isolated from `h1-study`, `h2-prep-study`, and `h2-study`) | Fresh ledgers: `accounting/fg/api-ledger-monday-fg.json` + `accounting/h/api-ledger-monday-h.json` under dedicated Monday root |
 | **Selected Frozen H Policy** | **`H-P-Stress-EA`** (`896534615bf44759a79d969602744651c9381ad84bb8bcef32378eff4ed8848d`) | Bound cryptographically in `monday_freeze_manifest.json` before cell 1 starts |
 
 ---
@@ -57,7 +58,7 @@ docker image inspect csc2108-judge:0.2.1 python:3.11-slim-bookworm --format "{{.
 ### Step 1 — Issue Signed Authorization Ticket, Stage 20-Task Cohort, Author 20 Shared `plan-v1` Artifacts, Build Freeze Manifest & Run Preflight
 Run a single operator launch script using the verified `h.monday` public APIs (with operator-provided key and explicit `MondayAuthorizationTicket` binding `<VALIDATION_MANIFEST_PATH>` SHA-256 `efddf6e55e1232b022069c8a4d6222e5c0184be54f99c8996ac96c0e3af53249`):
 1. `stage_monday_cohort(manifest_path, monday_root, ticket=ticket, operator_key=key)` -> writes isolated `runtime/` (public-only, difficulty-free) and `scoring/` (hidden suites + difficulty strata).
-2. `MondayBudgetCoordinator(monday_root, max_requests=750, max_conservative_usd=45.0)` -> initializes coordinated FG + H ledgers.
+2. `coordinator = MondayBudgetCoordinator(cohort, joint_requests=750, joint_usd=45.0, allocations={'FG': (450, 27.0), 'H': (300, 18.0)}); coordinator.initialize()` -> initializes coordinated FG (`plan-v1`, `B`, `G`) and H (`C+`, `H`) ledgers.
 3. `author_or_load_monday_plans(cohort, coordinator)` -> authors exactly `20` `plan-v1` artifacts (`gpt-6.2-sol`, `medium`, `8,000` tok, `600 s`) and cross-validates via `verify_plan_bindings`.
 4. `build_freeze_manifest(cohort, coordinator, plan_bindings_path=..., selected_h_policy='H-P-Stress-EA', docker_images=..., ollama_version='0.40.19', ...)` -> locks exact campaign SHA-256 (`H-P-Stress-EA` = `89653461...`).
 5. `preflight_monday(cohort, coordinator, freeze_path)` -> verifies runtime isolation, pinned Docker IDs, Ollama identity, and clean ledgers before launching cell 1.
@@ -77,15 +78,22 @@ with live_runner_executors() as executors:
 - **Zero-Duplicate Resume:** Delete `PAUSE_REQUESTED` and re-invoke `dispatcher.run()`. Completed cells are immutable (first-complete-wins); any interrupted API turn replays from its atomic ledger slot at `$0` new spend; retryable infra errors (`ollama_connection_reset`, `docker_transport`) auto-retry at most twice; billed provider failures halt fail-closed for operator inspection without duplicate billing.
 - **Route Decision Seal:** Upon `240/240` completion, `MondayDispatcher` automatically writes and hashes `decisions_seal.json` before hidden scoring is permitted.
 
-### Step 3 — Offline Manifest-Bound Hidden Scoring, Shadow `B-Guard` & Unified Report (`$0` API)
+### Step 3 — Offline Manifest-Bound Hidden Scoring, Shadow `B-Guard`, Unified Report & Preregistered Statistical Analysis (`$0` API)
 ```python
 assert_outcome_free_runtime_environment(cohort, manifest)
 scores_path, scores_doc = score_monday_campaign(cohort, coordinator, freeze_path)
 report_path, report = build_monday_report(cohort, coordinator, freeze_path, scores_path)
 ```
+```powershell
+& "<VENV_PYTHON>" -m h.monday.analyze_monday analyze `
+  --report "<MONDAY_ROOT>/scoring/monday_report.json" `
+  --scores "<MONDAY_ROOT>/scoring/monday_hidden_scores.json" `
+  --manifest "<MONDAY_ROOT>/monday_freeze_manifest.json" `
+  --out-dir "<MONDAY_ROOT>/scoring/analysis"
+```
 - Verifies `240/240` hidden verdicts against manifest-bound `hidden_suite_sha256` and exact `submission_sha256` (`csc2108-judge:0.2.1`).
 - Reconstructs all `60` shadow `B-Guard` cells read-only from frozen `B` records (rescoring any recovered Action-2 != final divergences offline; reporting any unresolved mismatch as strict worst-case bounds).
-- Produces `monday_report.json` containing 100% cross-ledger reconciliation, cold vs 3-seed amortized plan sharing, variance-reduced matched-B attribution (`B`, `B-Guard`, `H`, local vs guard vs overlap), task-clustered 95% CIs across `20` tasks (`df=19`), and explicit `H-P-Stress-EA` `v1_verification` trigger/sandbox/abstention telemetry.
+- Runs `h.monday.analyze_monday` to produce `monday_analysis.json`, `monday_analysis_report.md`, `monday_arm_summary.csv`, `monday_paired_summary.csv`, standalone SVG plots, and (if any blinded verified judge defect is recorded under §11) a separately labeled task-symmetric sensitivity report.
 
 ---
 

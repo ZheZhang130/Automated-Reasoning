@@ -16,7 +16,7 @@ Per §2, §9.5, and §12 of [00_H2_PREREGISTRATION.md](00_H2_PREREGISTRATION.md)
 
 1. **Class (a) — Exposed Historical & Pre-Opening Smoke:** H1 development panels, four named exposed scaling counterexamples (`abc356_e@2109`, `abc388_f@2108`, `abc400_c@2110`, `abc392_f@2110`), and as-run `h-ar-v1` exposed smoke (`FAIL_EMPIRICALLY_REJECTED`).
 2. **Class (b) — Post-Fix Diagnostic Replay:** `$0`-API cached `h-ar-v2` replay over the same exposed smoke replies (never pooled with prospective metrics).
-3. **Class (c) — Prospective Pre-Unseal Main H2 (43-Task Disjoint Development Reserve):** `63` zero-API probes (`43` @ seed `2108` + `20` @ seed `2109`; `3E/7M/33H`), shared V1/V2 verification, `4` zero-API `R0` branches, paid `B-live` and `H-P-Verify-EA` on the outcome-blind `12`-task live paired cohort (`3E/4M/5H`, seed `2108`), `1` primary gated `H-AR-Verify-Gated` branch, and `3` exploratory ungated `H-AR-Verify` branches — all sealed under `Seal-1` and `Seal-2` before the single hidden scoring batch.
+3. **Class (c) — Prospective Pre-Unseal Main H2 (43-Task Previously Consumed Development Reserve Withheld from H1/H2-Prep):** `63` zero-API probes (`43` @ seed `2108` + `20` @ seed `2109`; `3E/7M/33H`), shared V1/V2 verification, `4` zero-API `R0` branches, paid `B-live` and `H-P-Verify-EA` on the outcome-blind `12`-task live paired cohort (`3E/4M/5H`, seed `2108`), `1` primary gated `H-AR-Verify-Gated` branch, and `3` exploratory ungated `H-AR-Verify` branches — all sealed under `Seal-1` and `Seal-2` before the single hidden scoring batch. *(Note: these 43 tasks were strictly withheld from H1 and H2-prep execution, though they belong to the project's 169-task consumed pool—e.g., `abc384_b` appeared in the earlier FG2 pilot—and are strictly disjoint from the 103 protected validation tasks.)*
 4. **Post-Unseal Confirmatory Live Run (§9.5, Public-Suite-Only):** Live end-to-end execution of the §11.2 fallback finalist **`H-P-Stress-EA`** on the same fixed `live12` cohort (`seed 2108`, `--batch h2-confirm`), strictly separated from Class (c) discovery, verifying Stage-1 determinism, own live `C5` latency/GPU, and `C6` ledger reconciliation without invoking a second hidden scoring pass.
 
 All **8/8** preregistered implementation files (`h/firewall.py`, `h/h2_campaign.py`, `h/ledger_h.py`, `h/policies.py`, `h/queue_h.py`, `h/reasoning_assist.py`, `h/runner_h.py`, `h/verify_local.py`) remain byte-identical to commit `1f26a0a`. All **19/19** policy SHA-256 hashes match preregistration (Seal-1 directly recorded the 15 runnable modes; the 4 archived H1 definitions `H-R-Strict`, `H-R30`, `H-R-Clean30`, and `H-P-Skip` were independently verified unchanged per the technical audit and are archived in [final_freeze_manifest.json](exports/final_freeze_manifest.json)).
@@ -134,15 +134,15 @@ Because the preregistered §11.2 fallback ladder selected **`H-P-Stress-EA`** (`
 |---|---|---|---|
 | Policy SHA-256 Binding | Exact `89653461...` on all 12 cells | 12 / 12 exact match | **PASS** |
 | Stage-1 Routing Decision Identity | 12 / 12 match `Seal-1` replay | **12 / 12** (`4` local `3E/1M`, `8` frontier, `5` guards, `7/8` Turn-1 `513`-tok early aborts) | **PASS** |
-| Accepted Candidate SHA-256 Identity | 4 / 4 byte-identical to `Seal-1` replay | **4 / 4** byte-identical (`abc394_b`, `abc396_a`, `abc384_b`, `abc383_b` — all `4/4` already hidden-pass in single sealed batch) | **PASS** |
-| `C5` Live `p50` Wall Latency | `<= B p50 + 25 s = 36.161 s` | **`18.830 s`** (`+7.669 s` vs `B-live` — **45% smaller penalty** than `H-P-Verify-EA`'s `+13.927 s`) | **PASS** |
-| `C5` Live `p90` Wall Latency | `<= B p90 + 60 s = 83.876 s` | **`32.195 s`** (`+8.320 s` vs `B-live` — **60% smaller penalty** than `H-P-Verify-EA`'s `+20.725 s`) | **PASS** |
-| `C5` Live Mean Local GPU | `<= 30.0 s` | **`4.352 s`** GPU kernel (`-40.5%` vs `H-P-Verify-EA`'s `7.310 s`; Monday-weighted `4.466 s`; HTTP local inference `8.208 s`) | **PASS** |
-| `C6` Ledger & Provenance Integrity | 100% reconciled, 0 errors/dups, Seals & prior ledgers intact | `23` confirm req (`$0.092934` std / `$0.079408` cac / `$0.557604` cons); total `90/180` req, `0` errors/dups/unaccounted | **PASS** |
+| Accepted Candidate SHA-256 Identity | 4 / 4 byte-identical to `Seal-1` replay | **4 / 4** byte-identical (`abc394_b`, `abc396_a`, `abc384_b`, `abc383_b` — all `4/4` bound to sealed hidden PASS verdicts; **0/8** newly generated §9.5 frontier submissions match prior sealed verdicts and remain unscored per public-only §9.5) | **PASS** |
+| `C5` Live `p50` Wall Latency | `<= B p50 + 25 s = 36.161 s` | **`18.830 s`** (`+7.669 s` vs `B-live`, **45% smaller overhead above `B`** than `H-P-Verify-EA`'s `+13.927 s`) | **PASS** |
+| `C5` Live `p90` Wall Latency | `<= B p90 + 60 s = 83.876 s` | **`32.195 s`** (`+8.320 s` vs `B-live`, **60% smaller overhead above `B`** than `H-P-Verify-EA`'s `+20.725 s`) | **PASS** |
+| `C5` Live Mean Local GPU | `<= 30.0 s` | **`4.352 s`** GPU kernel (`-40.5%` vs `H-P-Verify-EA`'s `7.310 s` across different run times & bundled caps; Monday-weighted `4.466 s`; HTTP local inference `8.208 s`) | **PASS** |
+| `C6` Ledger & Provenance Integrity | 100% reconciled, 0 errors/dups, Seals & prior ledgers intact | `23` confirm req (`$0.092934` std / `$0.0794079` cac / `$0.557604` cons); total `90/180` req, `0` errors/dups/unaccounted | **PASS** |
 
-### 5.2 Measured `H-P-Stress-EA` All-In Hardware Economics & Sensitivity (`live12`, Monday `20/40/40`, CPU `$1.00/hr`)
+### 5.2 Measured `H-P-Stress-EA` API + Priced Hardware Economics & Sensitivity (`live12`, Monday `20/40/40`, CPU `$1.00/hr`)
 
-With `H-P-Stress-EA`'s own measured live Monday-weighted local GPU time of **`4.4661 s/attempt`** (`0.0 s` V1 sandbox CPU on these 4 non-nested accepts), **matched GPU break-even vs `B-Guard` jumps to `$1.1879 / GPU-hr`** (`5.1×` better than H1's `$0.233/GPU-hr` and `1.67×` better than `H-P-Verify-EA`'s `$0.711/GPU-hr`), remaining net-positive even at `$1.00/GPU-hr`:
+With `H-P-Stress-EA`'s own measured live Monday-weighted local GPU time of **`4.4661 s/attempt`** (`0.0 s` V1 sandbox CPU because `0/4` local accepts triggered the sandbox), **matched GPU break-even vs `B-Guard` reaches `$1.1879 / GPU-hr`** (`1.67×` higher than `H-P-Verify-EA`'s `$0.7113/GPU-hr` on the same host and metric; H1's earlier `$0.233/GPU-hr` figure used HTTP inference time on a different panel and is not directly comparable as a speedup ratio), remaining net-positive even at `$1.00/GPU-hr` *(rate sensitivity holding RTX 4080 SUPER speed fixed, not a cloud hardware benchmark)*:
 
 | GPU Price (`$/GPU-hr`, CPU `$1/hr`) | Matched vs `B` (Std / Cac) | Matched vs `B-Guard` (Std / Cac) | Observed Live `H-P-Stress-EA` vs `B` (Std / Cac) | Observed Live `H-P-Stress-EA` vs `B-Guard` (Std / Cac) |
 |---:|---:|---:|---:|---:|
@@ -170,8 +170,8 @@ With `H-P-Stress-EA`'s own measured live Monday-weighted local GPU time of **`4.
 
 | Bucket | Requests | Standard USD | Project-Cached USD | Conservative USD (`6x`) | Model / Effort |
 |---|---:|---:|---:|---:|---|
-| `h2:B-live` (pre-unseal, 12 tasks) | 39 | `$0.151452` | `$0.1268779` | `$0.908712` | `gpt-6.2-sol` / `medium` |
-| `h2:H-P-Verify-EA` (pre-unseal, 12 tasks) | 24 | `$0.102800` | `$0.0858895` | `$0.616800` | `gpt-6.2-sol` / `medium` |
+| `h2:B-live` (pre-unseal, 12 tasks) | 39 | `$0.151452` | `$0.1267577` | `$0.908712` | `gpt-6.2-sol` / `medium` |
+| `h2:H-P-Verify-EA` (pre-unseal, 12 tasks) | 24 | `$0.102800` | `$0.0860097` | `$0.616800` | `gpt-6.2-sol` / `medium` |
 | `h2:H-AR` (1 primary + 3 exploratory) | 4 | `$0.015792` | `$0.0157920` | `$0.094752` | `gpt-6.2-sol` / `low` |
 | `h2-confirm:H-P-Stress-EA` (§9.5 confirmation) | 23 | `$0.092934` | `$0.0794079` | `$0.557604` | `gpt-6.2-sol` / `medium` |
 | **Main H2 Total** (`cap: 180 req / $15.00 cons`) | **90 / 180** | **`$0.362978`** | **`$0.3079673`** | **`$2.177868`** | **0 pending, 0 errors, 0 dups, 0 unaccounted** |

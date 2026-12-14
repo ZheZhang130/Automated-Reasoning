@@ -138,6 +138,11 @@ def main() -> None:
         'h/docs/h2/03_STRATEGIC_REVIEW_AND_TECHNICAL_AUDIT.md',
         'h/docs/h2/04_FINAL_H_AND_C_PLUS_FREEZE.md',
         'h/docs/h2/05_MONDAY_VALIDATION_LAUNCH_RUNBOOK.md',
+        'h/docs/h2/06_RESEARCH_CONTINUITY_AND_MECHANISM_AUDIT.md',
+        'h/docs/h2/07_FINAL_H_EVIDENCE_STATUS_AND_PAPER_PACKAGE.md',
+        'h/docs/h2/08_MONDAY_VALIDATION_PROTOCOL_AND_BUDGET_FORECAST.md',
+        'h/docs/h2/09_FINAL_CLOSURE_REVIEWS_AND_SYNTHESIS.md',
+        'h/docs/h2/templates/',
         'h/docs/h2/exports/',
     )
 
