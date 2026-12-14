@@ -127,16 +127,31 @@ def main() -> None:
     if not doc_files:
         failures.append('No documentation files found under h/docs')
 
+    # Post-unseal Main H2 results docs and exports under h/docs/h2/ legitimately report
+    # consumed H2 development reserve task IDs (disjoint from the 103 protected validation tasks).
+    # Pre-opening docs (h/docs/h1, h/docs/h2-prep, 00_H2_PREREGISTRATION.md, preregistration_spec.json,
+    # 01_DAYTIME_SEAL1_CHECKPOINT.md) and ALL Python files still strictly enforce 0/43 H2-reserve IDs,
+    # and EVERY doc/export/Python file strictly enforces 0/103 protected validation IDs & 0 private paths.
+    post_unseal_h2_prefixes = (
+        'h/docs/h2/README.md',
+        'h/docs/h2/02_H2_EXPERIMENTAL_RESULTS.md',
+        'h/docs/h2/03_STRATEGIC_REVIEW_AND_TECHNICAL_AUDIT.md',
+        'h/docs/h2/04_FINAL_H_AND_C_PLUS_FREEZE.md',
+        'h/docs/h2/05_MONDAY_VALIDATION_LAUNCH_RUNBOOK.md',
+        'h/docs/h2/exports/',
+    )
+
     for p in doc_files:
         text = p.read_text(encoding='utf-8-sig')
         rel = p.relative_to(REPO).as_posix()
         r_hits = len(reserved_re.findall(text))
         if r_hits:
             failures.append(f'Reserved validation ID leak in {rel}: {r_hits} occurrence(s) [IDs suppressed]')
-        if h2_reserve_re is not None:
+        is_post_unseal = any(rel == pref or rel.startswith(pref) for pref in post_unseal_h2_prefixes)
+        if h2_reserve_re is not None and not is_post_unseal:
             h2_hits = len(h2_reserve_re.findall(text))
             if h2_hits:
-                failures.append(f'H2 reserve ID leak in {rel}: {h2_hits} occurrence(s) [IDs suppressed]')
+                failures.append(f'H2 reserve ID leak in pre-opening doc {rel}: {h2_hits} occurrence(s) [IDs suppressed]')
         for label, pat in PRIVATE_PATTERNS:
             p_hits = len(pat.findall(text))
             if p_hits:

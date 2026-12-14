@@ -1,0 +1,39 @@
+# CSC2108 Main H2 — Condition H Architecture Selection, Freeze & Monday Validation Readiness
+
+- **Final Selected & Frozen Condition H:** **`H-P-Stress-EA`** (`896534615bf44759a79d969602744651c9381ad84bb8bcef32378eff4ed8848d`)
+- **Final Frozen Condition C+:** **`C+` (`c-plus-v1` + shared `plan-v1` + `DELIVERY_G3_MATCHED`)**
+- **Campaign Seals:** `Seal-1` `bc4aa4389370df2777977889bd4fda3cf98ea9a58f85b4038f338a4f7b4eff13` · `Seal-2` `a2a92f336636041a71829dfc26996f799b64c5546e491e8af8605860aaa2ea5c`
+- **Main H2 Reconciled Ledger:** `90 / 180` requests (`$0.362978` standard / `$0.3079673` project-cached / `$2.177868` conservative vs `$15.00` cap; `0` pending, `0` errors, `0` duplicates, `0` unaccounted)
+- **Prior Immutable Ledgers:** H1 `261/350` (`82d2bebf...`, untouched) · H2-prep `5/40` (`ebb55193...`, untouched)
+- **Monday Validation Status:** **READY TO LAUNCH** (`42/42` Monday tests, `307/307` H tests, `262` frozen FG tests PASS) — **STOPPED PENDING EXPLICIT OPERATOR AUTHORIZATION** (`103` protected & `20` Monday validation tasks 100% sealed & untouched)
+
+---
+
+## Headline Results Summary
+
+| Metric (Monday `20/40/40` Weights, `live12` Paired Cohort) | `B-live` | Shadow `B-Guard` | Pre-Unseal `H-P-Verify-EA` | Confirmed Final **`H-P-Stress-EA`** (§9.5) |
+|---|---:|---:|---:|---:|
+| Reserve `63`-Probe Wrong Local Accepts (`C1`) | — | — | `0 / 63` (`10/10` AC) | **`0 / 63` (`10/10` AC)** |
+| `live12` Frozen-Judge Pass Rate (`0` Paired Losses) | `9 / 12` | `9 / 12` (`9` fires, `0` unres.) | `9 / 12` (`0` wins / `0` losses) | `4/4` local accepts byte-identical (`4/4` AC; public-only §9.5) |
+| Matched API Cost — Standard `$2/$10` (`C4`) | `$0.012625` | `$0.010900` (`-13.66%`) | `$0.009427` (`-25.33%` B / `-13.52%` BG) | **`$0.009427` (`-25.33%` B / `-13.52%` BG)** |
+| Matched API Cost — Cached `$0.10/M` (`C4`) | `$0.010513` | `$0.009758` (`-7.19%`) | `$0.008284` (`-21.21%` B / `-15.10%` BG) | **`$0.008284` (`-21.21%` B / `-15.10%` BG)** |
+| Live Outer Wall `p50` / `p90` (`C5` Gates: `+25s` / `+60s`) | `11.16 s` / `23.88 s` | N/A *(shadow)* | `25.09 s` (`+13.93 s`) / `44.60 s` (`+20.72 s`) | **`18.83 s` (`+7.67 s`) / `32.20 s` (`+8.32 s`)** |
+| Live Mean Local GPU Kernel Time (`C5` Gate: `<=30s`) | `0.00 s` | `0.00 s` | `7.310 s` *(corrected w/ Attempt-2)* | **`4.352 s`** (`-40.5%` vs Verify-EA) |
+| Matched GPU Break-Even vs `B-Guard` (CPU `$1/hr`) | — | — | `$0.711 / GPU-hr` | **`$1.188 / GPU-hr`** (`+2.14%` even at `$1/hr`!) |
+| All-In Matched Saving vs `B` / `B-Guard` (`$0.25/GPU-hr`) | — | — | `+21.20%` / `+8.74%` std | **`+22.87%` / `+10.67%` std** (`+18.26%` / `+11.92%` cac) |
+
+---
+
+## Document Index
+
+| File | Description |
+|---|---|
+| [00_H2_PREREGISTRATION.md](00_H2_PREREGISTRATION.md) | Frozen pre-opening preregistration protocol (`1f26a0a`, untouched; paired with [preregistration_spec.json](preregistration_spec.json)) |
+| [01_DAYTIME_SEAL1_CHECKPOINT.md](01_DAYTIME_SEAL1_CHECKPOINT.md) | Sanitized daytime zero-API `Seal-1` checkpoint record (`1551543`, untouched) |
+| [02_H2_EXPERIMENTAL_RESULTS.md](02_H2_EXPERIMENTAL_RESULTS.md) | Complete prospective H2 results (`C1–C6`), corrected Tier-2 diagnostics & Verify-EA GPU accounting, separated `H-AR` vs `R0` evidence classes, §9.5 confirmatory live run of `H-P-Stress-EA`, and `90/180` ledger reconciliation |
+| [03_STRATEGIC_REVIEW_AND_TECHNICAL_AUDIT.md](03_STRATEGIC_REVIEW_AND_TECHNICAL_AUDIT.md) | Independent GPT-6.2 Astra strategic review, independent GPT-6.2 Sol technical audit & defect-resolution ledger, and Gemini Neon final synthesis |
+| [04_FINAL_H_AND_C_PLUS_FREEZE.md](04_FINAL_H_AND_C_PLUS_FREEZE.md) | Frozen Condition H (`H-P-Stress-EA`) & Condition C+ definitions, cryptographic pins, 5-part A–G & C+ -> H research continuity record, and threats to validity |
+| [05_MONDAY_VALIDATION_LAUNCH_RUNBOOK.md](05_MONDAY_VALIDATION_LAUNCH_RUNBOOK.md) | `M01–M09` + freeze-boundary readiness status, recommended Monday budget (`750` req / `$45` cons), exact launch/pause/resume/scoring CLI runbook, and untouched cohort attestation |
+| [exports/h2_results_sanitized.json](exports/h2_results_sanitized.json) | Complete sanitized machine-readable H2 results (pre-unseal + §9.5 confirmation separated) |
+| [exports/h2_ledger_reconciled_sanitized.json](exports/h2_ledger_reconciled_sanitized.json) | Sanitized `90/180` request reconciliation table & prior immutable ledger hashes |
+| [exports/final_freeze_manifest.json](exports/final_freeze_manifest.json) | Cryptographic freeze manifest for Condition H, Condition C+, all 19 policy hashes, 8 implementation pins, and untouched Monday cohort attestation |
