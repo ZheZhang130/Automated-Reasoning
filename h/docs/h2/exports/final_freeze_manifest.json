@@ -1,0 +1,218 @@
+{
+  "schema": "csc2108-final-condition-h-and-cplus-freeze-v1",
+  "status": "FROZEN_READY_FOR_MONDAY_VALIDATION",
+  "condition_h": {
+    "policy_name": "H-P-Stress-EA",
+    "policy_sha256": "896534615bf44759a79d969602744651c9381ad84bb8bcef32378eff4ed8848d",
+    "definition": {
+      "schema": "csc2108-h2-policy-v1",
+      "name": "H-P-Stress-EA",
+      "local": {
+        "engine": "frozen-v6",
+        "model": "qwen3.5:9b",
+        "profile": "heredoc-v6-16k-common",
+        "prompt": "A",
+        "system_prompt_sha256": "291f0f67e2dd461f777f9798a08c99de14d987b99acb6bc4e5f213162590ef05",
+        "upfront_plan": false,
+        "max_seconds": 45.0,
+        "max_actions": 3,
+        "max_first_tokens": 512,
+        "max_code_lines": null,
+        "clean_first_pass": true,
+        "require_submission": true
+      },
+      "frontier": {
+        "engine": "frozen-v6",
+        "prompt": "A",
+        "system_prompt_sha256": "291f0f67e2dd461f777f9798a08c99de14d987b99acb6bc4e5f213162590ef05",
+        "model": "gpt-6.2-sol",
+        "effort": "medium",
+        "max_completion_tokens": 8000,
+        "timeout": 180,
+        "max_requests": 28,
+        "workspace": "fresh",
+        "history": "empty"
+      },
+      "aggregate": {
+        "actions": 20,
+        "repairs": 3,
+        "coding_seconds": 600
+      },
+      "early_escalation": [
+        "first_completion_over_limit_or_missing",
+        "truncation",
+        "format_error",
+        "public_failure",
+        "public_hash_mismatch",
+        "repair_started",
+        "deadline",
+        "action_limit"
+      ],
+      "local_acceptance": "Submitted with an exact authoritative public pass",
+      "parent": "H-P-Stress",
+      "frontier_guard": {
+        "action": 2,
+        "calls": 2,
+        "finish_reason": "stop",
+        "max_first_completion_tokens": 1024,
+        "first_authoritative_check": true,
+        "all_cases_passed": true,
+        "exact_judged_bytes": true
+      },
+      "frontier_guard_mode": "active",
+      "verification": {
+        "v1_timing": {
+          "kind": "conditional_sandboxed_timing",
+          "image": "python:3.11-slim-bookworm",
+          "memory": "1g",
+          "network": "none",
+          "cap_seconds": 2.0,
+          "exclude_container_startup": true,
+          "trigger": "broad_static_complexity_risk",
+          "fail_closed": true
+        }
+      },
+      "stage1_early_abort": true,
+      "stage1_turn1_num_predict": 513
+    },
+    "section_9_5_confirmation_pass": true,
+    "section_9_5_decision_matches": "12/12",
+    "section_9_5_accepted_hash_matches": "4/4",
+    "section_9_5_live_c5": {
+      "p50_s": 18.830122,
+      "p50_delta_vs_B_s": 7.668969,
+      "p90_s": 32.195476,
+      "p90_delta_vs_B_s": 8.319652,
+      "mean_local_gpu_s": 4.351539,
+      "monday_weighted_local_gpu_s": 4.466134,
+      "matched_gpu_breakeven_vs_BGuard_usd_per_hr": 1.187927
+    }
+  },
+  "condition_c_plus": {
+    "condition": "C+",
+    "upfront_plan_prompt_id": "plan-v1",
+    "upfront_plan_prompt_sha256": "f4f830d2f2fba0f664778577e06dd6a60d61215b54445ced792b2c67d8f74da6",
+    "injection_sha256": "e5d9ff35f486775d820fd14ed8681b5e4478b92fbd74b7a8d3934eddd28425cf",
+    "replan_prompt_id": "c-plus-v1",
+    "replan_system_sha256": "64ae0425daec79438c76f816b60e6ea45fc8ec5ff101e4e5493a8602b3642051",
+    "replan_user_sha256": "baa92a836d5d83cc32fb6a89cb8dca50d4a44dcc587aa079087e1044a8eb8a0e",
+    "delivery_template_sha256": "c17e0e87c5f568b6beb5d55061062ebaee8ceb382fc63386a736e505bbfe6689",
+    "source_files_lf_sha256": {
+      "h/c_plus.py": "d90253f9edf3a8084e118716ffca1171627ad2ef51f4fd9ea70f99617b85f2ca",
+      "h/runner_c_plus.py": "59e5f457d007124607fa7736fc9acb50bba062d68ec2a6ead79b98202bac5590"
+    }
+  },
+  "har_continuity_artifact_hashes": {
+    "prompt_id": "h-ar-v2",
+    "prompt_sha256": "3b3985d915a783065d7ccddeeef3e1797562030b387eaaf3d8a3043e69ce9a7e",
+    "definition_sha256": "3cd7f57c1d62a9e5fa53e67521a92738106c16df0af8f64ec4c9f982e620868d",
+    "status": "DOCUMENTED_CONTINUITY_CANDIDATE_OMITTED_FROM_MONDAY_H"
+  },
+  "runtime_pins": {
+    "local_model": "qwen3.5:9b",
+    "ollama_version": "0.40.19",
+    "ollama_port": 11435,
+    "frontier_model": "gpt-6.2-sol",
+    "frontier_effort_coding": "medium",
+    "judge_image": "csc2108-judge:0.2.1",
+    "sandbox_image": "python:3.11-slim-bookworm"
+  },
+  "all_19_policy_hashes": {
+    "H-R": "a2e1c666549f76db924bd11532bdae4267f15b9ede84c27ba2a894b1795b25cc",
+    "H-P": "23411ad1c4e8d2348073b59d7f374ce7f5279b46db67b8b5618aad0300851768",
+    "B-live": "5dc7a0bfba9c1fd85a7e00e42221c2857b122838a88dfc8ddb7dd305cfc8e9f0",
+    "local-probe": "7768abcf967eca95d2a8a737f81db45faade75324b52f7a509965a26c6d0911b",
+    "H-R-Strict": "f7fc742668adbd52aed8578f54ff0b6811afec64cc97b87c5336e99ab82c272f",
+    "H-R30": "df2ef6d302308b338097b02987d0f90e2cb7df7438ec4c4349f89831a9eec68d",
+    "H-R-Clean30": "2438e710d93dfbbc4b7c5d010da171149de91f854763b33da858262e4b4b724b",
+    "H-P-Skip": "12906694590aa1c71ae51421be1097c7844b81c2dee49cc9dca48a25d64e7081",
+    "H-P-Stress": "bd920e6751755acbcd794338279c3dba155c4b3a5f74c702702f204f2c257826",
+    "H-P-Verify": "02fb4e9af68c754d5f5d4136ec68bfd524b5b009d8cb2cd1cc7656ece1489b5d",
+    "H-P-AST": "c091c07fa3c959685d4bbbaf4c5b91229553acf1e8790bff5ba1a1a13fcc1d05",
+    "H-P-EA": "ccb77bab7159f7ea4f2219d2cf3d47217d8195892b62275b5a896654228d43c0",
+    "H-P-Stress-EA": "896534615bf44759a79d969602744651c9381ad84bb8bcef32378eff4ed8848d",
+    "H-P-Verify-EA": "fd68696697b5185e8496e3b7b55f37240379b8c473d0b95f0aad6f96881ef273",
+    "H-AR-Verify": "54b2d3c9d65a6de2b6471a9d4d7d1126195402754cfd45025ec18fa5eefb2ab2",
+    "H-AR-Verify-Gated": "ebe506cca9c468b5372e01edeeeb21cd9f484d01cfc98618eb3f376d2f1c26fe",
+    "H-P-Strict": "619f3b458469a724a26ca77cfa008be38c030eb04003ae3e701783148d2579d0",
+    "h2-probe": "1288b9bbc4b6b26d8d1f042bce8a4e9567a6ee2ac2a118717dcfce70f861afca",
+    "R0": "0c7d156eda973873a35c04a6bb454cfc40c89809a77f42bcbb847a388c5d2077"
+  },
+  "seal1_omitted_archived_h1_policies_verified_supplementally": [
+    "H-R-Strict",
+    "H-R30",
+    "H-R-Clean30",
+    "H-P-Skip"
+  ],
+  "preregistered_8_implementation_file_pins": {
+    "h/firewall.py": {
+      "lf_sha256": "17b65457b46a0db0cec6208ad39ce9185ef49085fd6517b23d4822422835427a",
+      "git_blob": "89cf5414c17784a4a82b9e30088f0764bf45e465",
+      "matches_preregistration": true
+    },
+    "h/h2_campaign.py": {
+      "lf_sha256": "01396599744f1882e9d3be454df0b0235612bf3a3d17e32480d0b162b9abb2e9",
+      "git_blob": "660b5fbd522ce82ba97b47fea6d2ceebe28c8bd3",
+      "matches_preregistration": true
+    },
+    "h/ledger_h.py": {
+      "lf_sha256": "677018b170b816de01a406126ff6e5b9885d252d1eb9e5b9a8478eac2283f737",
+      "git_blob": "d5c1cc14fdde338907943138d31a65b8749a092c",
+      "matches_preregistration": true
+    },
+    "h/policies.py": {
+      "lf_sha256": "1467dbaa3e7a23e4f13c38ec7508c5692556e232529b6377609f2fbcdc88df6a",
+      "git_blob": "c38e560e43edad7b6f65db63a0883439f4b61e4f",
+      "matches_preregistration": true
+    },
+    "h/queue_h.py": {
+      "lf_sha256": "ebcbebbf06bb22144ba28832eb5d909404c6cb79d1854d243c071c3ce33e0fcc",
+      "git_blob": "384c39448712264c425b38e577480c713bbbe67f",
+      "matches_preregistration": true
+    },
+    "h/reasoning_assist.py": {
+      "lf_sha256": "70b2bb092c3b29bfc751bb68b08775921442e40c82d5d516e9f1a772b04d42c6",
+      "git_blob": "747d172b0e1b3661252bc88c1a3834ceef2553fe",
+      "matches_preregistration": true
+    },
+    "h/runner_h.py": {
+      "lf_sha256": "d8017743cb36a34bc52d4f5a09b1d1d04872e75181ebdcde481658b2db398714",
+      "git_blob": "e7806fed234b14fe7e484a141458d4b62ff02569",
+      "matches_preregistration": true
+    },
+    "h/verify_local.py": {
+      "lf_sha256": "8590f0ab2cde681e6b64a71614deeab9353a84cf9694fee56203555e12ce32d6",
+      "git_blob": "0a003c32714d097bc31572b21d319e94ed9f9ef9",
+      "matches_preregistration": true
+    }
+  },
+  "seals": {
+    "seal1_sha256": "bc4aa4389370df2777977889bd4fda3cf98ea9a58f85b4038f338a4f7b4eff13",
+    "seal2_sha256": "a2a92f336636041a71829dfc26996f799b64c5546e491e8af8605860aaa2ea5c"
+  },
+  "monday_validation_attestation": {
+    "protected_reservation_count": 103,
+    "protected_reservation_sorted_ids_sha256": "8d7f7332f5b1e53cb0ebeeac412fd2b076ab304b0ca2af3f24807b56a90820dd",
+    "final_validation_20_manifest_sha256": "efddf6e55e1232b022069c8a4d6222e5c0184be54f99c8996ac96c0e3af53249",
+    "cohort_counts": {
+      "easy": 4,
+      "hard": 8,
+      "medium": 8
+    },
+    "arms": [
+      "B",
+      "C+",
+      "G",
+      "H"
+    ],
+    "seeds": [
+      2108,
+      2109,
+      2110
+    ],
+    "total_cells": 240,
+    "monday_cohort_untouched": true,
+    "monday_plans_authored": 0,
+    "monday_paid_requests": 0
+  }
+}

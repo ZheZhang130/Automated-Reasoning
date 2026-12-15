@@ -1,0 +1,170 @@
+{
+  "schema": "final-validation-derived-v1",
+  "note": "descriptive ratios derived from monday_analysis.json; formulas inline",
+  "observed_savings_pct": {
+    "cold_usd": {
+      "H_vs_B": 31.89,
+      "BGuard_vs_B": 26.49,
+      "H_vs_BGuard": 7.34,
+      "H_operational_vs_B": 31.89,
+      "H_vs_G_cold": 29.17,
+      "H_vs_Cplus_cold": 18.37,
+      "H_vs_G_amortized": -57.28,
+      "H_vs_Cplus_amortized": -122.72
+    },
+    "project_cached_usd": {
+      "H_vs_B": 25.35,
+      "BGuard_vs_B": 17.13,
+      "H_vs_BGuard": 9.92,
+      "H_operational_vs_B": 25.35,
+      "H_vs_G_cold": 36.51,
+      "H_vs_Cplus_cold": 27.33,
+      "H_vs_G_amortized": -46.53,
+      "H_vs_Cplus_amortized": -106.81
+    },
+    "conservative_usd": {
+      "H_vs_B": 31.89,
+      "BGuard_vs_B": 26.49,
+      "H_vs_BGuard": 7.34,
+      "H_operational_vs_B": 17.65,
+      "H_vs_G_cold": 29.17,
+      "H_vs_Cplus_cold": 18.37,
+      "H_vs_G_amortized": -57.28,
+      "H_vs_Cplus_amortized": -122.72
+    }
+  },
+  "matched_savings_pct": {
+    "cold_usd": {
+      "H_vs_B": 35.25,
+      "H_vs_BGuard": 11.91,
+      "BGuard_vs_B": 26.49,
+      "local_avoidance_B_minus_R": 12.59
+    },
+    "project_cached_usd": {
+      "H_vs_B": 28.16,
+      "H_vs_BGuard": 13.32,
+      "BGuard_vs_B": 17.13,
+      "local_avoidance_B_minus_R": 15.87
+    }
+  },
+  "wall_seconds": {
+    "B": {
+      "recurring": {
+        "mean": 12.125166666666667,
+        "p50": 10.925,
+        "p90": 16.766000000000002
+      },
+      "cold_with_plan": {
+        "mean": 12.125166666666667,
+        "p50": 10.925,
+        "p90": 16.766000000000002
+      },
+      "amortized_3seed_with_plan": {
+        "mean": 12.125166666666667,
+        "p50": 10.925,
+        "p90": 16.766000000000002
+      }
+    },
+    "C+": {
+      "recurring": {
+        "mean": 38.472166666666666,
+        "p50": 18.475,
+        "p90": 86.75700000000002
+      },
+      "cold_with_plan": {
+        "mean": 48.41356666666666,
+        "p50": 29.2885,
+        "p90": 99.52620000000002
+      },
+      "amortized_3seed_with_plan": {
+        "mean": 41.78596666666667,
+        "p50": 21.667166666666667,
+        "p90": 91.01340000000002
+      }
+    },
+    "G": {
+      "recurring": {
+        "mean": 36.497166666666665,
+        "p50": 17.814999999999998,
+        "p90": 85.00000000000001
+      },
+      "cold_with_plan": {
+        "mean": 46.43856666666667,
+        "p50": 28.320500000000003,
+        "p90": 97.76920000000001
+      },
+      "amortized_3seed_with_plan": {
+        "mean": 39.810966666666666,
+        "p50": 21.255166666666668,
+        "p90": 89.25640000000001
+      }
+    },
+    "H": {
+      "recurring": {
+        "mean": 21.17881962999784,
+        "p50": 20.997895499996957,
+        "p90": 28.173521699989216
+      },
+      "cold_with_plan": {
+        "mean": 21.17881962999784,
+        "p50": 20.997895499996957,
+        "p90": 28.173521699989216
+      },
+      "amortized_3seed_with_plan": {
+        "mean": 21.17881962999784,
+        "p50": 20.997895499996957,
+        "p90": 28.173521699989216
+      }
+    }
+  },
+  "latency_H_minus_B_s": {
+    "mean": 9.054,
+    "p50": 10.073,
+    "p90": 11.408
+  },
+  "gpu_seconds_mean": {
+    "C+": 19.520631288067797,
+    "G": 17.923734016864408,
+    "H": 4.589418533316667
+  },
+  "per_hidden_correct_std": {
+    "B:recurring": 0.011885,
+    "B:cold_with_plan": 0.011885,
+    "B:amortized_3seed_with_plan": 0.011885,
+    "C+:recurring": 0.000606,
+    "C+:cold_with_plan": 0.012171,
+    "C+:amortized_3seed_with_plan": 0.004461,
+    "G:recurring": 0.002354,
+    "G:cold_with_plan": 0.013417,
+    "G:amortized_3seed_with_plan": 0.006042,
+    "H:recurring": 0.008248,
+    "H:cold_with_plan": 0.008248,
+    "H:amortized_3seed_with_plan": 0.008248,
+    "B-Guard:recurring": 0.008737,
+    "B-Guard:cold_with_plan": 0.008737,
+    "B-Guard:amortized_3seed_with_plan": 0.008737
+  },
+  "per_assigned_std": {
+    "B:recurring": 0.010697,
+    "B:cold_with_plan": 0.010697,
+    "B:amortized_3seed_with_plan": 0.010697,
+    "C+:recurring": 0.000444,
+    "C+:cold_with_plan": 0.008925,
+    "C+:amortized_3seed_with_plan": 0.003271,
+    "G:recurring": 0.001805,
+    "G:cold_with_plan": 0.010287,
+    "G:amortized_3seed_with_plan": 0.004632,
+    "H:recurring": 0.007286,
+    "H:cold_with_plan": 0.007286,
+    "H:amortized_3seed_with_plan": 0.007286,
+    "B-Guard:recurring": 0.007863,
+    "B-Guard:cold_with_plan": 0.007863,
+    "B-Guard:amortized_3seed_with_plan": 0.007863
+  },
+  "requests": {
+    "B": 191,
+    "C+": 8,
+    "G": 8,
+    "H": 106
+  }
+}
