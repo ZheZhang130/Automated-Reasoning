@@ -96,3 +96,14 @@ matched against the public dataset are dropped. Aliases are keyed with the opera
 `tools/audit_final_validation.py` checks every file for the 103 protected IDs in all spellings, private paths and
 secrets, the 240 per-task digests, and 4,416 hidden-test lines or files. It also checks forbidden content keys.
 The remaining 83 reservation tasks were never opened.
+
+## Verification status (2026-12-15)
+
+| Check | Result |
+| --- | --- |
+| Preflight before any paid call | `h.audit_h2_final` PASS; 52/52 Monday runner, live-support and analyzer tests PASS; `preflight_monday` PASS |
+| Independent reproduction (`tools/reproduce_final.py`) | Per-arm passes, unresolved counts, B-Guard, 334 requests, standard/cached/conservative USD, per-arm ledger costs and all six conditional paired means match the analyzer |
+| Judge determinism | 0 verdict differences between two complete scorings (240 cells + 60 shadow) |
+| Package audit (`tools/audit_final_validation.py`) | PASS on `feat/csc2108-h` and `master`: 0 protected IDs, 0 per-task digests, 0 hidden-test content, 0 private paths or secrets; frozen source invariant since `01d8e58` |
+| Independent reviews | Sol: PASS WITH CORRECTIONS (applied); Astra: sound as a bounded comparison, revisions applied (see REVIEWS.md) |
+| Frozen development audits (`h.audit_h2_final`, `h.audit_h2_prep`, `h.audit_h1_export`) | All checks pass except their development-era rule "no files outside `h/`". That rule now reports exactly the 41 files of this package, by design; the package audit's invariance check replaces it after the campaign. |
