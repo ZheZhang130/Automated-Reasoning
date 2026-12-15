@@ -1,5 +1,12 @@
 # CSC2108 Main H2 — Final Condition H Closure, Freeze & Monday Validation Readiness
 
+> **Final independent validation: complete (2026-12-15 UTC).** Results, analysis, operations log and the paper
+> handoff are in [`results/final-validation/`](../../../results/final-validation/README.md); start with
+> [FINAL_REPORT.md](../../../results/final-validation/FINAL_REPORT.md). Headline (frozen judge, 60 attempts per
+> arm): B 54/60, H (`H-P-Stress-EA`) 53/60 (1 unresolved), G 46/60, C+ 44/60, shadow B-Guard 54/60.
+> Everything below describes the **frozen pre-validation state** at `01d8e583cf846c24c62b37e7c381b1b96477f59a`
+> and is kept unchanged as development evidence; its `live12` and matched figures are not validation results.
+
 - **Development Status:** **CONDITION H DEVELOPMENT FORMALLY CLOSED — READY FOR MONDAY 240-CELL INDEPENDENT VALIDATION**
 - **Final Selected & Frozen Condition H:** **`H-P-Stress-EA`** (`896534615bf44759a79d969602744651c9381ad84bb8bcef32378eff4ed8848d`)
 - **Final Frozen Condition C+:** **`C+` (`c-plus-v1` + shared `plan-v1` + `DELIVERY_G3_MATCHED`)**
@@ -7,7 +14,7 @@
 - **Main H2 Reconciled Ledger:** `90 / 180` requests (`$0.362978` standard / `$0.3079673` project-cached / `$2.177868` conservative vs `$15.00` cap; `0` pending, `0` errors, `0` duplicates, `0` unaccounted)
 - **Prior Immutable Ledgers:** H1 `261/350` (`82d2bebf...`, untouched) · H2-prep `5/40` (`ebb55193...`, untouched)
 - **Verification Suites:** `307/307` H tests PASS · `42/42` Monday real-runner & M01–M09 tests PASS · `10/10` Monday post-scoring analyzer tests PASS · `262` frozen FG tests ran (`16` skipped, `0` failures) · `h.audit_h2_final` / `h.audit_h2_prep` / `h.audit_h1_export` ALL PASS
-- **Monday Validation Status:** **READY TO LAUNCH — STOPPED PENDING EXPLICIT OPERATOR AUTHORIZATION** (`103` protected & `20` Monday validation tasks 100% sealed & untouched; `0` Monday plans authored; `0` Monday paid API calls)
+- **Monday Validation Status (pre-validation snapshot; superseded by the completed validation above):** **READY TO LAUNCH — STOPPED PENDING EXPLICIT OPERATOR AUTHORIZATION** (`103` protected & `20` Monday validation tasks 100% sealed & untouched; `0` Monday plans authored; `0` Monday paid API calls)
 
 ---
 

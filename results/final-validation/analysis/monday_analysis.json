@@ -1,0 +1,2321 @@
+{
+  "schema": "csc2108-monday-analysis-v1",
+  "campaign_sha256": "5009db3869754e2b9f17dbb7394a00f7acdcd714f68e13538eb89987a14826f9",
+  "cohort_sha256": "f39925e23b38e1ea36a262ffae6316c3436f1a3262040be07ec4d2d0fc931de4",
+  "decisions_seal_sha256": "61888ce2142d257508f8eb74fc003583af1eeec7e24a276617853088059548dc",
+  "h_policy": "H-P-Stress-EA",
+  "task_counts": {
+    "E": 4,
+    "M": 8,
+    "H": 8
+  },
+  "input_sha256": {
+    "manifest": "ef9d5ad4ebc27389398b02fefaf967e8b2a96229c9ad4c316e9403a95533b850",
+    "report": "45dc4fa4f9e3a06b068f8a373d5d45fb7f469cd470ad92b05496b3162e742309",
+    "scores": "c3bc72e99c524e29359430620201ba622b42aab40ec5cdcb22b61c68d4da4399",
+    "scoring_binding": "4604ab78e4c8a544250067263842a7acea33bd15873c7d32c68493345074f8e2"
+  },
+  "methodology": {
+    "primary_outcome": "observed frozen-judge passes per assigned attempt",
+    "bootstrap_draws": 20000,
+    "bootstrap_seed_label": "csc2108-monday-bootstrap-v1",
+    "bootstrap_seed_sha256": "a5565a21bfc5b87fa360525f4d68fb4b77904cddb3750e52a7271a126252f08a",
+    "warning": "Zero observed losses and non-significant differences do not establish equivalence or noninferiority.",
+    "zero_loss_unit": "fully resolved task, with loss on any paired seed",
+    "zero_loss_cell_note": "Cell bound is descriptive because seeds share a task."
+  },
+  "primary_frozen_judge": {
+    "arms": {
+      "B": {
+        "outcomes": {
+          "assigned": 60,
+          "scored": 60,
+          "candidate_passed": 54,
+          "candidate_failed": 6,
+          "no_submission": 0,
+          "unresolved": 0,
+          "missing_score_rows": 0,
+          "pass_rate": 0.9,
+          "pass_rate_bounds": [
+            0.9,
+            0.9
+          ],
+          "scored_pass_rate": 0.9,
+          "completed": 60,
+          "attempted": 60
+        },
+        "by_difficulty": {
+          "E": {
+            "assigned": 12,
+            "scored": 12,
+            "candidate_passed": 12,
+            "candidate_failed": 0,
+            "no_submission": 0,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 1.0,
+            "pass_rate_bounds": [
+              1.0,
+              1.0
+            ],
+            "scored_pass_rate": 1.0
+          },
+          "M": {
+            "assigned": 24,
+            "scored": 24,
+            "candidate_passed": 21,
+            "candidate_failed": 3,
+            "no_submission": 0,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 0.875,
+            "pass_rate_bounds": [
+              0.875,
+              0.875
+            ],
+            "scored_pass_rate": 0.875
+          },
+          "H": {
+            "assigned": 24,
+            "scored": 24,
+            "candidate_passed": 21,
+            "candidate_failed": 3,
+            "no_submission": 0,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 0.875,
+            "pass_rate_bounds": [
+              0.875,
+              0.875
+            ],
+            "scored_pass_rate": 0.875
+          }
+        },
+        "seed_consistency": {
+          "distribution": {
+            "0/3": 2,
+            "1/3": 0,
+            "2/3": 0,
+            "3/3": 18
+          },
+          "unresolved_tasks": 0,
+          "within_task_sample_sd": {
+            "n": 20,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "seed_pass_rates": {
+            "2108": 0.9,
+            "2109": 0.9,
+            "2110": 0.9
+          }
+        },
+        "pphf": {
+          "overall": {
+            "public_passes": 60,
+            "public_passes_with_hidden_verdict": 60,
+            "pphf": 6,
+            "known_pphf_classifications": 60,
+            "assigned": 60,
+            "known_pphf_per_assigned": 0.1,
+            "pphf_given_public_pass_and_hidden_verdict": 0.1,
+            "pphf_rate_bounds": [
+              0.1,
+              0.1
+            ]
+          },
+          "local": null
+        },
+        "api_costs": {
+          "recurring": {
+            "cold_usd": {
+              "total": 0.641806,
+              "per_assigned": 0.010696766666666666,
+              "per_hidden_correct": 0.011885296296296297
+            },
+            "project_cached_usd": {
+              "total": 0.509178,
+              "per_assigned": 0.0084863,
+              "per_hidden_correct": 0.009429222222222223
+            },
+            "conservative_usd": {
+              "total": 3.850836,
+              "per_assigned": 0.0641806,
+              "per_hidden_correct": 0.07131177777777778
+            }
+          },
+          "cold_with_plan": {
+            "cold_usd": {
+              "total": 0.641806,
+              "per_assigned": 0.010696766666666666,
+              "per_hidden_correct": 0.011885296296296297
+            },
+            "project_cached_usd": {
+              "total": 0.509178,
+              "per_assigned": 0.0084863,
+              "per_hidden_correct": 0.009429222222222223
+            },
+            "conservative_usd": {
+              "total": 3.850836,
+              "per_assigned": 0.0641806,
+              "per_hidden_correct": 0.07131177777777778
+            }
+          },
+          "amortized_3seed_with_plan": {
+            "cold_usd": {
+              "total": 0.641806,
+              "per_assigned": 0.010696766666666666,
+              "per_hidden_correct": 0.011885296296296297
+            },
+            "project_cached_usd": {
+              "total": 0.509178,
+              "per_assigned": 0.0084863,
+              "per_hidden_correct": 0.009429222222222223
+            },
+            "conservative_usd": {
+              "total": 3.850836,
+              "per_assigned": 0.0641806,
+              "per_hidden_correct": 0.07131177777777778
+            }
+          },
+          "operational": {
+            "cold_usd": {
+              "total": 0.641806,
+              "per_assigned": 0.010696766666666666,
+              "per_hidden_correct": 0.011885296296296297
+            },
+            "project_cached_usd": {
+              "total": 0.509178,
+              "per_assigned": 0.0084863,
+              "per_hidden_correct": 0.009429222222222223
+            },
+            "conservative_usd": {
+              "total": 3.850836,
+              "per_assigned": 0.0641806,
+              "per_hidden_correct": 0.07131177777777778
+            }
+          }
+        },
+        "recurring_requests": 191,
+        "gpu_inference_seconds": {
+          "n": 60,
+          "total": 0.0,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "gpu_seconds_basis": "No local inference",
+        "cpu_execution_seconds": {
+          "public_cases": {
+            "n": 60,
+            "total": 3.587,
+            "mean": 0.059783333333333334,
+            "p50": 0.051000000000000004,
+            "p90": 0.099
+          },
+          "verification": {
+            "n": 60,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "fully_measured_cells": {
+            "n": 60,
+            "total": 3.587,
+            "mean": 0.059783333333333334,
+            "p50": 0.051000000000000004,
+            "p90": 0.099
+          },
+          "available_components": {
+            "n": 60,
+            "total": 3.587,
+            "mean": 0.059783333333333334,
+            "p50": 0.051000000000000004,
+            "p90": 0.099
+          }
+        },
+        "wall_seconds": {
+          "recurring": {
+            "n": 60,
+            "total": 727.51,
+            "mean": 12.125166666666667,
+            "p50": 10.925,
+            "p90": 16.766000000000002
+          },
+          "cold_with_plan": {
+            "n": 60,
+            "total": 727.51,
+            "mean": 12.125166666666667,
+            "p50": 10.925,
+            "p90": 16.766000000000002
+          },
+          "amortized_3seed_with_plan": {
+            "n": 60,
+            "total": 727.51,
+            "mean": 12.125166666666667,
+            "p50": 10.925,
+            "p90": 16.766000000000002
+          }
+        },
+        "replan_trigger": null
+      },
+      "C+": {
+        "outcomes": {
+          "assigned": 60,
+          "scored": 58,
+          "candidate_passed": 44,
+          "candidate_failed": 14,
+          "no_submission": 2,
+          "unresolved": 0,
+          "missing_score_rows": 0,
+          "pass_rate": 0.7333333333333333,
+          "pass_rate_bounds": [
+            0.7333333333333333,
+            0.7333333333333333
+          ],
+          "scored_pass_rate": 0.7586206896551724,
+          "completed": 60,
+          "attempted": 60
+        },
+        "by_difficulty": {
+          "E": {
+            "assigned": 12,
+            "scored": 12,
+            "candidate_passed": 12,
+            "candidate_failed": 0,
+            "no_submission": 0,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 1.0,
+            "pass_rate_bounds": [
+              1.0,
+              1.0
+            ],
+            "scored_pass_rate": 1.0
+          },
+          "M": {
+            "assigned": 24,
+            "scored": 23,
+            "candidate_passed": 19,
+            "candidate_failed": 4,
+            "no_submission": 1,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 0.7916666666666666,
+            "pass_rate_bounds": [
+              0.7916666666666666,
+              0.7916666666666666
+            ],
+            "scored_pass_rate": 0.8260869565217391
+          },
+          "H": {
+            "assigned": 24,
+            "scored": 23,
+            "candidate_passed": 13,
+            "candidate_failed": 10,
+            "no_submission": 1,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 0.5416666666666666,
+            "pass_rate_bounds": [
+              0.5416666666666666,
+              0.5416666666666666
+            ],
+            "scored_pass_rate": 0.5652173913043478
+          }
+        },
+        "seed_consistency": {
+          "distribution": {
+            "0/3": 4,
+            "1/3": 2,
+            "2/3": 0,
+            "3/3": 14
+          },
+          "unresolved_tasks": 0,
+          "within_task_sample_sd": {
+            "n": 20,
+            "total": 1.1547005383792515,
+            "mean": 0.057735026918962574,
+            "p50": 0.0,
+            "p90": 0.05773502691896339
+          },
+          "seed_pass_rates": {
+            "2108": 0.7,
+            "2109": 0.75,
+            "2110": 0.75
+          }
+        },
+        "pphf": {
+          "overall": {
+            "public_passes": 53,
+            "public_passes_with_hidden_verdict": 53,
+            "pphf": 9,
+            "known_pphf_classifications": 60,
+            "assigned": 60,
+            "known_pphf_per_assigned": 0.15,
+            "pphf_given_public_pass_and_hidden_verdict": 0.16981132075471697,
+            "pphf_rate_bounds": [
+              0.15,
+              0.15
+            ]
+          },
+          "local": {
+            "public_passes": 53,
+            "public_passes_with_hidden_verdict": 53,
+            "pphf": 9,
+            "known_pphf_classifications": 60,
+            "assigned": 60,
+            "known_pphf_per_assigned": 0.15,
+            "pphf_given_public_pass_and_hidden_verdict": 0.16981132075471697,
+            "pphf_rate_bounds": [
+              0.15,
+              0.15
+            ]
+          }
+        },
+        "api_costs": {
+          "recurring": {
+            "cold_usd": {
+              "total": 0.026646,
+              "per_assigned": 0.0004441,
+              "per_hidden_correct": 0.000605590909090909
+            },
+            "project_cached_usd": {
+              "total": 0.014178,
+              "per_assigned": 0.0002363,
+              "per_hidden_correct": 0.0003222272727272727
+            },
+            "conservative_usd": {
+              "total": 0.159876,
+              "per_assigned": 0.0026646,
+              "per_hidden_correct": 0.0036335454545454544
+            }
+          },
+          "cold_with_plan": {
+            "cold_usd": {
+              "total": 0.53553,
+              "per_assigned": 0.0089255,
+              "per_hidden_correct": 0.012171136363636363
+            },
+            "project_cached_usd": {
+              "total": 0.523062,
+              "per_assigned": 0.0087177,
+              "per_hidden_correct": 0.011887772727272728
+            },
+            "conservative_usd": {
+              "total": 3.21318,
+              "per_assigned": 0.053552999999999996,
+              "per_hidden_correct": 0.07302681818181818
+            }
+          },
+          "amortized_3seed_with_plan": {
+            "cold_usd": {
+              "total": 0.196274,
+              "per_assigned": 0.0032712333333333333,
+              "per_hidden_correct": 0.004460772727272727
+            },
+            "project_cached_usd": {
+              "total": 0.183806,
+              "per_assigned": 0.003063433333333333,
+              "per_hidden_correct": 0.004177409090909091
+            },
+            "conservative_usd": {
+              "total": 1.177644,
+              "per_assigned": 0.0196274,
+              "per_hidden_correct": 0.026764636363636362
+            }
+          },
+          "operational": {
+            "cold_usd": {
+              "total": 0.026646,
+              "per_assigned": 0.0004441,
+              "per_hidden_correct": 0.000605590909090909
+            },
+            "project_cached_usd": {
+              "total": 0.014178,
+              "per_assigned": 0.0002363,
+              "per_hidden_correct": 0.0003222272727272727
+            },
+            "conservative_usd": {
+              "total": 0.159876,
+              "per_assigned": 0.0026646,
+              "per_hidden_correct": 0.0036335454545454544
+            }
+          }
+        },
+        "recurring_requests": 8,
+        "gpu_inference_seconds": {
+          "n": 59,
+          "total": 1151.717245996,
+          "mean": 19.520631288067797,
+          "p50": 6.051257,
+          "p90": 56.207851600000055
+        },
+        "gpu_seconds_basis": "Captured Ollama prompt and generation evaluation duration",
+        "cpu_execution_seconds": {
+          "public_cases": {
+            "n": 2,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "verification": {
+            "n": 60,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "fully_measured_cells": {
+            "n": 2,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "available_components": {
+            "n": 60,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          }
+        },
+        "wall_seconds": {
+          "recurring": {
+            "n": 60,
+            "total": 2308.33,
+            "mean": 38.472166666666666,
+            "p50": 18.475,
+            "p90": 86.75700000000002
+          },
+          "cold_with_plan": {
+            "n": 60,
+            "total": 2904.814,
+            "mean": 48.41356666666666,
+            "p50": 29.2885,
+            "p90": 99.52620000000002
+          },
+          "amortized_3seed_with_plan": {
+            "n": 60,
+            "total": 2507.158,
+            "mean": 41.78596666666667,
+            "p50": 21.667166666666667,
+            "p90": 91.01340000000002
+          }
+        },
+        "replan_trigger": {
+          "triggered": 8,
+          "observed": 60,
+          "assigned": 60,
+          "rate_among_observed": 0.13333333333333333,
+          "rate_per_assigned": 0.13333333333333333
+        }
+      },
+      "G": {
+        "outcomes": {
+          "assigned": 60,
+          "scored": 58,
+          "candidate_passed": 46,
+          "candidate_failed": 12,
+          "no_submission": 2,
+          "unresolved": 0,
+          "missing_score_rows": 0,
+          "pass_rate": 0.7666666666666667,
+          "pass_rate_bounds": [
+            0.7666666666666667,
+            0.7666666666666667
+          ],
+          "scored_pass_rate": 0.7931034482758621,
+          "completed": 60,
+          "attempted": 60
+        },
+        "by_difficulty": {
+          "E": {
+            "assigned": 12,
+            "scored": 12,
+            "candidate_passed": 12,
+            "candidate_failed": 0,
+            "no_submission": 0,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 1.0,
+            "pass_rate_bounds": [
+              1.0,
+              1.0
+            ],
+            "scored_pass_rate": 1.0
+          },
+          "M": {
+            "assigned": 24,
+            "scored": 23,
+            "candidate_passed": 19,
+            "candidate_failed": 4,
+            "no_submission": 1,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 0.7916666666666666,
+            "pass_rate_bounds": [
+              0.7916666666666666,
+              0.7916666666666666
+            ],
+            "scored_pass_rate": 0.8260869565217391
+          },
+          "H": {
+            "assigned": 24,
+            "scored": 23,
+            "candidate_passed": 15,
+            "candidate_failed": 8,
+            "no_submission": 1,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 0.625,
+            "pass_rate_bounds": [
+              0.625,
+              0.625
+            ],
+            "scored_pass_rate": 0.6521739130434783
+          }
+        },
+        "seed_consistency": {
+          "distribution": {
+            "0/3": 4,
+            "1/3": 1,
+            "2/3": 0,
+            "3/3": 15
+          },
+          "unresolved_tasks": 0,
+          "within_task_sample_sd": {
+            "n": 20,
+            "total": 0.5773502691896257,
+            "mean": 0.028867513459481287,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "seed_pass_rates": {
+            "2108": 0.75,
+            "2109": 0.8,
+            "2110": 0.75
+          }
+        },
+        "pphf": {
+          "overall": {
+            "public_passes": 55,
+            "public_passes_with_hidden_verdict": 55,
+            "pphf": 9,
+            "known_pphf_classifications": 60,
+            "assigned": 60,
+            "known_pphf_per_assigned": 0.15,
+            "pphf_given_public_pass_and_hidden_verdict": 0.16363636363636364,
+            "pphf_rate_bounds": [
+              0.15,
+              0.15
+            ]
+          },
+          "local": {
+            "public_passes": 55,
+            "public_passes_with_hidden_verdict": 55,
+            "pphf": 9,
+            "known_pphf_classifications": 60,
+            "assigned": 60,
+            "known_pphf_per_assigned": 0.15,
+            "pphf_given_public_pass_and_hidden_verdict": 0.16363636363636364,
+            "pphf_rate_bounds": [
+              0.15,
+              0.15
+            ]
+          }
+        },
+        "api_costs": {
+          "recurring": {
+            "cold_usd": {
+              "total": 0.108306,
+              "per_assigned": 0.0018051,
+              "per_hidden_correct": 0.0023544782608695652
+            },
+            "project_cached_usd": {
+              "total": 0.089792,
+              "per_assigned": 0.0014965333333333334,
+              "per_hidden_correct": 0.001952
+            },
+            "conservative_usd": {
+              "total": 0.649836,
+              "per_assigned": 0.0108306,
+              "per_hidden_correct": 0.01412686956521739
+            }
+          },
+          "cold_with_plan": {
+            "cold_usd": {
+              "total": 0.61719,
+              "per_assigned": 0.0102865,
+              "per_hidden_correct": 0.013417173913043479
+            },
+            "project_cached_usd": {
+              "total": 0.598676,
+              "per_assigned": 0.009977933333333333,
+              "per_hidden_correct": 0.013014695652173914
+            },
+            "conservative_usd": {
+              "total": 3.70314,
+              "per_assigned": 0.061718999999999996,
+              "per_hidden_correct": 0.08050304347826087
+            }
+          },
+          "amortized_3seed_with_plan": {
+            "cold_usd": {
+              "total": 0.277934,
+              "per_assigned": 0.0046322333333333335,
+              "per_hidden_correct": 0.00604204347826087
+            },
+            "project_cached_usd": {
+              "total": 0.25942,
+              "per_assigned": 0.004323666666666667,
+              "per_hidden_correct": 0.005639565217391304
+            },
+            "conservative_usd": {
+              "total": 1.667604,
+              "per_assigned": 0.027793400000000003,
+              "per_hidden_correct": 0.03625226086956522
+            }
+          },
+          "operational": {
+            "cold_usd": {
+              "total": 0.108306,
+              "per_assigned": 0.0018051,
+              "per_hidden_correct": 0.0023544782608695652
+            },
+            "project_cached_usd": {
+              "total": 0.089792,
+              "per_assigned": 0.0014965333333333334,
+              "per_hidden_correct": 0.001952
+            },
+            "conservative_usd": {
+              "total": 0.649836,
+              "per_assigned": 0.0108306,
+              "per_hidden_correct": 0.01412686956521739
+            }
+          }
+        },
+        "recurring_requests": 8,
+        "gpu_inference_seconds": {
+          "n": 59,
+          "total": 1057.500306995,
+          "mean": 17.923734016864408,
+          "p50": 5.927843,
+          "p90": 30.841524200000144
+        },
+        "gpu_seconds_basis": "Captured Ollama prompt and generation evaluation duration",
+        "cpu_execution_seconds": {
+          "public_cases": {
+            "n": 2,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "verification": {
+            "n": 60,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "fully_measured_cells": {
+            "n": 2,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "available_components": {
+            "n": 60,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          }
+        },
+        "wall_seconds": {
+          "recurring": {
+            "n": 60,
+            "total": 2189.83,
+            "mean": 36.497166666666665,
+            "p50": 17.814999999999998,
+            "p90": 85.00000000000001
+          },
+          "cold_with_plan": {
+            "n": 60,
+            "total": 2786.314,
+            "mean": 46.43856666666667,
+            "p50": 28.320500000000003,
+            "p90": 97.76920000000001
+          },
+          "amortized_3seed_with_plan": {
+            "n": 60,
+            "total": 2388.658,
+            "mean": 39.810966666666666,
+            "p50": 21.255166666666668,
+            "p90": 89.25640000000001
+          }
+        },
+        "replan_trigger": {
+          "triggered": 8,
+          "observed": 60,
+          "assigned": 60,
+          "rate_among_observed": 0.13333333333333333,
+          "rate_per_assigned": 0.13333333333333333
+        }
+      },
+      "H": {
+        "outcomes": {
+          "assigned": 60,
+          "scored": 59,
+          "candidate_passed": 53,
+          "candidate_failed": 6,
+          "no_submission": 1,
+          "unresolved": 1,
+          "missing_score_rows": 0,
+          "pass_rate": 0.8833333333333333,
+          "pass_rate_bounds": [
+            0.8833333333333333,
+            0.9
+          ],
+          "scored_pass_rate": 0.8983050847457628,
+          "completed": 59,
+          "attempted": 60
+        },
+        "by_difficulty": {
+          "E": {
+            "assigned": 12,
+            "scored": 12,
+            "candidate_passed": 12,
+            "candidate_failed": 0,
+            "no_submission": 0,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 1.0,
+            "pass_rate_bounds": [
+              1.0,
+              1.0
+            ],
+            "scored_pass_rate": 1.0
+          },
+          "M": {
+            "assigned": 24,
+            "scored": 24,
+            "candidate_passed": 21,
+            "candidate_failed": 3,
+            "no_submission": 0,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 0.875,
+            "pass_rate_bounds": [
+              0.875,
+              0.875
+            ],
+            "scored_pass_rate": 0.875
+          },
+          "H": {
+            "assigned": 24,
+            "scored": 23,
+            "candidate_passed": 20,
+            "candidate_failed": 3,
+            "no_submission": 1,
+            "unresolved": 1,
+            "missing_score_rows": 0,
+            "pass_rate": 0.8333333333333334,
+            "pass_rate_bounds": [
+              0.8333333333333334,
+              0.875
+            ],
+            "scored_pass_rate": 0.8695652173913043
+          }
+        },
+        "seed_consistency": {
+          "distribution": {
+            "0/3": 2,
+            "1/3": 0,
+            "2/3": 0,
+            "3/3": 17
+          },
+          "unresolved_tasks": 1,
+          "within_task_sample_sd": {
+            "n": 19,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "seed_pass_rates": {
+            "2108": 0.85,
+            "2109": 0.9,
+            "2110": 0.9
+          }
+        },
+        "pphf": {
+          "overall": {
+            "public_passes": 59,
+            "public_passes_with_hidden_verdict": 59,
+            "pphf": 6,
+            "known_pphf_classifications": 60,
+            "assigned": 60,
+            "known_pphf_per_assigned": 0.1,
+            "pphf_given_public_pass_and_hidden_verdict": 0.1016949152542373,
+            "pphf_rate_bounds": [
+              0.1,
+              0.1
+            ]
+          },
+          "local": {
+            "public_passes": 14,
+            "public_passes_with_hidden_verdict": 12,
+            "pphf": 0,
+            "known_pphf_classifications": 58,
+            "assigned": 60,
+            "known_pphf_per_assigned": 0.0,
+            "pphf_given_public_pass_and_hidden_verdict": 0.0,
+            "pphf_rate_bounds": [
+              0.0,
+              0.03333333333333333
+            ]
+          }
+        },
+        "api_costs": {
+          "recurring": {
+            "cold_usd": {
+              "total": 0.437146,
+              "per_assigned": 0.007285766666666666,
+              "per_hidden_correct": 0.008248037735849057
+            },
+            "project_cached_usd": {
+              "total": 0.380123,
+              "per_assigned": 0.006335383333333333,
+              "per_hidden_correct": 0.007172132075471698
+            },
+            "conservative_usd": {
+              "total": 2.622876,
+              "per_assigned": 0.043714600000000006,
+              "per_hidden_correct": 0.049488226415094344
+            }
+          },
+          "cold_with_plan": {
+            "cold_usd": {
+              "total": 0.437146,
+              "per_assigned": 0.007285766666666666,
+              "per_hidden_correct": 0.008248037735849057
+            },
+            "project_cached_usd": {
+              "total": 0.380123,
+              "per_assigned": 0.006335383333333333,
+              "per_hidden_correct": 0.007172132075471698
+            },
+            "conservative_usd": {
+              "total": 2.622876,
+              "per_assigned": 0.043714600000000006,
+              "per_hidden_correct": 0.049488226415094344
+            }
+          },
+          "amortized_3seed_with_plan": {
+            "cold_usd": {
+              "total": 0.437146,
+              "per_assigned": 0.007285766666666666,
+              "per_hidden_correct": 0.008248037735849057
+            },
+            "project_cached_usd": {
+              "total": 0.380123,
+              "per_assigned": 0.006335383333333333,
+              "per_hidden_correct": 0.007172132075471698
+            },
+            "conservative_usd": {
+              "total": 2.622876,
+              "per_assigned": 0.043714600000000006,
+              "per_hidden_correct": 0.049488226415094344
+            }
+          },
+          "operational": {
+            "cold_usd": {
+              "total": 0.437146,
+              "per_assigned": 0.007285766666666666,
+              "per_hidden_correct": 0.008248037735849057
+            },
+            "project_cached_usd": {
+              "total": 0.380123,
+              "per_assigned": 0.006335383333333333,
+              "per_hidden_correct": 0.007172132075471698
+            },
+            "conservative_usd": {
+              "total": 3.171126,
+              "per_assigned": 0.0528521,
+              "per_hidden_correct": 0.05983256603773585
+            }
+          }
+        },
+        "recurring_requests": 106,
+        "gpu_inference_seconds": {
+          "n": 60,
+          "total": 275.365111999,
+          "mean": 4.589418533316667,
+          "p50": 5.0152905,
+          "p90": 5.1367745000000005
+        },
+        "gpu_seconds_basis": "Native GPU interval with recorded inference fallback",
+        "cpu_execution_seconds": {
+          "public_cases": {
+            "n": 0,
+            "total": null,
+            "mean": null,
+            "p50": null,
+            "p90": null
+          },
+          "verification": {
+            "n": 60,
+            "total": 3.722121,
+            "mean": 0.06203535,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "fully_measured_cells": {
+            "n": 0,
+            "total": null,
+            "mean": null,
+            "p50": null,
+            "p90": null
+          },
+          "available_components": {
+            "n": 60,
+            "total": 3.722121,
+            "mean": 0.06203535,
+            "p50": 0.0,
+            "p90": 0.0
+          }
+        },
+        "wall_seconds": {
+          "recurring": {
+            "n": 60,
+            "total": 1270.7291777998703,
+            "mean": 21.17881962999784,
+            "p50": 20.997895499996957,
+            "p90": 28.173521699989216
+          },
+          "cold_with_plan": {
+            "n": 60,
+            "total": 1270.7291777998703,
+            "mean": 21.17881962999784,
+            "p50": 20.997895499996957,
+            "p90": 28.173521699989216
+          },
+          "amortized_3seed_with_plan": {
+            "n": 60,
+            "total": 1270.7291777998703,
+            "mean": 21.17881962999784,
+            "p50": 20.997895499996957,
+            "p90": 28.173521699989216
+          }
+        },
+        "replan_trigger": null
+      },
+      "B-Guard": {
+        "outcomes": {
+          "assigned": 60,
+          "scored": 60,
+          "candidate_passed": 54,
+          "candidate_failed": 6,
+          "no_submission": 0,
+          "unresolved": 0,
+          "missing_score_rows": 0,
+          "pass_rate": 0.9,
+          "pass_rate_bounds": [
+            0.9,
+            0.9
+          ],
+          "scored_pass_rate": 0.9,
+          "completed": 60,
+          "attempted": 60
+        },
+        "by_difficulty": {
+          "E": {
+            "assigned": 12,
+            "scored": 12,
+            "candidate_passed": 12,
+            "candidate_failed": 0,
+            "no_submission": 0,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 1.0,
+            "pass_rate_bounds": [
+              1.0,
+              1.0
+            ],
+            "scored_pass_rate": 1.0
+          },
+          "M": {
+            "assigned": 24,
+            "scored": 24,
+            "candidate_passed": 21,
+            "candidate_failed": 3,
+            "no_submission": 0,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 0.875,
+            "pass_rate_bounds": [
+              0.875,
+              0.875
+            ],
+            "scored_pass_rate": 0.875
+          },
+          "H": {
+            "assigned": 24,
+            "scored": 24,
+            "candidate_passed": 21,
+            "candidate_failed": 3,
+            "no_submission": 0,
+            "unresolved": 0,
+            "missing_score_rows": 0,
+            "pass_rate": 0.875,
+            "pass_rate_bounds": [
+              0.875,
+              0.875
+            ],
+            "scored_pass_rate": 0.875
+          }
+        },
+        "seed_consistency": {
+          "distribution": {
+            "0/3": 2,
+            "1/3": 0,
+            "2/3": 0,
+            "3/3": 18
+          },
+          "unresolved_tasks": 0,
+          "within_task_sample_sd": {
+            "n": 20,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "seed_pass_rates": {
+            "2108": 0.9,
+            "2109": 0.9,
+            "2110": 0.9
+          }
+        },
+        "pphf": {
+          "overall": {
+            "public_passes": 60,
+            "public_passes_with_hidden_verdict": 60,
+            "pphf": 6,
+            "known_pphf_classifications": 60,
+            "assigned": 60,
+            "known_pphf_per_assigned": 0.1,
+            "pphf_given_public_pass_and_hidden_verdict": 0.1,
+            "pphf_rate_bounds": [
+              0.1,
+              0.1
+            ]
+          },
+          "local": null
+        },
+        "api_costs": {
+          "recurring": {
+            "cold_usd": {
+              "total": 0.471798,
+              "per_assigned": 0.0078633,
+              "per_hidden_correct": 0.008737
+            },
+            "project_cached_usd": {
+              "total": 0.42198,
+              "per_assigned": 0.007033,
+              "per_hidden_correct": 0.007814444444444445
+            },
+            "conservative_usd": {
+              "total": 2.830788,
+              "per_assigned": 0.0471798,
+              "per_hidden_correct": 0.052422
+            }
+          },
+          "cold_with_plan": {
+            "cold_usd": {
+              "total": 0.471798,
+              "per_assigned": 0.0078633,
+              "per_hidden_correct": 0.008737
+            },
+            "project_cached_usd": {
+              "total": 0.42198,
+              "per_assigned": 0.007033,
+              "per_hidden_correct": 0.007814444444444445
+            },
+            "conservative_usd": {
+              "total": 2.830788,
+              "per_assigned": 0.0471798,
+              "per_hidden_correct": 0.052422
+            }
+          },
+          "amortized_3seed_with_plan": {
+            "cold_usd": {
+              "total": 0.471798,
+              "per_assigned": 0.0078633,
+              "per_hidden_correct": 0.008737
+            },
+            "project_cached_usd": {
+              "total": 0.42198,
+              "per_assigned": 0.007033,
+              "per_hidden_correct": 0.007814444444444445
+            },
+            "conservative_usd": {
+              "total": 2.830788,
+              "per_assigned": 0.0471798,
+              "per_hidden_correct": 0.052422
+            }
+          },
+          "operational": {
+            "cold_usd": {
+              "total": 0.471798,
+              "per_assigned": 0.0078633,
+              "per_hidden_correct": 0.008737
+            },
+            "project_cached_usd": {
+              "total": 0.42198,
+              "per_assigned": 0.007033,
+              "per_hidden_correct": 0.007814444444444445
+            },
+            "conservative_usd": {
+              "total": 2.830788,
+              "per_assigned": 0.0471798,
+              "per_hidden_correct": 0.052422
+            }
+          }
+        },
+        "recurring_requests": 127,
+        "gpu_inference_seconds": {
+          "n": 60,
+          "total": 0.0,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "gpu_seconds_basis": "No local inference",
+        "cpu_execution_seconds": {
+          "public_cases": {
+            "n": 60,
+            "total": 3.587,
+            "mean": 0.059783333333333334,
+            "p50": 0.051000000000000004,
+            "p90": 0.099
+          },
+          "verification": {
+            "n": 60,
+            "total": 0.0,
+            "mean": 0.0,
+            "p50": 0.0,
+            "p90": 0.0
+          },
+          "fully_measured_cells": {
+            "n": 60,
+            "total": 3.587,
+            "mean": 0.059783333333333334,
+            "p50": 0.051000000000000004,
+            "p90": 0.099
+          },
+          "available_components": {
+            "n": 60,
+            "total": 3.587,
+            "mean": 0.059783333333333334,
+            "p50": 0.051000000000000004,
+            "p90": 0.099
+          }
+        },
+        "wall_seconds": {
+          "recurring": {
+            "n": 0,
+            "total": null,
+            "mean": null,
+            "p50": null,
+            "p90": null
+          },
+          "cold_with_plan": {
+            "n": 0,
+            "total": null,
+            "mean": null,
+            "p50": null,
+            "p90": null
+          },
+          "amortized_3seed_with_plan": {
+            "n": 0,
+            "total": null,
+            "mean": null,
+            "p50": null,
+            "p90": null
+          }
+        },
+        "replan_trigger": null
+      }
+    },
+    "paired": {
+      "H-B": {
+        "arm_a": "H",
+        "arm_b": "B",
+        "total_pairs": 60,
+        "wins": 0,
+        "losses": 0,
+        "ties_pass": 53,
+        "ties_fail": 6,
+        "missing_pairs": 0,
+        "scoring_unresolved_pairs": 1,
+        "unresolved_pairs": 1,
+        "resolved_pairs": 59,
+        "pass_rate_delta_bounds": [
+          -0.016666666666666666,
+          0.0
+        ],
+        "all_unknown_plus_minus_one_envelope": [
+          -0.016666666666666666,
+          0.016666666666666666
+        ],
+        "task_clustered_pass_rate": {
+          "n_tasks": 20,
+          "mean_delta": -0.016666666666666666,
+          "cluster_se": 0.016666666666666666,
+          "df": 19,
+          "t_critical": 2.093024,
+          "student_t_ci95": [
+            -0.051550399999999996,
+            0.018217066666666667
+          ],
+          "bootstrap_ci95": [
+            -0.05,
+            0.0
+          ]
+        },
+        "conditional_resolved_pair_mean_delta": 0.0,
+        "conditional_resolved_pair_n_tasks": 20,
+        "fully_resolved_task_count": 19,
+        "tasks_with_observed_loss": 0,
+        "zero_loss_upper95_task": 0.14586850331224344,
+        "zero_loss_upper95_cell_descriptive": 0.049507609888227,
+        "cost_basis": "amortized_3seed_with_plan",
+        "task_clustered_cold_usd": {
+          "n_tasks": 20,
+          "mean_delta": -0.003411,
+          "cluster_se": 0.00049571,
+          "ci95": [
+            -0.00444854,
+            -0.00237346
+          ],
+          "tasks_net_positive": 1,
+          "tasks_net_negative": 19,
+          "tasks_tied": 0
+        },
+        "task_clustered_cached_usd": {
+          "n_tasks": 20,
+          "mean_delta": -0.00215092,
+          "cluster_se": 0.00055769,
+          "ci95": [
+            -0.00331818,
+            -0.00098366
+          ],
+          "tasks_net_positive": 3,
+          "tasks_net_negative": 17,
+          "tasks_tied": 0
+        }
+      },
+      "H-G": {
+        "arm_a": "H",
+        "arm_b": "G",
+        "total_pairs": 60,
+        "wins": 7,
+        "losses": 0,
+        "ties_pass": 46,
+        "ties_fail": 6,
+        "missing_pairs": 0,
+        "scoring_unresolved_pairs": 1,
+        "unresolved_pairs": 1,
+        "resolved_pairs": 59,
+        "pass_rate_delta_bounds": [
+          0.11666666666666667,
+          0.13333333333333333
+        ],
+        "all_unknown_plus_minus_one_envelope": [
+          0.1,
+          0.13333333333333333
+        ],
+        "task_clustered_pass_rate": {
+          "n_tasks": 20,
+          "mean_delta": 0.11666666666666665,
+          "cluster_se": 0.0652256541930572,
+          "df": 19,
+          "t_critical": 2.093024,
+          "student_t_ci95": [
+            -0.019852192975102725,
+            0.25318552630843605
+          ],
+          "bootstrap_ci95": [
+            0.0,
+            0.25
+          ]
+        },
+        "conditional_resolved_pair_mean_delta": 0.13333333333333333,
+        "conditional_resolved_pair_n_tasks": 20,
+        "fully_resolved_task_count": 19,
+        "tasks_with_observed_loss": 0,
+        "zero_loss_upper95_task": 0.14586850331224344,
+        "zero_loss_upper95_cell_descriptive": 0.049507609888227,
+        "cost_basis": "amortized_3seed_with_plan",
+        "task_clustered_cold_usd": {
+          "n_tasks": 20,
+          "mean_delta": 0.00265353,
+          "cluster_se": 0.00111658,
+          "ci95": [
+            0.00031651,
+            0.00499056
+          ],
+          "tasks_net_positive": 12,
+          "tasks_net_negative": 8,
+          "tasks_tied": 0
+        },
+        "task_clustered_cached_usd": {
+          "n_tasks": 20,
+          "mean_delta": 0.00201171,
+          "cluster_se": 0.00080177,
+          "ci95": [
+            0.0003336,
+            0.00368983
+          ],
+          "tasks_net_positive": 13,
+          "tasks_net_negative": 7,
+          "tasks_tied": 0
+        }
+      },
+      "H-C+": {
+        "arm_a": "H",
+        "arm_b": "C+",
+        "total_pairs": 60,
+        "wins": 9,
+        "losses": 0,
+        "ties_pass": 44,
+        "ties_fail": 6,
+        "missing_pairs": 0,
+        "scoring_unresolved_pairs": 1,
+        "unresolved_pairs": 1,
+        "resolved_pairs": 59,
+        "pass_rate_delta_bounds": [
+          0.15,
+          0.16666666666666666
+        ],
+        "all_unknown_plus_minus_one_envelope": [
+          0.13333333333333333,
+          0.16666666666666666
+        ],
+        "task_clustered_pass_rate": {
+          "n_tasks": 20,
+          "mean_delta": 0.15,
+          "cluster_se": 0.07039986044643265,
+          "df": 19,
+          "t_critical": 2.093024,
+          "student_t_ci95": [
+            0.002651402488965726,
+            0.29734859751103426
+          ],
+          "bootstrap_ci95": [
+            0.03333333333333333,
+            0.2833333333333333
+          ]
+        },
+        "conditional_resolved_pair_mean_delta": 0.16666666666666666,
+        "conditional_resolved_pair_n_tasks": 20,
+        "fully_resolved_task_count": 19,
+        "tasks_with_observed_loss": 0,
+        "zero_loss_upper95_task": 0.14586850331224344,
+        "zero_loss_upper95_cell_descriptive": 0.049507609888227,
+        "cost_basis": "amortized_3seed_with_plan",
+        "task_clustered_cold_usd": {
+          "n_tasks": 20,
+          "mean_delta": 0.00401453,
+          "cluster_se": 0.00095201,
+          "ci95": [
+            0.00202195,
+            0.00600712
+          ],
+          "tasks_net_positive": 16,
+          "tasks_net_negative": 4,
+          "tasks_tied": 0
+        },
+        "task_clustered_cached_usd": {
+          "n_tasks": 20,
+          "mean_delta": 0.00327195,
+          "cluster_se": 0.00076195,
+          "ci95": [
+            0.00167717,
+            0.00486673
+          ],
+          "tasks_net_positive": 16,
+          "tasks_net_negative": 4,
+          "tasks_tied": 0
+        }
+      },
+      "G-C+": {
+        "arm_a": "G",
+        "arm_b": "C+",
+        "total_pairs": 60,
+        "wins": 2,
+        "losses": 0,
+        "ties_pass": 44,
+        "ties_fail": 14,
+        "missing_pairs": 0,
+        "scoring_unresolved_pairs": 0,
+        "unresolved_pairs": 0,
+        "resolved_pairs": 60,
+        "pass_rate_delta_bounds": [
+          0.03333333333333333,
+          0.03333333333333333
+        ],
+        "all_unknown_plus_minus_one_envelope": [
+          0.03333333333333333,
+          0.03333333333333333
+        ],
+        "task_clustered_pass_rate": {
+          "n_tasks": 20,
+          "mean_delta": 0.03333333333333333,
+          "cluster_se": 0.03333333333333333,
+          "df": 19,
+          "t_critical": 2.093024,
+          "student_t_ci95": [
+            -0.036434133333333334,
+            0.10310079999999999
+          ],
+          "bootstrap_ci95": [
+            0.0,
+            0.1
+          ]
+        },
+        "conditional_resolved_pair_mean_delta": 0.03333333333333333,
+        "conditional_resolved_pair_n_tasks": 20,
+        "fully_resolved_task_count": 20,
+        "tasks_with_observed_loss": 0,
+        "zero_loss_upper95_task": 0.13910834066826516,
+        "zero_loss_upper95_cell_descriptive": 0.04870291331009746,
+        "cost_basis": "amortized_3seed_with_plan",
+        "task_clustered_cold_usd": {
+          "n_tasks": 20,
+          "mean_delta": 0.001361,
+          "cluster_se": 0.00073198,
+          "ci95": [
+            -0.00017105,
+            0.00289305
+          ],
+          "tasks_net_positive": 4,
+          "tasks_net_negative": 0,
+          "tasks_tied": 16
+        },
+        "task_clustered_cached_usd": {
+          "n_tasks": 20,
+          "mean_delta": 0.00126024,
+          "cluster_se": 0.00069309,
+          "ci95": [
+            -0.00019042,
+            0.00271089
+          ],
+          "tasks_net_positive": 4,
+          "tasks_net_negative": 0,
+          "tasks_tied": 16
+        }
+      },
+      "H-BGuard": {
+        "arm_a": "H",
+        "arm_b": "B-Guard",
+        "total_pairs": 60,
+        "wins": 0,
+        "losses": 0,
+        "ties_pass": 53,
+        "ties_fail": 6,
+        "missing_pairs": 0,
+        "scoring_unresolved_pairs": 1,
+        "unresolved_pairs": 1,
+        "resolved_pairs": 59,
+        "pass_rate_delta_bounds": [
+          -0.016666666666666666,
+          0.0
+        ],
+        "all_unknown_plus_minus_one_envelope": [
+          -0.016666666666666666,
+          0.016666666666666666
+        ],
+        "task_clustered_pass_rate": {
+          "n_tasks": 20,
+          "mean_delta": -0.016666666666666666,
+          "cluster_se": 0.016666666666666666,
+          "df": 19,
+          "t_critical": 2.093024,
+          "student_t_ci95": [
+            -0.051550399999999996,
+            0.018217066666666667
+          ],
+          "bootstrap_ci95": [
+            -0.05,
+            0.0
+          ]
+        },
+        "conditional_resolved_pair_mean_delta": 0.0,
+        "conditional_resolved_pair_n_tasks": 20,
+        "fully_resolved_task_count": 19,
+        "tasks_with_observed_loss": 0,
+        "zero_loss_upper95_task": 0.14586850331224344,
+        "zero_loss_upper95_cell_descriptive": 0.049507609888227,
+        "cost_basis": "amortized_3seed_with_plan",
+        "task_clustered_cold_usd": {
+          "n_tasks": 20,
+          "mean_delta": -0.00057753,
+          "cluster_se": 0.00053824,
+          "ci95": [
+            -0.00170408,
+            0.00054902
+          ],
+          "tasks_net_positive": 9,
+          "tasks_net_negative": 11,
+          "tasks_tied": 0
+        },
+        "task_clustered_cached_usd": {
+          "n_tasks": 20,
+          "mean_delta": -0.00069761,
+          "cluster_se": 0.00046739,
+          "ci95": [
+            -0.00167588,
+            0.00028065
+          ],
+          "tasks_net_positive": 9,
+          "tasks_net_negative": 11,
+          "tasks_tied": 0
+        }
+      },
+      "BGuard-B": {
+        "arm_a": "B-Guard",
+        "arm_b": "B",
+        "total_pairs": 60,
+        "wins": 0,
+        "losses": 0,
+        "ties_pass": 54,
+        "ties_fail": 6,
+        "missing_pairs": 0,
+        "scoring_unresolved_pairs": 0,
+        "unresolved_pairs": 0,
+        "resolved_pairs": 60,
+        "pass_rate_delta_bounds": [
+          0.0,
+          0.0
+        ],
+        "all_unknown_plus_minus_one_envelope": [
+          0.0,
+          0.0
+        ],
+        "task_clustered_pass_rate": {
+          "n_tasks": 20,
+          "mean_delta": 0.0,
+          "cluster_se": 0.0,
+          "df": 19,
+          "t_critical": 2.093024,
+          "student_t_ci95": [
+            0.0,
+            0.0
+          ],
+          "bootstrap_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "conditional_resolved_pair_mean_delta": 0.0,
+        "conditional_resolved_pair_n_tasks": 20,
+        "fully_resolved_task_count": 20,
+        "tasks_with_observed_loss": 0,
+        "zero_loss_upper95_task": 0.13910834066826516,
+        "zero_loss_upper95_cell_descriptive": 0.04870291331009746,
+        "cost_basis": "recurring",
+        "task_clustered_cold_usd": {
+          "n_tasks": 20,
+          "mean_delta": -0.00283347,
+          "cluster_se": 0.00036603,
+          "ci95": [
+            -0.00359957,
+            -0.00206737
+          ],
+          "tasks_net_positive": 0,
+          "tasks_net_negative": 20,
+          "tasks_tied": 0
+        },
+        "task_clustered_cached_usd": {
+          "n_tasks": 20,
+          "mean_delta": -0.00145331,
+          "cluster_se": 0.00023304,
+          "ci95": [
+            -0.00194106,
+            -0.00096555
+          ],
+          "tasks_net_positive": 0,
+          "tasks_net_negative": 20,
+          "tasks_tied": 0
+        }
+      }
+    }
+  },
+  "judge_defect_sensitivity": {
+    "status": "no_adjudication_supplied"
+  },
+  "physical_campaign": {
+    "physical_totals": {
+      "requests": 334,
+      "input_tokens": 373476,
+      "cached_input_tokens": 116122,
+      "output_tokens": 63658,
+      "reasoning_tokens": 8852,
+      "cold_usd": 1.383532,
+      "project_cached_usd": 1.1629002,
+      "conservative_usd": 8.849442,
+      "missing_usage_requests": 1,
+      "completed_requests": 333,
+      "failed_requests": 1,
+      "aborted_requests": 0,
+      "pending_orphan_requests": 0,
+      "provider_cache_discount_usd": 0.2206318
+    },
+    "by_lane": {
+      "FG": {
+        "requests": 219,
+        "input_tokens": 249885,
+        "cached_input_tokens": 79548,
+        "output_tokens": 41997,
+        "reasoning_tokens": 4558,
+        "cold_usd": 0.91974,
+        "project_cached_usd": 0.7685988,
+        "conservative_usd": 5.51844,
+        "missing_usage_requests": 0,
+        "completed_requests": 219,
+        "failed_requests": 0,
+        "aborted_requests": 0,
+        "pending_orphan_requests": 0,
+        "provider_cache_discount_usd": 0.1511412
+      },
+      "H": {
+        "requests": 115,
+        "input_tokens": 123591,
+        "cached_input_tokens": 36574,
+        "output_tokens": 21661,
+        "reasoning_tokens": 4294,
+        "cold_usd": 0.463792,
+        "project_cached_usd": 0.3943014,
+        "conservative_usd": 3.331002,
+        "missing_usage_requests": 1,
+        "completed_requests": 114,
+        "failed_requests": 1,
+        "aborted_requests": 0,
+        "pending_orphan_requests": 0,
+        "provider_cache_discount_usd": 0.0694906
+      }
+    },
+    "by_bucket": {
+      "B": {
+        "requests": 191,
+        "input_tokens": 200508,
+        "cached_input_tokens": 69804,
+        "output_tokens": 24079,
+        "reasoning_tokens": 3517,
+        "cold_usd": 0.641806,
+        "project_cached_usd": 0.5091784,
+        "conservative_usd": 3.850836,
+        "missing_usage_requests": 0,
+        "completed_requests": 191,
+        "failed_requests": 0,
+        "aborted_requests": 0,
+        "pending_orphan_requests": 0,
+        "provider_cache_discount_usd": 0.1326276
+      },
+      "C+": {
+        "requests": 8,
+        "input_tokens": 12258,
+        "cached_input_tokens": 6562,
+        "output_tokens": 213,
+        "reasoning_tokens": 151,
+        "cold_usd": 0.026646,
+        "project_cached_usd": 0.0141782,
+        "conservative_usd": 0.159876,
+        "missing_usage_requests": 0,
+        "completed_requests": 8,
+        "failed_requests": 0,
+        "aborted_requests": 0,
+        "pending_orphan_requests": 0,
+        "provider_cache_discount_usd": 0.0124678
+      },
+      "G": {
+        "requests": 8,
+        "input_tokens": 35638,
+        "cached_input_tokens": 9744,
+        "output_tokens": 3703,
+        "reasoning_tokens": 40,
+        "cold_usd": 0.108306,
+        "project_cached_usd": 0.0897924,
+        "conservative_usd": 0.649836,
+        "missing_usage_requests": 0,
+        "completed_requests": 8,
+        "failed_requests": 0,
+        "aborted_requests": 0,
+        "pending_orphan_requests": 0,
+        "provider_cache_discount_usd": 0.0185136
+      },
+      "H": {
+        "requests": 106,
+        "input_tokens": 111333,
+        "cached_input_tokens": 30012,
+        "output_tokens": 21448,
+        "reasoning_tokens": 4143,
+        "cold_usd": 0.437146,
+        "project_cached_usd": 0.3801232,
+        "conservative_usd": 2.622876,
+        "missing_usage_requests": 0,
+        "completed_requests": 106,
+        "failed_requests": 0,
+        "aborted_requests": 0,
+        "pending_orphan_requests": 0,
+        "provider_cache_discount_usd": 0.0570228
+      },
+      "failed_or_aborted": {
+        "requests": 1,
+        "input_tokens": 0,
+        "cached_input_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_tokens": 0,
+        "cold_usd": 0.0,
+        "project_cached_usd": 0.0,
+        "conservative_usd": 0.54825,
+        "missing_usage_requests": 1,
+        "completed_requests": 0,
+        "failed_requests": 1,
+        "aborted_requests": 0,
+        "pending_orphan_requests": 0,
+        "provider_cache_discount_usd": 0.0
+      },
+      "plan-v1": {
+        "requests": 20,
+        "input_tokens": 13739,
+        "cached_input_tokens": 0,
+        "output_tokens": 14215,
+        "reasoning_tokens": 1001,
+        "cold_usd": 0.169628,
+        "project_cached_usd": 0.169628,
+        "conservative_usd": 1.017768,
+        "missing_usage_requests": 0,
+        "completed_requests": 20,
+        "failed_requests": 0,
+        "aborted_requests": 0,
+        "pending_orphan_requests": 0,
+        "provider_cache_discount_usd": 0.0
+      }
+    },
+    "plan_v1_physical_calls": 20,
+    "replay_requests": 0,
+    "refused_requests": 0,
+    "operational_retries_total": 3
+  },
+  "b_guard_shadow": {
+    "total": 60,
+    "guard_fired": 58,
+    "non_fire": 2,
+    "fire_exact_match": 58,
+    "fire_recovered_rescored": 0,
+    "unresolved_mismatch": 0,
+    "resolved_passes": 54,
+    "resolved_fails": 6
+  },
+  "matched_b_attribution": {
+    "cold_usd": {
+      "n_cells": 60,
+      "B_mean": 0.01069677,
+      "B_Guard_mean": 0.0078633,
+      "H_observed_mean": 0.00728577,
+      "R_matched_mean": 0.00934957,
+      "H_matched_mean": 0.0069265,
+      "B_minus_R": 0.0013471999999999998,
+      "B_minus_BGuard": 0.0028334699999999994,
+      "overlap": 0.0004104,
+      "B_minus_H_observed": 0.003411,
+      "B_minus_H_matched": 0.003770269999999999,
+      "BGuard_minus_H_observed": 0.0005775300000000006,
+      "BGuard_minus_H_matched": 0.0009367999999999998,
+      "gross_local_avoidance": 0.0013472,
+      "observed_minus_matched_residual": 0.0003592699999999992
+    },
+    "project_cached_usd": {
+      "n_cells": 60,
+      "B_mean": 0.00848631,
+      "B_Guard_mean": 0.007033,
+      "H_observed_mean": 0.00633539,
+      "R_matched_mean": 0.00713911,
+      "H_matched_mean": 0.0060962,
+      "B_minus_R": 0.0013472000000000007,
+      "B_minus_BGuard": 0.0014533100000000002,
+      "overlap": 0.0004104,
+      "B_minus_H_observed": 0.0021509200000000006,
+      "B_minus_H_matched": 0.00239011,
+      "BGuard_minus_H_observed": 0.0006976100000000004,
+      "BGuard_minus_H_matched": 0.0009367999999999998,
+      "gross_local_avoidance": 0.0013472,
+      "observed_minus_matched_residual": 0.00023918999999999937
+    }
+  },
+  "h_telemetry": {
+    "total_cells": 60,
+    "local_accepted": 12,
+    "local_accepted_hidden_pass": 12,
+    "local_accepted_wrong": 0,
+    "stage2_entered": 48,
+    "frontier_guard_fired": 44,
+    "frontier_guard_hidden_pass": 39,
+    "fallback_diagnostic_count": 0,
+    "local_accepted_rate": 0.2,
+    "stage2_entered_rate": 0.8,
+    "frontier_guard_fired_rate": 0.7333333333333333,
+    "guard_rate_among_stage2": 0.9166666666666666,
+    "frontier_api_wait_seconds": {
+      "total": 352.781,
+      "mean": 5.8797,
+      "p50": 4.922,
+      "p90": 10.2205,
+      "n": 60
+    },
+    "v1": {
+      "evaluated": 13,
+      "triggers": 4,
+      "sandbox_runs": 3,
+      "abstentions": 1,
+      "seconds": {
+        "total": 4.8328,
+        "mean": 0.0805,
+        "p50": 0.0,
+        "p90": 0.0,
+        "max": 1.6427
+      },
+      "sandbox_count_source": "sealed native verifier records",
+      "evaluated_rate_per_assigned": 0.21666666666666667,
+      "triggers_rate_per_assigned": 0.06666666666666667,
+      "sandbox_runs_rate_per_assigned": 0.05,
+      "abstentions_rate_per_assigned": 0.016666666666666666,
+      "coverage_among_triggered": 0.75,
+      "coverage_among_evaluated": 0.23076923076923078
+    }
+  },
+  "plan_authoring_seconds": {
+    "cold": {
+      "n": 20,
+      "total": 198.828,
+      "mean": 9.9414,
+      "p50": 9.961,
+      "p90": 14.790600000000003
+    },
+    "amortized_3seed": {
+      "n": 20,
+      "total": 66.276,
+      "mean": 3.3137999999999996,
+      "p50": 3.320333333333333,
+      "p90": 4.930200000000001
+    }
+  },
+  "hardware_sensitivity": {
+    "cpu_usd_per_hour": 1.0,
+    "compute": {
+      "B": {
+        "gpu_hours_per_assigned": 0.0,
+        "tracked_cpu_hours_per_assigned": 1.6606481481481482e-05,
+        "cpu_coverage_complete": true
+      },
+      "C+": {
+        "gpu_hours_per_assigned": null,
+        "tracked_cpu_hours_per_assigned": 0.0,
+        "cpu_coverage_complete": false
+      },
+      "G": {
+        "gpu_hours_per_assigned": null,
+        "tracked_cpu_hours_per_assigned": 0.0,
+        "cpu_coverage_complete": false
+      },
+      "H": {
+        "gpu_hours_per_assigned": 0.001274838481476852,
+        "tracked_cpu_hours_per_assigned": 1.7232041666666665e-05,
+        "cpu_coverage_complete": false
+      },
+      "B-Guard": {
+        "gpu_hours_per_assigned": 0.0,
+        "tracked_cpu_hours_per_assigned": 1.6606481481481482e-05,
+        "cpu_coverage_complete": true
+      }
+    },
+    "prices": {
+      "recurring": {
+        "cold_usd": [
+          {
+            "gpu_usd_per_hour": 0.1,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.007430482556481018,
+              "B-Guard": 0.007879906481481482
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.25,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.007621708328702546,
+              "B-Guard": 0.007879906481481482
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.5,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.007940417949071759,
+              "B-Guard": 0.007879906481481482
+            }
+          },
+          {
+            "gpu_usd_per_hour": 1.0,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.008577837189810185,
+              "B-Guard": 0.007879906481481482
+            }
+          }
+        ],
+        "project_cached_usd": [
+          {
+            "gpu_usd_per_hour": 0.1,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.006480099223147685,
+              "B-Guard": 0.007049606481481481
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.25,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.006671324995369213,
+              "B-Guard": 0.007049606481481481
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.5,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.0069900346157384255,
+              "B-Guard": 0.007049606481481481
+            }
+          },
+          {
+            "gpu_usd_per_hour": 1.0,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.007627453856476851,
+              "B-Guard": 0.007049606481481481
+            }
+          }
+        ]
+      },
+      "cold_with_plan": {
+        "cold_usd": [
+          {
+            "gpu_usd_per_hour": 0.1,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.007430482556481018,
+              "B-Guard": 0.007879906481481482
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.25,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.007621708328702546,
+              "B-Guard": 0.007879906481481482
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.5,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.007940417949071759,
+              "B-Guard": 0.007879906481481482
+            }
+          },
+          {
+            "gpu_usd_per_hour": 1.0,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.008577837189810185,
+              "B-Guard": 0.007879906481481482
+            }
+          }
+        ],
+        "project_cached_usd": [
+          {
+            "gpu_usd_per_hour": 0.1,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.006480099223147685,
+              "B-Guard": 0.007049606481481481
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.25,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.006671324995369213,
+              "B-Guard": 0.007049606481481481
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.5,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.0069900346157384255,
+              "B-Guard": 0.007049606481481481
+            }
+          },
+          {
+            "gpu_usd_per_hour": 1.0,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.007627453856476851,
+              "B-Guard": 0.007049606481481481
+            }
+          }
+        ]
+      },
+      "amortized_3seed_with_plan": {
+        "cold_usd": [
+          {
+            "gpu_usd_per_hour": 0.1,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.007430482556481018,
+              "B-Guard": 0.007879906481481482
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.25,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.007621708328702546,
+              "B-Guard": 0.007879906481481482
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.5,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.007940417949071759,
+              "B-Guard": 0.007879906481481482
+            }
+          },
+          {
+            "gpu_usd_per_hour": 1.0,
+            "usd_per_assigned": {
+              "B": 0.010713373148148148,
+              "C+": null,
+              "G": null,
+              "H": 0.008577837189810185,
+              "B-Guard": 0.007879906481481482
+            }
+          }
+        ],
+        "project_cached_usd": [
+          {
+            "gpu_usd_per_hour": 0.1,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.006480099223147685,
+              "B-Guard": 0.007049606481481481
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.25,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.006671324995369213,
+              "B-Guard": 0.007049606481481481
+            }
+          },
+          {
+            "gpu_usd_per_hour": 0.5,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.0069900346157384255,
+              "B-Guard": 0.007049606481481481
+            }
+          },
+          {
+            "gpu_usd_per_hour": 1.0,
+            "usd_per_assigned": {
+              "B": 0.008502906481481482,
+              "C+": null,
+              "G": null,
+              "H": 0.007627453856476851,
+              "B-Guard": 0.007049606481481481
+            }
+          }
+        ]
+      }
+    },
+    "gpu_break_even": {
+      "recurring": {
+        "cold_usd": {
+          "H vs B": {
+            "gpu_usd_per_hour": 2.6751423724392334,
+            "nonnegative_gpu_usd_per_hour": 2.6751423724392334,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.0034103744398148155,
+            "cpu_coverage_complete": false
+          },
+          "H vs B-Guard": {
+            "gpu_usd_per_hour": 0.45253401237137403,
+            "nonnegative_gpu_usd_per_hour": 0.45253401237137403,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.0005769077731481494,
+            "cpu_coverage_complete": false
+          }
+        },
+        "project_cached_usd": {
+          "H vs B": {
+            "gpu_usd_per_hour": 1.6867165038746337,
+            "nonnegative_gpu_usd_per_hour": 1.6867165038746337,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.002150291106481483,
+            "cpu_coverage_complete": false
+          },
+          "H vs B-Guard": {
+            "gpu_usd_per_hour": 0.5467289516347545,
+            "nonnegative_gpu_usd_per_hour": 0.5467289516347545,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.0006969911064814817,
+            "cpu_coverage_complete": false
+          }
+        }
+      },
+      "cold_with_plan": {
+        "cold_usd": {
+          "H vs B": {
+            "gpu_usd_per_hour": 2.6751423724392334,
+            "nonnegative_gpu_usd_per_hour": 2.6751423724392334,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.0034103744398148155,
+            "cpu_coverage_complete": false
+          },
+          "H vs B-Guard": {
+            "gpu_usd_per_hour": 0.45253401237137403,
+            "nonnegative_gpu_usd_per_hour": 0.45253401237137403,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.0005769077731481494,
+            "cpu_coverage_complete": false
+          }
+        },
+        "project_cached_usd": {
+          "H vs B": {
+            "gpu_usd_per_hour": 1.6867165038746337,
+            "nonnegative_gpu_usd_per_hour": 1.6867165038746337,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.002150291106481483,
+            "cpu_coverage_complete": false
+          },
+          "H vs B-Guard": {
+            "gpu_usd_per_hour": 0.5467289516347545,
+            "nonnegative_gpu_usd_per_hour": 0.5467289516347545,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.0006969911064814817,
+            "cpu_coverage_complete": false
+          }
+        }
+      },
+      "amortized_3seed_with_plan": {
+        "cold_usd": {
+          "H vs B": {
+            "gpu_usd_per_hour": 2.6751423724392334,
+            "nonnegative_gpu_usd_per_hour": 2.6751423724392334,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.0034103744398148155,
+            "cpu_coverage_complete": false
+          },
+          "H vs B-Guard": {
+            "gpu_usd_per_hour": 0.45253401237137403,
+            "nonnegative_gpu_usd_per_hour": 0.45253401237137403,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.0005769077731481494,
+            "cpu_coverage_complete": false
+          }
+        },
+        "project_cached_usd": {
+          "H vs B": {
+            "gpu_usd_per_hour": 1.6867165038746337,
+            "nonnegative_gpu_usd_per_hour": 1.6867165038746337,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.002150291106481483,
+            "cpu_coverage_complete": false
+          },
+          "H vs B-Guard": {
+            "gpu_usd_per_hour": 0.5467289516347545,
+            "nonnegative_gpu_usd_per_hour": 0.5467289516347545,
+            "delta_gpu_hours_per_assigned": 0.001274838481476852,
+            "baseline_minus_h_at_zero_gpu_usd": 0.0006969911064814817,
+            "cpu_coverage_complete": false
+          }
+        }
+      }
+    }
+  },
+  "telemetry_inputs": {
+    "sealed_records": true,
+    "plan_bindings": true
+  }
+}

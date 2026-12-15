@@ -1,0 +1,251 @@
+{
+  "cells": {
+    "C+/H05/2110": {
+      "attempt_history": [
+        {
+          "api_wait_seconds": 0.0,
+          "attempt": 1,
+          "attempt_dir": "<MONDAY_ROOT>\\runs\\5009db386975\\c-plus\\H05-s2110\\attempts\\attempt-01",
+          "error": null,
+          "error_category": "infra_error",
+          "exit_status": "infra_error",
+          "finished_utc": "2026-12-15T02:45:45Z",
+          "judge_namespace": "csc2108-mon-5009db38-c-plus-H05-s2110",
+          "lane": "gpu",
+          "ledger_slots": [
+            "f39925e23b38e1ea36a262ffae6316c3436f1a3262040be07ec4d2d0fc931de4/C+/H05/2110/1"
+          ],
+          "local_inference_seconds": 0.0,
+          "status": "failed",
+          "wall_seconds": 227.06
+        },
+        {
+          "api_wait_seconds": 0.0,
+          "attempt": 2,
+          "attempt_dir": "<MONDAY_ROOT>\\runs\\5009db386975\\c-plus\\H05-s2110\\attempts\\attempt-02",
+          "error": null,
+          "error_category": "infra_error",
+          "exit_status": "infra_error",
+          "finished_utc": "2026-12-15T02:49:28Z",
+          "judge_namespace": "csc2108-mon-5009db38-c-plus-H05-s2110",
+          "lane": "gpu",
+          "ledger_slots": [
+            "f39925e23b38e1ea36a262ffae6316c3436f1a3262040be07ec4d2d0fc931de4/C+/H05/2110/1"
+          ],
+          "local_inference_seconds": 0.0,
+          "status": "failed",
+          "wall_seconds": 223.75
+        },
+        {
+          "api_wait_seconds": 0.0,
+          "attempt": 3,
+          "attempt_dir": "<MONDAY_ROOT>\\runs\\5009db386975\\c-plus\\H05-s2110\\attempts\\attempt-03",
+          "error": null,
+          "error_category": "infra_error",
+          "exit_status": "infra_error",
+          "finished_utc": "2026-12-15T02:53:13Z",
+          "judge_namespace": "csc2108-mon-5009db38-c-plus-H05-s2110",
+          "lane": "gpu",
+          "ledger_slots": [
+            "f39925e23b38e1ea36a262ffae6316c3436f1a3262040be07ec4d2d0fc931de4/C+/H05/2110/1"
+          ],
+          "local_inference_seconds": 0.0,
+          "status": "failed",
+          "wall_seconds": 224.2
+        }
+      ],
+      "classification": "terminal_failure_context_overflow",
+      "decision": [
+        "no further retry (deterministic outcome; first attempt is the terminal outcome)",
+        "record the cell outcome under the registered rule with its full assigned denominator",
+        "continue all other assigned cells with the unmodified frozen executors and order",
+        "seal every decision before any hidden scoring; the seal records completed, operator-classified and unresolved cells explicitly instead of claiming 240/240 dispatcher completion"
+      ],
+      "evidence": {
+        "adapter_gap": "h/monday/live_runners._adapt_native_record maps the native exit infra_error to a retryable infrastructure error without the registered context_overflow carve-out; the registered retries reproduced the identical overflow",
+        "attempts": [
+          {
+            "attempt": "attempt-01",
+            "error_type": "APIConnectionError",
+            "last_prompt_plus_output_tokens": 16384,
+            "num_ctx": 16384,
+            "ollama_message": "prompt longer than available context length",
+            "ollama_requests": 57
+          },
+          {
+            "attempt": "attempt-02",
+            "error_type": "APIConnectionError",
+            "last_prompt_plus_output_tokens": 16384,
+            "num_ctx": 16384,
+            "ollama_message": "prompt longer than available context length",
+            "ollama_requests": 38
+          },
+          {
+            "attempt": "attempt-03",
+            "error_type": "APIConnectionError",
+            "last_prompt_plus_output_tokens": 16384,
+            "num_ctx": 16384,
+            "ollama_message": "prompt longer than available context length",
+            "ollama_requests": 19
+          }
+        ],
+        "outcome_attempt": 1,
+        "paid_rows": [
+          {
+            "arm": "C+",
+            "attempt": 1,
+            "ledger_index": 93,
+            "state": "completed",
+            "turn": 1
+          }
+        ],
+        "rule": "CONDITIONS.md open decision 3 / MEASUREMENT_SCHEMA.md \"Context overflow\" / guided_agent/measurement.py correctness.context_overflow: Ollama APIConnectionError with last prompt+output within 1,024 tokens of num_ctx counts as a failed attempt"
+      },
+      "not_classified_as": "infrastructure_failure (registered policy: deterministic context overflow is a failed attempt)",
+      "outcome": "failed_attempt_no_submission",
+      "resolved_by": "Claude Opus 5.5 (campaign supervisor), operator inspection",
+      "resolved_utc": "2026-12-15T02:55:22.838241+00:00"
+    },
+    "G/H05/2110": {
+      "attempt_history": [
+        {
+          "api_wait_seconds": 0.0,
+          "attempt": 1,
+          "attempt_dir": "<MONDAY_ROOT>\\runs\\5009db386975\\g\\H05-s2110\\attempts\\attempt-01",
+          "error": null,
+          "error_category": "infra_error",
+          "exit_status": "infra_error",
+          "finished_utc": "2026-12-15T02:34:59Z",
+          "judge_namespace": "csc2108-mon-5009db38-g-H05-s2110",
+          "lane": "gpu",
+          "ledger_slots": [
+            "f39925e23b38e1ea36a262ffae6316c3436f1a3262040be07ec4d2d0fc931de4/G/H05/2110/1"
+          ],
+          "local_inference_seconds": 0.0,
+          "status": "failed",
+          "wall_seconds": 279.72
+        }
+      ],
+      "classification": "terminal_failure_context_overflow",
+      "decision": [
+        "no further retry (deterministic outcome; first attempt is the terminal outcome)",
+        "record the cell outcome under the registered rule with its full assigned denominator",
+        "continue all other assigned cells with the unmodified frozen executors and order",
+        "seal every decision before any hidden scoring; the seal records completed, operator-classified and unresolved cells explicitly instead of claiming 240/240 dispatcher completion"
+      ],
+      "evidence": {
+        "adapter_gap": "h/monday/live_runners._adapt_native_record maps the native exit infra_error to a retryable infrastructure error without the registered context_overflow carve-out; the registered retries reproduced the identical overflow",
+        "attempts": [
+          {
+            "attempt": "attempt-01",
+            "error_type": "APIConnectionError",
+            "last_prompt_plus_output_tokens": 16218,
+            "num_ctx": 16384,
+            "ollama_message": "connection forcibly closed by remote host",
+            "ollama_requests": 39
+          },
+          {
+            "attempt": "attempt-02",
+            "error_type": "APIConnectionError",
+            "last_prompt_plus_output_tokens": 16218,
+            "num_ctx": 16384,
+            "ollama_message": "connection forcibly closed by remote host",
+            "ollama_requests": 17
+          }
+        ],
+        "outcome_attempt": 1,
+        "paid_rows": [
+          {
+            "arm": "G",
+            "attempt": 1,
+            "ledger_index": 218,
+            "state": "completed",
+            "turn": 1
+          }
+        ],
+        "rule": "CONDITIONS.md open decision 3 / MEASUREMENT_SCHEMA.md \"Context overflow\" / guided_agent/measurement.py correctness.context_overflow: Ollama APIConnectionError with last prompt+output within 1,024 tokens of num_ctx counts as a failed attempt"
+      },
+      "not_classified_as": "infrastructure_failure (registered policy: deterministic context overflow is a failed attempt)",
+      "outcome": "failed_attempt_no_submission",
+      "resolved_by": "Claude Opus 5.5 (campaign supervisor), operator inspection",
+      "resolved_utc": "2026-12-15T02:55:22.817243+00:00"
+    },
+    "H/H04/2108": {
+      "attempt_history": [
+        {
+          "api_wait_seconds": 0.0,
+          "attempt": 1,
+          "attempt_dir": "<MONDAY_ROOT>\\runs\\5009db386975\\h\\H04-s2108\\attempts\\attempt-01",
+          "error": null,
+          "error_category": "provider_failure",
+          "exit_status": "InfrastructureError",
+          "finished_utc": "2026-12-15T02:04:48Z",
+          "judge_namespace": "csc2108-mon-5009db38-h-H04-s2108",
+          "lane": "gpu",
+          "ledger_slots": [
+            "f39925e23b38e1ea36a262ffae6316c3436f1a3262040be07ec4d2d0fc931de4/H/H04/2108/1",
+            "f39925e23b38e1ea36a262ffae6316c3436f1a3262040be07ec4d2d0fc931de4/H/H04/2108/2",
+            "f39925e23b38e1ea36a262ffae6316c3436f1a3262040be07ec4d2d0fc931de4/H/H04/2108/3",
+            "f39925e23b38e1ea36a262ffae6316c3436f1a3262040be07ec4d2d0fc931de4/H/H04/2108/4",
+            "f39925e23b38e1ea36a262ffae6316c3436f1a3262040be07ec4d2d0fc931de4/H/H04/2108/5"
+          ],
+          "local_inference_seconds": 9.09716100001242,
+          "status": "failed",
+          "wall_seconds": 47.422
+        }
+      ],
+      "classification": "unresolved_provider_failure",
+      "decision": [
+        "no retry and no re-billing (frozen policy: billed provider failures are never retried; the failed slot would collide)",
+        "record the cell as unresolved with its full assigned denominator and pass bounds",
+        "continue all other assigned cells with the unmodified frozen executors and order",
+        "seal every decision before any hidden scoring; the seal records 239 completed and 1 unresolved cell instead of claiming 240/240"
+      ],
+      "evidence": {
+        "bound_usd_conservative_held": 0.54825,
+        "completed_rows_in_cell": 4,
+        "error": "HTTP 400",
+        "http_status": 400,
+        "latency_seconds": 5.797,
+        "ledger_index": 67,
+        "ledger_lane": "H",
+        "request_body_sha256": "4287f7fd5f5eed558dfdbb69fb5df7421b477ae11d0fe07e7abff8578ddc5a90",
+        "state": "http_error",
+        "structural_check": "failed request body reconstructed byte-exactly (SHA-256 match) from the first 10 frontier trajectory messages: roles system/user/assistant alternating, pure ASCII, no control characters, 4,983 characters, 8,000-token cap; the frozen ledger does not retain provider error bodies",
+        "turn": 5
+      },
+      "not_classified_as": "valid_terminal_failure (cause not attributable to the system under test)",
+      "outcome": "unresolved",
+      "resolved_by": "Claude Opus 5.5 (campaign supervisor), operator inspection",
+      "resolved_utc": "2026-12-15T02:09:06.316269+00:00"
+    }
+  },
+  "history": [
+    {
+      "cleared_integrity_halt": "cleared-halt-2026-12-15T023619Z.json",
+      "utc": "2026-12-15T02:41:06.613332+00:00"
+    },
+    {
+      "cell_ref": "2c7bfa2f6847",
+      "from": "unresolved_infrastructure_failure",
+      "reason": "registered context-overflow criterion evaluated on all attempts",
+      "reclassified": true,
+      "to": "terminal_failure_context_overflow",
+      "utc": "2026-12-15T02:55:22.817243+00:00"
+    },
+    {
+      "reason": "analyzer (fail-closed) requires C+/G run records to bind the frozen plan; launcher-written records for the two context-overflow cells omitted plan_artifact_sha256 that the frozen adapter copies from plan_provenance. Seal v1 scores/report archived unread; no submission, decision or outcome changes.",
+      "superseded_seal_v1": {
+        "decisions_sealed.json": "c5c8fd00bd661506ddaf23e0607c2f50cbcd71642daaecc635d10427595e419e",
+        "monday_hidden_scores.json": "fe48fab2d654aece937110258734c6afb7e0fa2203b35c76baec0bb926d240d7",
+        "monday_report.json": "13046be9a25c283a1f5b250d1be2332f212aba9ea141a43f4f03ceff70dcc9bd",
+        "operator-result-3c1d34277695.v1.json": "730bf1c87a11e00b87c1f537d10bbf0161389fd0e29240bbd09aa0e22003fc61",
+        "operator-result-4d677b353797.v1.json": "16c66607a3a083ee5f5e74a4bdf731c316542e35122269d0538a3190f820c4fc",
+        "operator-result-59dc515b3242.v1.json": "797b91aaea81a067db3b6ba217da60ebb15323a55b063fbabf8c1386866ebe2f"
+      },
+      "utc": "2026-12-15T03:28:45.600485+00:00"
+    }
+  ],
+  "schema": "mv240-operator-resolutions-v1",
+  "sha256_private": "960f054064c385cf1e1d7d24b391907ccddefb8d3ce6c9b7120d1e00cf129cf5"
+}
