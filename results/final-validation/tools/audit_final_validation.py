@@ -18,6 +18,7 @@ import fv_common as fc  # noqa: E402
 EXPECTED_RESERVED_IDS_SHA256 = '8d7f7332f5b1e53cb0ebeeac412fd2b076ab304b0ca2af3f24807b56a90820dd'
 EXECUTION_COMMIT = '01d8e583cf846c24c62b37e7c381b1b96477f59a'
 ALLOWED_POST_CAMPAIGN = ('results/final-validation/', 'h/docs/h2/README.md')
+ALLOWED_INDEX_FILES = {'README.md', 'BRANCH_INVENTORY.md'}  # root navigation docs (master); never code
 
 
 def frozen_invariance(repo):
@@ -26,7 +27,7 @@ def frozen_invariance(repo):
     run = lambda *args: subprocess.run(['git', *args], cwd=repo, capture_output=True, text=True, check=True).stdout
     changed = set(run('diff', '--name-only', EXECUTION_COMMIT).splitlines())
     changed |= set(run('ls-files', '--others', '--exclude-standard').splitlines())
-    return sorted(p for p in changed if p and not p.startswith(ALLOWED_POST_CAMPAIGN))
+    return sorted(p for p in changed if p and not p.startswith(ALLOWED_POST_CAMPAIGN) and p not in ALLOWED_INDEX_FILES)
 
 
 def private_digests():
